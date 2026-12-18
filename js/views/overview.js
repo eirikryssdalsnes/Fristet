@@ -56,9 +56,10 @@ function range(entries) {
   };
 }
 
-function habitList(rows, sum) {
+function habitList(rows) {
   if (!rows.length) return '<li class="empty">Ingen sparing i perioden.</li>';
-  return rows.map(r => {
+  const percents = stats.shares(rows.map(r => r.sum));
+  return rows.map((r, i) => {
     const h = state.habit(r.habitId);
     return `
       <li>
@@ -70,7 +71,7 @@ function habitList(rows, sum) {
           </span>
           <span class="row-end">
             <span class="row-value">${kr(r.sum)}</span>
-            <span class="row-sub">${pct(r.sum / sum)}</span>
+            <span class="row-sub">${pct(percents[i] / 100)}</span>
           </span>
         </div>
       </li>`;
@@ -102,7 +103,7 @@ function breakdown(entries) {
         <h2 class="section-title" id="by-habit-title">Etter vane</h2>
         <a class="link" href="#/innstillinger">Endre</a>
       </div>
-      <ul class="list">${habitList(rows, sum)}</ul>
+      <ul class="list">${habitList(rows)}</ul>
     </section>`;
 }
 

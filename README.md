@@ -12,6 +12,16 @@ python3 -m http.server 8000
 
 Åpne `http://localhost:8000`. Service workeren krever `localhost` eller HTTPS.
 
+## Tester
+
+Regnestykkene (fremtidsverdi, avrunding, prosentandeler, fremdrift, ukesnitt) har egne tester uten avhengigheter:
+
+```sh
+TZ=Europe/Oslo node tests/math.test.mjs
+```
+
+Kjør dem før hver publisering som endrer tall eller priser. Prisene i `js/funfacts.js` har kilde og dato i kommentaren og må sjekkes når de endres.
+
 ## Publisere
 
 GitHub Pages serverer `main`-grenen fra rotmappen. Før hver publisering:
@@ -19,6 +29,7 @@ GitHub Pages serverer `main`-grenen fra rotmappen. Før hver publisering:
 1. Øk `CACHE_VERSION` i `sw.js`, ellers henter ikke iPhonen de nye filene.
 2. Legg nye filer inn i `ASSETS` i `sw.js`.
 3. Oppdater `CHANGELOG.md`.
+4. Kjør testene.
 
 ## Legge appen på hjemskjermen
 
@@ -68,8 +79,9 @@ js/db.js           IndexedDB
 js/state.js        tilstand i minnet og handlinger
 js/stats.js        summer per periode og uke
 js/format.js       tall og datoer (nb-NO)
-js/funfacts.js     fun facts og eksempelpriser
+js/funfacts.js     fun facts og priser med kilder
 js/views/          én fil per skjerm
 js/components/     ikoner, ark, toast, grafer, beløpsskjerm
 icons/             app-ikoner og oppstartsbilder
+tests/             tester for regnestykkene (ikke en del av appen)
 ```

@@ -3,16 +3,35 @@
 // De fleste faktaene regnes ut fra vanenes standardbeløp, så de stemmer også
 // når det er lite logget. Ukesnittet brukes bare når det finnes nok historikk.
 //
-// Sparingen skjer gjennom hele året, så regnestykket bruker ukentlige innskudd
-// med rentes rente hver uke (annuitet):
-//   FV = P · ((1 + r_u)^(52·n) − 1) / r_u,   r_u = (1 + r)^(1/52) − 1
-// der P er sparing per uke, r er antatt årlig avkastning (effektiv) og n er antall år.
+// Sparingen skjer gjennom hele året, så regnestykket er en annuitet med ukentlige
+// innskudd og rentes rente hver uke:
+//
+//   FV = P · ((1 + i)^m − 1) / i
+//
+// der P er sparing per uke, m = n · u er antall innskudd (n år, u uker per år) og
+// i er den ukentlige renten som tilsvarer den årlige avkastningen r:
+//
+//   i = (1 + r)^(1/u) − 1      (ekvivalent periodisk rente, slik at (1 + i)^u = 1 + r)
+//
+// Innskuddet regnes på slutten av hver uke (etterskuddsannuitet).
+// Kilde: Olivier, «Business Math: A Step-by-Step Handbook» (Lyryx/eCampusOntario),
+// formel 11.2A (sluttverdi av etterskuddsannuitet), med ekvivalent periodisk rente
+// i_eq = (1 + i)^(C/Y ÷ P/Y) − 1 for generelle annuiteter, og formel 9.4 (renteomregning).
+// Et år har 365,25 / 7 ≈ 52,18 uker. Det brukes overalt, så årssummer og
+// sluttverdier regnes med samme antall uker. tests/math.test.mjs sjekker
+// formelen mot en simulering uke for uke.
 
 import * as stats from './stats.js';
 import { kr, int, plural } from './format.js';
 
 /** Fast antatt årlig avkastning. Bare en illustrasjon, ikke en garanti. */
 export const ASSUMED_RETURN = 0.07;
+
+/** Gjennomsnittlig antall uker i et år (gregoriansk kalender). */
+export const WEEKS_PER_YEAR = 365.25 / 7;
+
+/** Gjennomsnittlig antall ukedager (mandag–fredag) i et år, uten helligdager. */
+export const WEEKDAYS_PER_YEAR = WEEKS_PER_YEAR * 5;
 
 // Avkastningen står i selve setningen, så det er tydelig at tallet er et regnestykke.
 const pctText = () => `${Math.round(ASSUMED_RETURN * 100)} %`;
@@ -22,24 +41,42 @@ const MIN_HISTORY_DAYS = 14;
 const MIN_ENTRIES = 5;
 
 /**
- * Eksempelpriser for sammenligninger, i øre. Juster fritt.
+ * Priser for sammenligninger, i øre, med kilde. Sjekk og oppdater når prisene endres.
  * one/many: entall og flertall etter tallet. neuter: true gir «ett» i stedet for «én».
- * Prisene er omtrentlige eksempler.
+ * Lista er sortert etter pris (testen sjekker det).
  */
 export const PRICES = [
-  { price: 14900, one: 'måned med strømmetjeneste', many: 'måneder med strømmetjeneste' },
-  { price: 16000, one: 'kinobillett', many: 'kinobilletter' },
-  { price: 35000, one: 'middag ute', many: 'middager ute' },
-  { price: 85000, one: 'månedskort for kollektivtransport', many: 'månedskort for kollektivtransport', neuter: true },
-  { price: 100000, one: 'flybillett Oslo–Bergen', many: 'flybilletter Oslo–Bergen' }
+  {
+    // Spotify Premium Individual, 139 kr/mnd. spotify.com/no/premium, sjekket desember 2026.
+    price: 13900, one: 'måned med Spotify Premium', many: 'måneder med Spotify Premium'
+  },
+  {
+    // Gjennomsnittlig billettpris på kino i Norge i 2025: 142,70 kr. Film & Kino, Årbok 2025.
+    price: 14270, one: 'kinobillett', many: 'kinobilletter'
+  },
+  {
+    // Netflix Standard, 149 kr/mnd. help.netflix.com/nb-NO (planer og priser), sjekket desember 2026.
+    price: 14900, one: 'måned med Netflix', many: 'måneder med Netflix'
+  },
+  {
+    // Ruter 30-dagersbillett, voksen, sone 1 (Oslo): 495 kr fra 1. november 2026.
+    // Prisen er satt ned med statlig tilskudd som i utgangspunktet varer til april 2027. ruter.no
+    price: 49500, one: 'månedskort på Ruter', many: 'månedskort på Ruter', neuter: true
+  },
+  {
+    // Ruter 365-dagersbillett, voksen, sone 1: 7 550 kr. ruter.no, sjekket desember 2026.
+    price: 755000, one: 'årskort på Ruter', many: 'årskort på Ruter', neuter: true
+  }
 ];
 
 const LAST_KEY = 'fristet.lastFact';
 
 /** Sluttverdi av et fast ukentlig beløp etter `years` år, med årlig avkastning `rate`. */
 export function futureValue(weekly, rate, years) {
-  const weeklyRate = Math.pow(1 + rate, 1 / 52) - 1;
-  return weekly * ((Math.pow(1 + weeklyRate, 52 * years) - 1) / weeklyRate);
+  const deposits = WEEKS_PER_YEAR * years;
+  if (rate === 0) return weekly * deposits;
+  const weeklyRate = Math.pow(1 + rate, 1 / WEEKS_PER_YEAR) - 1;
+  return weekly * ((Math.pow(1 + weeklyRate, deposits) - 1) / weeklyRate);
 }
 
 /** Runder til et tall som er naturlig å si høyt: 255 810 kr → 256 000 kr. */
@@ -58,10 +95,10 @@ function count(n, neuter = false) {
 function habitFacts(habits) {
   const facts = [];
   for (const h of habits) {
-    facts.push(`${h.name} én gang i uka koster ${kr(h.amount * 52)} i året.`);
+    facts.push(`${h.name} én gang i uka koster rundt ${kr(roundNice(h.amount * WEEKS_PER_YEAR))} i året.`);
     const perWeek = h.amount * 5;
     facts.push(
-      `${h.name} hver ukedag i ti år blir ${kr(perWeek * 52 * 10)}. ` +
+      `${h.name} hver ukedag i ti år blir rundt ${kr(roundNice(h.amount * WEEKDAYS_PER_YEAR * 10))}. ` +
       `Med ${pctText()} avkastning i året kan det bli rundt ${kr(roundNice(futureValue(perWeek, ASSUMED_RETURN, 10)))}.`
     );
   }
@@ -79,7 +116,8 @@ function totalFacts(entries) {
       facts.push(`Det du har spart, holder til ${count(n, item.neuter)} ${plural(n, item.one, item.many)}.`);
     }
   }
-  const next = PRICES.find(item => item.price > total);
+  // Det billigste som ikke er nådd ennå.
+  const next = PRICES.filter(item => item.price > total).sort((a, b) => a.price - b.price)[0];
   if (next) {
     facts.push(`${kr(next.price - total)} til, så har du spart nok til ${count(1, next.neuter)} ${next.one}.`);
   }

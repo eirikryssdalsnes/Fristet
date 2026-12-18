@@ -131,3 +131,31 @@ export function series(entries, key, now = new Date()) {
   }
   return buckets.map(b => ({ ...b, sum: sumBetween(entries, b.start, b.end) }));
 }
+
+/**
+ * Hele prosentandeler som alltid summerer til 100 (største rest-metoden).
+ * Vanlig avrunding kan gi 99 eller 101 % totalt; her får de andelene med størst
+ * desimalrest det som mangler. Returnerer 0 for alle hvis summen er 0.
+ */
+export function shares(values) {
+  const sum = values.reduce((s, v) => s + v, 0);
+  if (sum <= 0) return values.map(() => 0);
+  const exact = values.map(v => (v / sum) * 100);
+  const result = exact.map(Math.floor);
+  let missing = 100 - result.reduce((s, v) => s + v, 0);
+  const order = exact
+    .map((v, i) => ({ i, rest: v - Math.floor(v) }))
+    .sort((a, b) => b.rest - a.rest || a.i - b.i);
+  for (const { i } of order) {
+    if (missing <= 0) break;
+    result[i] += 1;
+    missing -= 1;
+  }
+  return result;
+}
+
+/** Fremdrift i hele prosent, rundet ned, så et mål aldri viser 100 % før det er nådd. */
+export function progressPct(progress, target) {
+  if (target <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.floor((progress / target) * 100)));
+}

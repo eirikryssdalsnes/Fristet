@@ -2,24 +2,13 @@
 // etter at det ble opprettet.
 
 import * as state from '../state.js';
+import * as stats from '../stats.js';
 import { esc } from '../dom.js';
 import { kr, krNumber, krInput, parseKr, shortDate } from '../format.js';
 import { icon, goalIcon, goalDot, GOAL_ICONS } from '../components/icons.js';
+import { iconPicker, revealSelectedIcon } from '../components/icon-picker.js';
 import { openSheet } from '../components/sheet.js';
 import { showToast } from '../components/toast.js';
-
-function iconPicker(selected) {
-  return `
-    <fieldset class="icon-picker">
-      <legend class="field-label">Ikon</legend>
-      ${Object.entries(GOAL_ICONS).map(([key, def]) => `
-        <label class="icon-option">
-          <input type="radio" name="icon" value="${key}" ${key === selected ? 'checked' : ''}>
-          <span class="icon-option-face" title="${esc(def.label)}">${goalIcon(key, 24)}</span>
-          <span class="visually-hidden">${esc(def.label)}</span>
-        </label>`).join('')}
-    </fieldset>`;
-}
 
 function openGoalEditor(goal = null) {
   const isNew = !goal;
@@ -39,7 +28,7 @@ function openGoalEditor(goal = null) {
               value="${goal ? krInput(goal.target) : ''}" placeholder="0">
           </span>
         </label>
-        ${iconPicker(goal?.icon || 'flagg')}
+        ${iconPicker(GOAL_ICONS, key => goalIcon(key, 24), goal?.icon || 'flagg')}
         ${isNew ? '<p class="hint">Alt du sparer fra nå av, teller mot målet.</p>' : ''}
         <p class="field-error" data-error></p>
         <div class="sheet-actions">
@@ -48,6 +37,7 @@ function openGoalEditor(goal = null) {
         </div>
       </form>`,
     onMount(el, close) {
+      revealSelectedIcon(el);
       const form = el.querySelector('form');
       const error = el.querySelector('[data-error]');
       form.addEventListener('submit', async e => {
@@ -76,7 +66,7 @@ function openGoalEditor(goal = null) {
 
 function goalCard(goal) {
   const progress = state.goalProgress(goal);
-  const share = Math.min(1, progress / goal.target);
+  const percent = stats.progressPct(progress, goal.target);
   const done = Boolean(goal.completedAt);
   const status = done
     ? `<span class="goal-done">${icon('check', 16)} Nådd ${shortDate(new Date(goal.completedAt))}</span>`
@@ -86,8 +76,8 @@ function goalCard(goal) {
       <button class="goal ${done ? 'is-done' : ''}" type="button" data-goal="${goal.id}">
         <span class="goal-head">${goalDot(goal.icon)}<span class="goal-name">${esc(goal.name)}</span></span>
         <span class="goal-amount num"><strong>${krNumber(progress)}</strong> av ${kr(goal.target)}</span>
-        <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(share * 100)}"
-          aria-label="${esc(goal.name)}"><span class="progress-fill" style="width:${(share * 100).toFixed(1)}%"></span></span>
+        <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"
+          aria-label="${esc(goal.name)}"><span class="progress-fill" style="width:${Math.min(100, (progress / goal.target) * 100).toFixed(1)}%"></span></span>
         <span class="goal-meta">${status}${done ? '' : `<span class="num">${kr(Math.max(0, goal.target - progress))} igjen</span>`}</span>
       </button>
     </li>`;

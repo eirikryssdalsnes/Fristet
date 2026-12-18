@@ -1,5 +1,15 @@
 # Endringslogg
 
+## 0.6.0
+
+- Mange flere ikoner: 37 for vaner (blant annet vin, drink, pizza, burger, snus, røyk, buss, bensin, parkering, klær, sko, netthandel, gaming, kino, trening og frisør) og 30 for sparemål (blant annet koffert, tur, camping, PC, kamera, klokke, møbler, kjæledyr, utdanning, buffer og investering). Ikonvelgeren ruller i et eget felt.
+- Hjem: med flere enn fire vaner vises de tre første og en knapp «Alle». Den åpner et ark med alle vanene, der trykk logger og langt trykk velger beløp. Rekkefølgen styres i innstillinger.
+- Fun facts bruker priser med kilde: Spotify Premium (139 kr), snittpris på kinobillett i 2025 (142,70 kr, Film & Kino), Netflix Standard (149 kr), Ruters 30-dagersbillett i sone 1 (495 kr) og 365-dagersbillett (7 550 kr). Middag ute og flybillett er fjernet, siden de ikke har en fast pris.
+- Fremtidsverdien regner med 52,18 uker i året (365,25 / 7) i stedet for 52.
+- Rettet: prosentandelene per vane i Oversikt summerer alltid til 100 %.
+- Rettet: et mål viser ikke 100 % før det faktisk er nådd.
+- Nytt: `tests/math.test.mjs` sjekker regnestykkene, blant annet mot en simulering uke for uke.
+
 ## 0.5.3
 
 - Rettet: fremtidsverdien i fun facts regnes nå med ukentlige innskudd og rentes rente hver uke, ikke ett innskudd i året. Tallene blir litt høyere og mer riktige.
