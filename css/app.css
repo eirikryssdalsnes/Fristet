@@ -631,6 +631,71 @@ a.row:active {
   color: var(--text-2);
 }
 
+.icon-toggle {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--card);
+}
+
+.icon-toggle button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 38px;
+  border-radius: var(--r-pill);
+  color: var(--text-tab);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.icon-toggle button[aria-pressed="true"] {
+  background: var(--card-3);
+  color: var(--text);
+}
+
+.bars-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  margin-top: var(--s-4);
+}
+
+/* Samme høyde som ringen, så siden ikke hopper ved bytte av visning */
+.bars-wrap {
+  display: flex;
+  align-items: flex-end;
+  height: 172px;
+  margin: var(--s-4) 0 var(--s-8);
+}
+
+.period-bars {
+  width: 100%;
+  height: auto;
+}
+
+.period-bars .is-on {
+  fill: var(--accent);
+  opacity: 0.45;
+}
+
+.period-bars .is-today {
+  fill: var(--bar-fill);
+}
+
+.bar-value {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+}
+
+.bar-label.is-current {
+  fill: var(--text);
+  font-weight: 600;
+}
+
 .week-bars {
   display: block;
   flex: none;

@@ -1,5 +1,11 @@
 # Endringslogg
 
+## 0.3.0
+
+- Dato og tid kan endres på en registrering, så en glemt kaffe kan legges på riktig dag.
+- Nærmeste mål vises på hjemskjermen med fremdriftslinje.
+- Søylevisning i Oversikt: siste 8 uker, siste 6 måneder, årets måneder eller siste 12 måneder, med bytte mellom ring og søyler øverst.
+
 ## 0.2.0 – ny design
 
 - Bare mørkt tema. Valget System / Lys / Mørk er fjernet, og statuslinjen ligger over appen.

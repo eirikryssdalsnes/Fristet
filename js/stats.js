@@ -102,3 +102,32 @@ export function weeklyRate(entries, now = new Date()) {
   const weeksSpan = Math.max(1, (now - first) / (7 * DAY));
   return Math.round(total(entries) / weeksSpan);
 }
+
+/**
+ * Sparing som tidsserie for søylevisningen, eldste først.
+ * Uke: de siste 8 ukene. Måned: de siste 6 månedene. År: årets 12 måneder.
+ * Totalt: de siste 12 månedene.
+ * Hver søyle: { start, end, sum, current } der current er perioden som pågår.
+ */
+export function series(entries, key, now = new Date()) {
+  const buckets = [];
+  if (key === 'uke') {
+    const thisWeek = startOfWeek(now);
+    for (let i = 7; i >= 0; i--) {
+      const start = addDays(thisWeek, -7 * i);
+      buckets.push({ start, end: addDays(start, 7), current: i === 0 });
+    }
+  } else if (key === 'ar') {
+    for (let m = 0; m < 12; m++) {
+      const start = new Date(now.getFullYear(), m, 1);
+      buckets.push({ start, end: new Date(now.getFullYear(), m + 1, 1), current: m === now.getMonth() });
+    }
+  } else {
+    const months = key === 'maned' ? 6 : 12;
+    for (let i = months - 1; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      buckets.push({ start, end: new Date(start.getFullYear(), start.getMonth() + 1, 1), current: i === 0 });
+    }
+  }
+  return buckets.map(b => ({ ...b, sum: sumBetween(entries, b.start, b.end) }));
+}

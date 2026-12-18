@@ -1,4 +1,4 @@
-// Oversikt: ringgraf per vane for valgt periode, fordeling og uke for uke.
+// Oversikt: ringgraf eller søyler for valgt periode, fordeling etter vane og uke for uke.
 
 import * as state from '../state.js';
 import * as stats from '../stats.js';
@@ -7,25 +7,35 @@ import { kr, pct, plural, weekLabel, weekRange, dateKey, shortDate } from '../fo
 import { habitDot, icon } from '../components/icons.js';
 import { ringChart } from '../components/ring.js';
 import { weekBars } from '../components/bars.js';
+import { periodBars } from '../components/period-bars.js';
 import { segmented, bindSegmented } from '../components/segmented.js';
 
 const PERIOD_KEY = 'fristet.period';
+const CHART_KEY = 'fristet.chart';
 const WEEKS_SHOWN = 3;
 const monthName = new Intl.DateTimeFormat('nb-NO', { month: 'long' });
 
-let period = readPeriod();
+// Hva søylevisningen dekker, per periode (se stats.series).
+const BAR_LABELS = { uke: 'Siste 8 uker', maned: 'Siste 6 måneder', totalt: 'Siste 12 måneder' };
 
-function readPeriod() {
+let period = readSetting(PERIOD_KEY, ['uke', 'maned', 'ar', 'totalt'], 'maned');
+let chart = readSetting(CHART_KEY, ['ring', 'bars'], 'ring');
+
+function readSetting(key, allowed, fallback) {
   try {
-    const v = localStorage.getItem(PERIOD_KEY);
-    return stats.PERIODS.some(p => p.key === v) ? v : 'maned';
+    const v = localStorage.getItem(key);
+    return allowed.includes(v) ? v : fallback;
   } catch {
-    return 'maned';
+    return fallback;
   }
 }
 
+function saveSetting(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* ikke viktig */ }
+}
+
 /** Teksten under summen i ringen: «Uke 51», «Desember», «2026» eller «Siden 3. nov.». */
-function periodLabel(entries, now = new Date()) {
+function ringLabel(entries, now = new Date()) {
   if (period === 'uke') return weekLabel(stats.startOfWeek(now));
   if (period === 'maned') {
     const m = monthName.format(now);
@@ -35,48 +45,64 @@ function periodLabel(entries, now = new Date()) {
   return entries.length ? `Siden ${shortDate(new Date(entries[0].at))}` : 'Totalt';
 }
 
-function breakdown(entries) {
-  const [start, end] = stats.periodRange(period);
-  const rows = stats.byHabit(entries, start, end);
-  const sum = rows.reduce((s, r) => s + r.sum, 0);
-  const ring = ringChart(rows.map(r => ({ value: r.sum, color: state.habitColor(r.habitId) })));
+/** Tidsrommet som vises: perioden som pågår (ring), eller hele søyleserien. */
+function range(entries) {
+  if (chart === 'ring') return { span: stats.periodRange(period), label: ringLabel(entries) };
+  const buckets = stats.series(entries, period);
+  return {
+    span: [buckets[0].start, buckets[buckets.length - 1].end],
+    label: BAR_LABELS[period] || String(new Date().getFullYear()),
+    buckets
+  };
+}
 
-  const list = rows.length
-    ? rows.map(r => {
-        const h = state.habit(r.habitId);
-        return `
-          <li>
-            <div class="row">
-              ${habitDot(h?.icon, state.habitColor(r.habitId))}
-              <span class="row-main">
-                <span class="row-title">${esc(h ? h.name : 'Ukjent vane')}</span>
-                <span class="row-sub">${r.count} ${plural(r.count, 'gang', 'ganger')}</span>
-              </span>
-              <span class="row-end">
-                <span class="row-value">${kr(r.sum)}</span>
-                <span class="row-sub">${pct(r.sum / sum)}</span>
-              </span>
-            </div>
-          </li>`;
-      }).join('')
-    : '<li class="empty">Ingen sparing i perioden.</li>';
+function habitList(rows, sum) {
+  if (!rows.length) return '<li class="empty">Ingen sparing i perioden.</li>';
+  return rows.map(r => {
+    const h = state.habit(r.habitId);
+    return `
+      <li>
+        <div class="row">
+          ${habitDot(h?.icon, state.habitColor(r.habitId))}
+          <span class="row-main">
+            <span class="row-title">${esc(h ? h.name : 'Ukjent vane')}</span>
+            <span class="row-sub">${r.count} ${plural(r.count, 'gang', 'ganger')}</span>
+          </span>
+          <span class="row-end">
+            <span class="row-value">${kr(r.sum)}</span>
+            <span class="row-sub">${pct(r.sum / sum)}</span>
+          </span>
+        </div>
+      </li>`;
+  }).join('');
+}
+
+function breakdown(entries) {
+  const { span, label, buckets } = range(entries);
+  const rows = stats.byHabit(entries, span[0], span[1]);
+  const sum = rows.reduce((s, r) => s + r.sum, 0);
+  const center = `
+    <span class="ring-top">Spart</span>
+    <span class="ring-sum">${kr(sum)}</span>
+    <span class="ring-label">${label}</span>`;
+
+  const visual = chart === 'ring'
+    ? `<div class="ring-wrap">
+        ${ringChart(rows.map(r => ({ value: r.sum, color: state.habitColor(r.habitId) })))}
+        <div class="ring-center">${center}</div>
+      </div>`
+    : `<div class="bars-head">${center}</div>
+      <div class="bars-wrap">${periodBars(buckets, period)}</div>`;
 
   return `
-    <div class="ring-wrap">
-      ${ring}
-      <div class="ring-center">
-        <span class="ring-top">Spart</span>
-        <span class="ring-sum">${kr(sum)}</span>
-        <span class="ring-label">${periodLabel(entries)}</span>
-      </div>
-    </div>
+    ${visual}
     ${segmented('period', stats.PERIODS, period, 'Periode')}
     <section class="section" aria-labelledby="by-habit-title">
       <div class="section-head">
         <h2 class="section-title" id="by-habit-title">Etter vane</h2>
         <a class="link" href="#/innstillinger">Endre</a>
       </div>
-      <ul class="list">${list}</ul>
+      <ul class="list">${habitList(rows, sum)}</ul>
     </section>`;
 }
 
@@ -96,12 +122,22 @@ function weekRows(entries) {
     </li>`).join('');
 }
 
+function chartToggle() {
+  const option = (key, label, iconName) => `
+    <button type="button" data-chart="${key}" aria-pressed="${chart === key}" aria-label="${label}">${icon(iconName, 18, 2.2)}</button>`;
+  return `
+    <div class="icon-toggle" role="group" aria-label="Visning">
+      ${option('ring', 'Ringgraf', 'ring')}
+      ${option('bars', 'Søylegraf', 'bars')}
+    </div>`;
+}
+
 export function render(el) {
   const entries = state.entries();
   el.innerHTML = `
     <div class="page-head">
       <h1 class="page-title">Oversikt</h1>
-      <a class="round-btn" href="#/historikk" aria-label="Historikk">${icon('clock', 20)}</a>
+      ${chartToggle()}
     </div>
     <div data-breakdown>${breakdown(entries)}</div>
     <section class="section" aria-labelledby="weeks-title">
@@ -111,14 +147,29 @@ export function render(el) {
       </div>
       <ul class="list">${weekRows(entries)}</ul>
     </section>`;
-  bindBreakdown(el.querySelector('[data-breakdown]'));
+
+  const container = el.querySelector('[data-breakdown]');
+  bindBreakdown(container);
+  el.querySelectorAll('[data-chart]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (chart === button.dataset.chart) return;
+      chart = button.dataset.chart;
+      saveSetting(CHART_KEY, chart);
+      el.querySelectorAll('[data-chart]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      redraw(container);
+    });
+  });
+}
+
+function redraw(container) {
+  container.innerHTML = breakdown(state.entries());
+  bindBreakdown(container);
 }
 
 function bindBreakdown(container) {
   bindSegmented(container, 'period', value => {
     period = value;
-    try { localStorage.setItem(PERIOD_KEY, value); } catch { /* ikke viktig */ }
-    container.innerHTML = breakdown(state.entries());
-    bindBreakdown(container);
+    saveSetting(PERIOD_KEY, value);
+    redraw(container);
   });
 }
