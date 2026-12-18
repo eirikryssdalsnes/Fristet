@@ -1,0 +1,72 @@
+// Service worker: gjør appen tilgjengelig offline.
+// Øk CACHE_VERSION ved hver publisering, ellers henter ikke iPhonen nye filer.
+
+const CACHE_VERSION = 1;
+const CACHE = `fristet-v${CACHE_VERSION}`;
+
+// Alle filer appen trenger for å starte uten nett.
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './css/tokens.css',
+  './css/app.css',
+  './js/app.js',
+  './js/db.js',
+  './js/dom.js',
+  './js/format.js',
+  './js/state.js',
+  './js/theme.js',
+  './js/components/icons.js',
+  './icons/apple-touch-icon.png',
+  './icons/favicon.svg',
+  './icons/favicon-32.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => cache.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('fristet-') && k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Sidevisninger (også med ?logg=...) får alltid appskallet fra cachen.
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      caches.match('./index.html').then(cached => cached || fetch(request))
+    );
+    return;
+  }
+
+  // Øvrige filer: cache først, nett som reserve.
+  event.respondWith(
+    caches.match(request, { ignoreSearch: true }).then(cached => {
+      if (cached) return cached;
+      return fetch(request).then(response => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then(cache => cache.put(request, copy));
+        }
+        return response;
+      });
+    })
+  );
+});

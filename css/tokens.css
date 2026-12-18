@@ -1,0 +1,106 @@
+/*
+  Designtokens for Fristet.
+  Alle farger i appen kommer herfra. Temaet settes som data-theme="light|dark"
+  på <html> (se index.html og js/theme.js), slik at både systemvalg og manuell
+  overstyring bruker samme variabler.
+*/
+
+:root {
+  /* Skrift */
+  --font-sans: -apple-system, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+  --font-serif: ui-serif, "New York", Georgia, serif;
+
+  /* Avstander (4/8-system) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+
+  /* Form */
+  --r-card: 20px;
+  --r-inner: 12px;
+  --r-pill: 999px;
+  --tap: 44px;
+
+  /* Bevegelse */
+  --dur-fast: 150ms;
+  --dur: 200ms;
+  --dur-slow: 250ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Typografi */
+  --fs-hero: 48px;
+  --fs-title: 30px;
+  --fs-body: 17px;
+  --fs-small: 15px;
+  --fs-caption: 13px;
+  --fs-micro: 11px;
+}
+
+/* Lyst tema */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F2F2F7;
+  --card: #FFFFFF;
+  --card-2: #E5E5EA;
+  --text: #000000;
+  --text-2: #6C6C70;
+  --sep: #D1D1D6;
+
+  --accent: #3E7F5C;
+  /* Litt mørkere variant for liten tekst på grå bakgrunn (WCAG AA) */
+  --accent-text: #356E4F;
+  --accent-soft: rgb(62 127 92 / 0.12);
+  --on-accent: #FFFFFF;
+
+  --danger: #B2382D;
+  --overlay: rgb(0 0 0 / 0.28);
+  --bar-bg: rgb(242 242 247 / 0.92);
+  --pressed: rgb(0 0 0 / 0.06);
+  --sheet-shadow: 0 -8px 24px rgb(0 0 0 / 0.08);
+
+  /* Dempet palett for vaner og ringgraf, grønn som hovedfarge */
+  --chart-1: #3E7F5C;
+  --chart-2: #8DB49A;
+  --chart-3: #B39A6B;
+  --chart-4: #6E8C93;
+  --chart-5: #A87B66;
+  --chart-6: #8A8770;
+  --chart-track: #E5E5EA;
+}
+
+/* Mørkt tema */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --card: #1C1C1E;
+  --card-2: #2C2C2E;
+  --text: #FFFFFF;
+  --text-2: #8E8E93;
+  --sep: #38383A;
+
+  --accent: #6FB58C;
+  --accent-text: #6FB58C;
+  --accent-soft: rgb(111 181 140 / 0.16);
+  --on-accent: #000000;
+
+  --danger: #E0786C;
+  --overlay: rgb(0 0 0 / 0.56);
+  --bar-bg: rgb(0 0 0 / 0.88);
+  --pressed: rgb(255 255 255 / 0.08);
+  --sheet-shadow: none;
+
+  --chart-1: #6FB58C;
+  --chart-2: #A9CDB5;
+  --chart-3: #C9B184;
+  --chart-4: #8FAAB1;
+  --chart-5: #C29683;
+  --chart-6: #A9A68C;
+  --chart-track: #2C2C2E;
+}

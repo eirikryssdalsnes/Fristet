@@ -1,0 +1,550 @@
+/* Fristet – stiler. Farger kommer kun fra tokens.css. */
+
+/* ---------- Grunnlag ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: manipulation; /* ingen dobbelttrykk-zoom */
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1, h2, h3, p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.noscript {
+  padding: var(--s-6);
+}
+
+/* ---------- Layout ---------- */
+
+.app {
+  min-height: 100dvh;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.view {
+  padding:
+    calc(env(safe-area-inset-top) + var(--s-4))
+    calc(env(safe-area-inset-right) + var(--s-4))
+    calc(env(safe-area-inset-bottom) + 96px)
+    calc(env(safe-area-inset-left) + var(--s-4));
+  outline: none;
+  animation: view-in var(--dur) var(--ease);
+}
+
+@keyframes view-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: var(--tap);
+  margin: var(--s-2) 0 var(--s-5);
+}
+
+.page-title {
+  font-size: var(--fs-title);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.section {
+  margin-top: var(--s-6);
+}
+
+.section-title {
+  margin: 0 var(--s-4) var(--s-2);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+/* ---------- Fanelinje ---------- */
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  padding: var(--s-1) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--bar-bg);
+  border-top: 0.5px solid var(--sep);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  backdrop-filter: saturate(1.4) blur(12px);
+}
+
+.tab {
+  flex: 1;
+  max-width: 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 50px;
+  padding-top: var(--s-1);
+  color: var(--text-2);
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.tab[aria-current="page"] {
+  color: var(--accent);
+}
+
+/* ---------- Kort og lister ---------- */
+
+.card {
+  background: var(--card);
+  border-radius: var(--r-card);
+}
+
+.card-pad {
+  padding: var(--s-5);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--card);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--s-3) var(--s-4);
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.list > li + li .row::before,
+.list > li + li > .row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--row-inset, var(--s-4));
+  border-top: 0.5px solid var(--sep);
+}
+
+button.row:active,
+a.row:active {
+  background: var(--pressed);
+}
+
+.row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-sub {
+  margin-top: 2px;
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+}
+
+.row-value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.row-chevron {
+  color: var(--text-2);
+  display: flex;
+}
+
+.row-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--card-2);
+  color: var(--text);
+}
+
+/* ---------- Knapper ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: 50px;
+  padding: 0 var(--s-6);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  transition: transform var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-quiet {
+  background: var(--card-2);
+  color: var(--text);
+}
+
+.btn-danger {
+  background: transparent;
+  color: var(--danger);
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  color: var(--text);
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.icon-btn:active {
+  background: var(--pressed);
+}
+
+.icon-btn-filled {
+  background: var(--card);
+}
+
+.icon-btn:disabled {
+  opacity: 0.3;
+}
+
+.link-btn {
+  min-height: var(--tap);
+  padding: 0 var(--s-2);
+  color: var(--accent-text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+/* ---------- Segmentvelger ---------- */
+
+.segmented {
+  display: flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--card-2);
+}
+
+.segmented button {
+  flex: 1;
+  min-height: 32px;
+  border-radius: 8px;
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: var(--text);
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--card);
+  font-weight: 600;
+}
+
+:root[data-theme="dark"] .segmented button[aria-pressed="true"] {
+  background: var(--sep);
+}
+
+/* ---------- Skjema ---------- */
+
+.field {
+  display: block;
+  margin-bottom: var(--s-4);
+}
+
+.field-label {
+  display: block;
+  margin: 0 0 var(--s-2) var(--s-1);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 var(--s-4);
+  border: 0;
+  border-radius: var(--r-inner);
+  background: var(--card-2);
+  font-size: var(--fs-body); /* minst 16px, så iOS ikke zoomer */
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.input-amount {
+  position: relative;
+}
+
+.input-amount .input {
+  padding-right: 48px;
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-height: 64px;
+}
+
+.input-amount::after {
+  content: "kr";
+  position: absolute;
+  right: var(--s-4);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-2);
+  font-size: var(--fs-body);
+}
+
+.field-error {
+  min-height: 18px;
+  margin: var(--s-1) 0 0 var(--s-1);
+  font-size: var(--fs-caption);
+  color: var(--danger);
+}
+
+/* ---------- Ark (bottom sheet) ---------- */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--overlay);
+  animation: fade-in var(--dur) var(--ease);
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--keyboard, 0px);
+  z-index: 31;
+  max-width: 520px;
+  max-height: calc(100dvh - env(safe-area-inset-top) - var(--s-6) - var(--keyboard, 0px));
+  margin: 0 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--s-2) var(--s-5) calc(env(safe-area-inset-bottom) + var(--s-5));
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  background: var(--card);
+  box-shadow: var(--sheet-shadow);
+  animation: sheet-in var(--dur-slow) var(--ease);
+}
+
+.sheet.is-closing {
+  animation: sheet-out var(--dur) var(--ease) forwards;
+}
+
+.sheet-backdrop.is-closing {
+  animation: fade-out var(--dur) var(--ease) forwards;
+}
+
+.sheet-grabber {
+  width: 36px;
+  height: 5px;
+  margin: 0 auto var(--s-3);
+  border-radius: 3px;
+  background: var(--sep);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--s-4);
+}
+
+.sheet-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sheet-actions {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@keyframes sheet-out {
+  to { transform: translateY(100%); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+
+/* ---------- Toast ---------- */
+
+.toast {
+  position: fixed;
+  left: calc(env(safe-area-inset-left) + var(--s-4));
+  right: calc(env(safe-area-inset-right) + var(--s-4));
+  bottom: calc(env(safe-area-inset-bottom) + 72px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  max-width: 488px;
+  min-height: 52px;
+  margin: 0 auto;
+  padding: var(--s-1) var(--s-2) var(--s-1) var(--s-4);
+  border-radius: var(--r-inner);
+  background: var(--text);
+  color: var(--bg);
+  font-size: var(--fs-small);
+  animation: toast-in var(--dur) var(--ease);
+}
+
+.toast.is-leaving {
+  animation: fade-out var(--dur) var(--ease) forwards;
+}
+
+.toast-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast-action {
+  min-height: var(--tap);
+  padding: 0 var(--s-3);
+  border-radius: var(--r-inner);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.toast-action:active {
+  opacity: 0.6;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Tomme tilstander ---------- */
+
+.empty {
+  padding: var(--s-8) var(--s-5);
+  text-align: center;
+  color: var(--text-2);
+}
+
+.empty p + .btn {
+  margin-top: var(--s-5);
+}
+
+/* ---------- Redusert bevegelse ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
