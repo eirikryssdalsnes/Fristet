@@ -9,9 +9,11 @@ import { habitIcon, icon, goalDot } from '../components/icons.js';
 import { sparkline } from '../components/sparkline.js';
 import { openAmountPad } from '../components/amount-pad.js';
 import { entryRow, bindEntryRows } from '../components/entry-editor.js';
+import { openSheet } from '../components/sheet.js';
 
 const LONG_PRESS_MS = 450;
 const RECENT_COUNT = 5;
+const MAX_ACTIONS = 4;
 
 let shownTotal = null;    // totalsummen som sist ble tegnet, for opptelling
 let justLogged = null;    // vane-id som får en kort bekreftelse ved neste tegning
@@ -57,13 +59,35 @@ function actions(habits) {
         </a>
       </div>`;
   }
-  // Opptil fire vaner fyller én rad jevnt; flere enn det kan sveipes.
-  const scroll = habits.length > 4;
-  const columns = scroll ? '' : ` style="grid-template-columns: repeat(${habits.length}, minmax(0, 1fr))"`;
+  // Opptil fire vaner får plass på én rad. Flere enn det: de tre første
+  // (i rekkefølgen fra innstillinger) og en knapp som viser alle.
+  const shown = habits.length > MAX_ACTIONS ? habits.slice(0, MAX_ACTIONS - 1) : habits;
+  const more = habits.length > MAX_ACTIONS
+    ? `<button class="action" type="button" data-all-habits aria-label="Vis alle ${habits.length} vaner">
+        <span class="action-circle">${icon('grid', 24)}</span>
+        <span class="action-label">Alle (${habits.length})</span>
+      </button>`
+    : '';
+  const columns = shown.length + (more ? 1 : 0);
   return `
-    <div class="actions ${scroll ? 'is-scroll' : ''}"${columns}>
-      ${habits.map(actionButton).join('')}
+    <div class="actions" style="grid-template-columns: repeat(${columns}, minmax(0, 1fr))">
+      ${shown.map(actionButton).join('')}${more}
     </div>`;
+}
+
+/** Ark med alle vanene. Trykk logger og lukker, langt trykk åpner beløpsskjermen. */
+function openAllHabits() {
+  const habits = state.habits();
+  openSheet({
+    title: 'Alle vaner',
+    body: `
+      <p class="sheet-meta">Hold inne for å velge beløp.</p>
+      <div class="actions actions-all">${habits.map(actionButton).join('')}</div>`,
+    onMount(sheet, close) {
+      sheet.querySelectorAll('[data-habit]').forEach(button =>
+        bindAction(button, state.habit(button.dataset.habit), close));
+    }
+  });
 }
 
 /** Det aktive målet som er nærmest å bli nådd, som et lite kort. */
@@ -74,7 +98,7 @@ function nearestGoal() {
     .sort((a, b) => b.progress / b.goal.target - a.progress / a.goal.target);
   if (!open.length) return '';
   const { goal, progress } = open[0];
-  const share = Math.min(1, progress / goal.target);
+  const percent = stats.progressPct(progress, goal.target);
   return `
     <section class="section" aria-labelledby="goal-title">
       <div class="section-head">
@@ -84,9 +108,9 @@ function nearestGoal() {
       <a class="goal" href="#/mal">
         <span class="goal-head">${goalDot(goal.icon)}<span class="goal-name">${esc(goal.name)}</span></span>
         <span class="goal-amount"><strong>${krNumber(progress)}</strong> av ${kr(goal.target)}</span>
-        <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(share * 100)}"
-          aria-label="${esc(goal.name)}"><span class="progress-fill" style="width:${(share * 100).toFixed(1)}%"></span></span>
-        <span class="goal-meta"><span>${Math.round(share * 100)} %</span><span>${kr(goal.target - progress)} igjen</span></span>
+        <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"
+          aria-label="${esc(goal.name)}"><span class="progress-fill" style="width:${Math.min(100, (progress / goal.target) * 100).toFixed(1)}%"></span></span>
+        <span class="goal-meta"><span>${percent}&nbsp;%</span><span>${kr(Math.max(0, goal.target - progress))} igjen</span></span>
       </a>
     </section>`;
 }
@@ -136,9 +160,9 @@ function animateTotal(el, from, to) {
 
 /**
  * Kort trykk logger standardbeløpet. Langt trykk åpner beløpsskjermen
- * når fingeren slippes.
+ * når fingeren slippes. `onUse` kalles før loggingen (brukes til å lukke arket).
  */
-function bindAction(button, habit) {
+function bindAction(button, habit, onUse = () => {}) {
   let timer = 0;
   let held = false;
   let tracking = false;
@@ -179,6 +203,7 @@ function bindAction(button, habit) {
     if (!tracking) return;
     const wasHeld = held;
     reset();
+    onUse();
     if (wasHeld) openAmountPad(habit, log);
     else log(habit.amount);
   });
@@ -187,6 +212,7 @@ function bindAction(button, habit) {
   button.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
+    onUse();
     log(habit.amount);
   });
 
@@ -213,6 +239,7 @@ export function render(el) {
   animateTotal(amountEl, shownTotal ?? target, target);
 
   el.querySelectorAll('[data-habit]').forEach(button => bindAction(button, state.habit(button.dataset.habit)));
+  el.querySelector('[data-all-habits]')?.addEventListener('click', openAllHabits);
   bindEntryRows(el);
   justLogged = null;
 }
