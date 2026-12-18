@@ -377,6 +377,10 @@ a.row:active {
   appearance: none;
 }
 
+.input::placeholder {
+  color: var(--text-2-fill);
+}
+
 .input:focus {
   outline: 2px solid var(--accent);
   outline-offset: 0;
@@ -400,7 +404,7 @@ a.row:active {
   right: var(--s-4);
   top: 50%;
   transform: translateY(-50%);
-  color: var(--text-2);
+  color: var(--text-2-fill);
   font-size: var(--fs-body);
 }
 
@@ -668,6 +672,57 @@ a.row:active {
 }
 
 .quick-amount {
+  font-size: var(--fs-micro);
+  color: var(--text-2);
+}
+
+/* ---------- Fun fact ---------- */
+
+.fact {
+  display: grid;
+  gap: var(--s-3);
+  width: 100%;
+  padding: var(--s-5);
+  text-align: left;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+button.fact:active {
+  transform: scale(0.985);
+}
+
+.fact-top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.fact-kicker {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.fact-count {
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+}
+
+.fact-text {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  animation: fade-in var(--dur) var(--ease);
+}
+
+.fact-empty .fact-text {
+  color: var(--text-2);
+}
+
+.fact-note {
   font-size: var(--fs-micro);
   color: var(--text-2);
 }
@@ -1024,7 +1079,7 @@ a.row:active {
   white-space: nowrap;
   font-family: ui-monospace, "SF Mono", monospace;
   font-size: var(--fs-micro);
-  color: var(--text-2);
+  color: var(--text-2-fill);
   -webkit-user-select: all;
   user-select: all;
 }

@@ -1,10 +1,11 @@
-// Hjem: totalsum, hurtigknapper for vanene og fordeling per periode.
+// Hjem: totalsum, hurtigknapper for vanene, fun facts og fordeling per periode.
 
 import * as state from '../state.js';
 import * as stats from '../stats.js';
 import { esc, reducedMotion } from '../dom.js';
 import { kr, krParts, krInput, parseKr, pct, plural } from '../format.js';
 import { logHabit } from '../actions.js';
+import { buildFacts } from '../funfacts.js';
 import { habitIcon } from '../components/icons.js';
 import { openSheet } from '../components/sheet.js';
 import { openHabitEditor } from '../components/habit-editor.js';
@@ -18,6 +19,7 @@ let shownTotal = null;    // totalsummen som sist ble tegnet, for opptelling
 let justLogged = null;    // vane-id som får en kort bekreftelse ved neste tegning
 let countFrame = 0;
 let period = readPeriod();
+let factIndex = 0;
 
 function readPeriod() {
   try {
@@ -66,6 +68,40 @@ function quickButtons(habits) {
           <span class="quick-amount num">${kr(h.amount)}</span>
         </button>`).join('')}
     </div>`;
+}
+
+function habitName(id) {
+  return state.habit(id)?.name || 'Ukjent vane';
+}
+
+function factCard(entries) {
+  const facts = buildFacts(entries, habitName);
+  if (!facts.length) {
+    return `
+      <div class="card fact fact-empty">
+        <p class="fact-kicker">Regnestykket</p>
+        <p class="fact-text">Når du har logget litt sparing, ser du her hva den kan bli til.</p>
+      </div>`;
+  }
+  const fact = facts[factIndex % facts.length];
+  return `
+    <button class="card fact" type="button" data-fact aria-label="Neste fun fact">
+      <span class="fact-top">
+        <span class="fact-kicker">${fact.kicker}</span>
+        <span class="fact-count num">${(factIndex % facts.length) + 1} av ${facts.length}</span>
+      </span>
+      <span class="fact-text">${esc(fact.text)}</span>
+      ${fact.note ? `<span class="fact-note">${esc(fact.note)}</span>` : ''}
+    </button>`;
+}
+
+function bindFact(container) {
+  container.querySelector('[data-fact]')?.addEventListener('click', () => {
+    factIndex += 1;
+    container.innerHTML = factCard(state.entries());
+    bindFact(container);
+    container.querySelector('[data-fact]')?.focus({ preventScroll: true });
+  });
 }
 
 /** Fordeling per vane for valgt periode: ringgraf med sum i midten og forklaring. */
@@ -236,6 +272,7 @@ export function render(el) {
       </div>
       ${quickButtons(habits)}
     </section>
+    <section class="section" aria-label="Fun fact" data-fact-wrap>${factCard(entries)}</section>
     <section class="section" aria-labelledby="breakdown-title">
       <h2 class="section-title" id="breakdown-title">Fordeling</h2>
       <div class="card card-pad breakdown" data-breakdown>${breakdown(entries)}</div>
@@ -250,5 +287,6 @@ export function render(el) {
   });
   el.querySelector('[data-new-habit]')?.addEventListener('click', () => openHabitEditor());
   bindBreakdown(el.querySelector('[data-breakdown]'));
+  bindFact(el.querySelector('[data-fact-wrap]'));
   justLogged = null;
 }

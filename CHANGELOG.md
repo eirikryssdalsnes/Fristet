@@ -20,3 +20,8 @@
 - Fordeling per vane på hjemskjermen: segmentvelger for Uke · Måned · År · Totalt og tynn ringgraf med summen i midten.
 - Historikk med én rad per uke, sum og liten søylegraf. Trykk på en uke viser registreringene dag for dag, og hver registrering kan endres eller slettes (med angre).
 - Sparemål med fremdriftslinje. Et mål teller alt som er logget etter at det ble opprettet, og markeres som nådd automatisk.
+
+### Fun facts
+- Roterende kort på hjemskjermen (trykk for neste) med regnestykker basert på ukesnittet: sluttverdi av sparing over 10 og 20 år med antatt 7 % årlig avkastning, og sammenligninger med eksempelpriser i `js/funfacts.js`.
+- Litt mørkere sekundærtekst i felt for WCAG AA.
+- Rettet: oppstart med `?logg=` feilet fordi en import skygget for `history`.

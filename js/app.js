@@ -8,9 +8,9 @@ import { icon } from './components/icons.js';
 import { showToast } from './components/toast.js';
 import * as home from './views/home.js';
 import * as settings from './views/settings.js';
-import * as history from './views/history.js';
-import * as week from './views/week.js';
-import * as goals from './views/goals.js';
+import * as historyView from './views/history.js';
+import * as weekView from './views/week.js';
+import * as goalsView from './views/goals.js';
 
 const TABS = [
   { path: '/', label: 'Hjem', icon: 'home' },
@@ -22,9 +22,9 @@ const TABS = [
 // Rute → visning. Mønsteret matches mot location.hash uten «#».
 const ROUTES = [
   { pattern: /^\/?$/, tab: '/', view: home },
-  { pattern: /^\/historikk$/, tab: '/historikk', view: history },
-  { pattern: /^\/uke\/(\d{4}-\d{2}-\d{2})$/, tab: '/historikk', view: week },
-  { pattern: /^\/mal$/, tab: '/mal', view: goals },
+  { pattern: /^\/historikk$/, tab: '/historikk', view: historyView },
+  { pattern: /^\/uke\/(\d{4}-\d{2}-\d{2})$/, tab: '/historikk', view: weekView },
+  { pattern: /^\/mal$/, tab: '/mal', view: goalsView },
   { pattern: /^\/innstillinger$/, tab: '/innstillinger', view: settings }
 ];
 

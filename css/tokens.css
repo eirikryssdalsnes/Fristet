@@ -51,6 +51,8 @@
   --card-2: #E5E5EA;
   --text: #000000;
   --text-2: #6C6C70;
+  /* Sekundærtekst på kort 2 (felt), litt mørkere for WCAG AA */
+  --text-2-fill: #636366;
   --sep: #D1D1D6;
 
   --accent: #3E7F5C;
@@ -83,6 +85,7 @@
   --card-2: #2C2C2E;
   --text: #FFFFFF;
   --text-2: #8E8E93;
+  --text-2-fill: #98989D;
   --sep: #38383A;
 
   --accent: #6FB58C;
