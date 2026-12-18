@@ -191,14 +191,24 @@ h1, h2, h3, p {
   transition: background var(--dur-fast) var(--ease);
 }
 
-.list > li + li .row::before,
-.list > li + li > .row::before {
+.list > li {
+  position: relative;
+}
+
+/* Skillelinje mellom rader, innrykket forbi ikonet i lister med ikoner */
+.list > li + li::before {
   content: "";
   position: absolute;
+  z-index: 1;
   top: 0;
   right: 0;
   left: var(--row-inset, var(--s-4));
   border-top: 0.5px solid var(--sep);
+  pointer-events: none;
+}
+
+.list-icons {
+  --row-inset: 64px;
 }
 
 button.row:active,
@@ -212,12 +222,14 @@ a.row:active {
 }
 
 .row-title {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .row-sub {
+  display: block;
   margin-top: 2px;
   font-size: var(--fs-caption);
   color: var(--text-2);
@@ -301,6 +313,8 @@ a.row:active {
 }
 
 .link-btn {
+  display: inline-flex;
+  align-items: center;
   min-height: var(--tap);
   padding: 0 var(--s-2);
   color: var(--accent-text);
@@ -535,6 +549,250 @@ a.row:active {
 
 .empty p + .btn {
   margin-top: var(--s-5);
+}
+
+/* ---------- Hjem ---------- */
+
+.hero {
+  padding: var(--s-6) var(--s-1) var(--s-2);
+}
+
+.hero-label {
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.hero-amount {
+  margin-top: var(--s-1);
+  font-size: var(--fs-hero);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-ore {
+  margin-left: 1px;
+  font-size: 0.5em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text-2);
+}
+
+.hero-delta {
+  margin-top: var(--s-2);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.hero-delta-value {
+  color: var(--accent-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--s-1);
+}
+
+.section-head .section-title {
+  margin-bottom: 0;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s-4) var(--s-2);
+  padding: var(--s-5) var(--s-2);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+.quick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  min-width: 0;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+.quick-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: var(--s-1);
+  border-radius: 50%;
+  background: var(--card-2);
+  color: var(--text);
+  transition: transform var(--dur-fast) var(--ease), background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.quick.is-pressed .quick-icon {
+  transform: scale(0.92);
+}
+
+.quick.is-held .quick-icon {
+  transform: scale(1.06);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.quick.is-logged .quick-icon {
+  animation: logged var(--dur-slow) var(--ease) 2;
+  animation-direction: alternate;
+}
+
+@keyframes logged {
+  to { background: var(--accent); color: var(--on-accent); transform: scale(1.04); }
+}
+
+.quick-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 100%;
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.quick-amount {
+  font-size: var(--fs-micro);
+  color: var(--text-2);
+}
+
+/* ---------- Innstillinger ---------- */
+
+.habit-row {
+  display: flex;
+  align-items: center;
+}
+
+.habit-row .row {
+  flex: 1;
+  min-width: 0;
+}
+
+.habit-sort {
+  display: flex;
+  padding-right: var(--s-2);
+  color: var(--text-2);
+}
+
+.habit-sort .icon-btn {
+  color: var(--text-2);
+}
+
+.row-icon-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.row-add .row-title {
+  color: var(--accent-text);
+  font-weight: 500;
+}
+
+.hint {
+  margin-top: var(--s-1);
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+}
+
+.list-hint {
+  margin: var(--s-2) var(--s-4) 0;
+}
+
+.about {
+  margin-top: var(--s-8);
+  text-align: center;
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+}
+
+.icon-picker {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--s-2);
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  border: 0;
+}
+
+.icon-picker .field-label {
+  grid-column: 1 / -1;
+  padding: 0;
+}
+
+.icon-option {
+  display: grid;
+  place-items: center;
+}
+
+.icon-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.icon-option-face {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--card-2);
+  color: var(--text);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.icon-option input:checked + .icon-option-face {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.icon-option input:focus-visible + .icon-option-face {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.shortcut {
+  margin-top: var(--s-6);
+  padding-top: var(--s-4);
+  border-top: 0.5px solid var(--sep);
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding-left: var(--s-3);
+  border-radius: var(--r-inner);
+  background: var(--card-2);
+}
+
+.shortcut-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, "SF Mono", monospace;
+  font-size: var(--fs-micro);
+  color: var(--text-2);
+  -webkit-user-select: all;
+  user-select: all;
 }
 
 /* ---------- Redusert bevegelse ---------- */

@@ -3,7 +3,11 @@
 import * as db from './db.js';
 import * as state from './state.js';
 import * as theme from './theme.js';
+import { logHabit } from './actions.js';
 import { icon } from './components/icons.js';
+import { showToast } from './components/toast.js';
+import * as home from './views/home.js';
+import * as settings from './views/settings.js';
 
 const TABS = [
   { path: '/', label: 'Hjem', icon: 'home' },
@@ -21,7 +25,10 @@ const placeholder = {
 
 // Rute → visning. Mønsteret matches mot location.hash uten «#».
 const ROUTES = [
-  { pattern: /^\/?$/, tab: '/', view: placeholder }
+  { pattern: /^\/?$/, tab: '/', view: home },
+  { pattern: /^\/historikk$/, tab: '/historikk', view: placeholder },
+  { pattern: /^\/mal$/, tab: '/mal', view: placeholder },
+  { pattern: /^\/innstillinger$/, tab: '/innstillinger', view: settings }
 ];
 
 const viewEl = document.getElementById('view');
@@ -60,6 +67,19 @@ function render(full = false) {
   route.view.render(viewEl, params, { changed });
 }
 
+/** ?logg=<vane-id> logger vanen direkte (for iOS-snarveier). */
+function handleLogParam() {
+  const params = new URLSearchParams(location.search);
+  const id = params.get('logg');
+  if (!id) return;
+  params.delete('logg');
+  const query = params.toString();
+  history.replaceState(null, '', location.pathname + (query ? `?${query}` : '') + location.hash);
+  const habit = state.habit(id);
+  if (habit && !habit.archived) logHabit(habit);
+  else showToast('Fant ikke vanen fra snarveien.');
+}
+
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   const hadController = Boolean(navigator.serviceWorker.controller);
@@ -84,6 +104,7 @@ async function start() {
   state.subscribe(() => render());
   window.addEventListener('hashchange', () => render(true));
   render(true);
+  handleLogParam();
 
   registerServiceWorker();
 }

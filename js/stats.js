@@ -1,0 +1,104 @@
+// Summer og grupperinger av registreringer. Alle beløp i øre.
+
+const DAY = 86400000;
+
+/** Mandag kl. 00:00 i uka datoen ligger i (lokal tid). */
+export function startOfWeek(date) {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const offset = (d.getDay() + 6) % 7; // mandag = 0
+  d.setDate(d.getDate() - offset);
+  return d;
+}
+
+export function addDays(date, days) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+export const PERIODS = [
+  { key: 'uke', label: 'Uke', center: 'Denne uka' },
+  { key: 'maned', label: 'Måned', center: 'Denne måneden' },
+  { key: 'ar', label: 'År', center: 'I år' },
+  { key: 'totalt', label: 'Totalt', center: 'Totalt' }
+];
+
+/** Start og slutt [start, end) for en periode som inneholder now. */
+export function periodRange(key, now = new Date()) {
+  switch (key) {
+    case 'uke': {
+      const start = startOfWeek(now);
+      return [start, addDays(start, 7)];
+    }
+    case 'maned':
+      return [new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 1)];
+    case 'ar':
+      return [new Date(now.getFullYear(), 0, 1), new Date(now.getFullYear() + 1, 0, 1)];
+    default:
+      return [new Date(0), new Date(8.64e15)];
+  }
+}
+
+function inRange(entry, start, end) {
+  const t = new Date(entry.at);
+  return t >= start && t < end;
+}
+
+export function total(entries) {
+  return entries.reduce((sum, e) => sum + e.amount, 0);
+}
+
+export function sumBetween(entries, start, end) {
+  return entries.reduce((sum, e) => (inRange(e, start, end) ? sum + e.amount : sum), 0);
+}
+
+export function between(entries, start, end) {
+  return entries.filter(e => inRange(e, start, end));
+}
+
+/** Sum og antall per vane i et tidsrom, sortert etter sum (størst først). */
+export function byHabit(entries, start, end) {
+  const map = new Map();
+  for (const e of entries) {
+    if (!inRange(e, start, end)) continue;
+    const row = map.get(e.habitId) || { habitId: e.habitId, sum: 0, count: 0 };
+    row.sum += e.amount;
+    row.count += 1;
+    map.set(e.habitId, row);
+  }
+  return [...map.values()].sort((a, b) => b.sum - a.sum);
+}
+
+/**
+ * Uker med registreringer, nyeste først. Inneværende uke er alltid med.
+ * Hver uke: { start, total, count, days: [7 summer, mandag først] }.
+ */
+export function weeks(entries, now = new Date()) {
+  const map = new Map();
+  const ensure = start => {
+    const key = start.getTime();
+    if (!map.has(key)) map.set(key, { start, total: 0, count: 0, days: [0, 0, 0, 0, 0, 0, 0] });
+    return map.get(key);
+  };
+  ensure(startOfWeek(now));
+  for (const e of entries) {
+    const t = new Date(e.at);
+    const week = ensure(startOfWeek(t));
+    week.total += e.amount;
+    week.count += 1;
+    week.days[(t.getDay() + 6) % 7] += e.amount;
+  }
+  return [...map.values()].sort((a, b) => b.start - a.start);
+}
+
+/**
+ * Gjennomsnittlig sparing per uke siden første registrering.
+ * Første uke regnes som en hel uke, så tallet ikke blir urealistisk høyt
+ * etter bare én dag.
+ */
+export function weeklyRate(entries, now = new Date()) {
+  if (!entries.length) return 0;
+  const first = new Date(entries.reduce((min, e) => (e.at < min ? e.at : min), entries[0].at));
+  const weeksSpan = Math.max(1, (now - first) / (7 * DAY));
+  return Math.round(total(entries) / weeksSpan);
+}
