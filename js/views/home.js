@@ -5,7 +5,7 @@ import * as stats from '../stats.js';
 import { esc, reducedMotion } from '../dom.js';
 import { kr, krNumber, krParts, clock, dayHeading } from '../format.js';
 import { logHabit } from '../actions.js';
-import { habitIcon, icon } from '../components/icons.js';
+import { habitIcon, icon, goalDot } from '../components/icons.js';
 import { sparkline } from '../components/sparkline.js';
 import { openAmountPad } from '../components/amount-pad.js';
 import { entryRow, bindEntryRows } from '../components/entry-editor.js';
@@ -76,7 +76,7 @@ function nearestGoal() {
         <a class="link" href="#/mal">Alle mål</a>
       </div>
       <a class="goal" href="#/mal">
-        <span class="goal-name">${esc(goal.name)}</span>
+        <span class="goal-head">${goalDot(goal.icon)}<span class="goal-name">${esc(goal.name)}</span></span>
         <span class="goal-amount"><strong>${krNumber(progress)}</strong> av ${kr(goal.target)}</span>
         <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(share * 100)}"
           aria-label="${esc(goal.name)}"><span class="progress-fill" style="width:${(share * 100).toFixed(1)}%"></span></span>

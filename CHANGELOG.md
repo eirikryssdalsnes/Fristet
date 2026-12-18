@@ -1,5 +1,12 @@
 # Endringslogg
 
+## 0.5.0
+
+- Sparemål kan få et ikon (reise, ferie, fotball, sykkel, bil, bolig, hodetelefoner, mobil, gave eller flagg). Ikonet vises på målet og på Hjem.
+- Datamodell: `goals` har fått feltet `icon` (schemaVersion 2). Eksisterende mål får flagget ved oppgradering, og alle andre data beholdes.
+- Oppstartsskjermen vises bare første gang appen åpnes hver dag, uten liten tekst under, og med kortere og mer naturlige fun facts.
+- Linjegrafen har skrå stigninger i stedet for loddrette trinn.
+
 ## 0.4.0
 
 - Linjegrafen på Hjem viser nå et trinn for hver registrering og vokser synlig for hvert trykk. Med over tre dagers historikk følger den tiden (siste 30 dager).

@@ -64,6 +64,20 @@ export const HABIT_ICONS = {
   }
 };
 
+// Ikoner som kan velges for et sparemål. Nøkkelen lagres på målet.
+export const GOAL_ICONS = {
+  flagg: { label: 'Mål', svg: '<path d="M6 21V4"/><path d="M6 4.5h11l-2.2 4 2.2 4H6"/>' },
+  fly: { label: 'Reise', svg: '<path d="M12 3c1 0 1.5 1 1.5 2.5V9l7 4v2l-7-2v4l2 1.5V20L12 19l-3.5 1v-1.5l2-1.5v-4l-7 2v-2l7-4V5.5C10.5 4 11 3 12 3Z"/>' },
+  ferie: { label: 'Ferie', svg: '<path d="M4 11a8 8 0 0 1 16 0Z"/><path d="M12 11v9"/><path d="M8 20h8"/>' },
+  ball: { label: 'Fotball', svg: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5l3 2.2-1.1 3.6h-3.8L9 10.7Z"/><path d="M12 3.5v5M15 10.7l4.8-1.5M13.9 14.3l2.9 4M10.1 14.3l-2.9 4M9 10.7 4.2 9.2"/>' },
+  sykkel: { label: 'Sykkel', svg: '<circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16 9 9h6l3.5 7"/><path d="M9 9l3 7h-6.5"/><path d="M15 9l-1.5-3H11"/>' },
+  bil: { label: 'Bil', svg: '<path d="M4 16.5v-4.2l1.8-4.4A1.5 1.5 0 0 1 7.2 7h9.6a1.5 1.5 0 0 1 1.4.9l1.8 4.4v4.2Z"/><path d="M4 12.5h16"/><path d="M6 16.5v2M18 16.5v2"/>' },
+  hus: { label: 'Bolig', svg: '<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>' },
+  hodetelefoner: { label: 'Hodetelefoner', svg: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>' },
+  mobil: { label: 'Mobil', svg: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>' },
+  gave: { label: 'Gave', svg: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11"/><path d="M12 9c-1.5-3.5-5-4-5-2s3 2 5 2c2 0 5 0 5-2s-3.5-1.5-5 2"/>' }
+};
+
 function svg(paths, size, weight) {
   return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${weight}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 }
@@ -75,6 +89,16 @@ export function icon(name, size = 24, weight = 2) {
 export function habitIcon(key, size = 26, weight = 1.9) {
   const def = HABIT_ICONS[key] || HABIT_ICONS.mynt;
   return svg(def.svg, size, weight);
+}
+
+export function goalIcon(key, size = 22, weight = 2) {
+  const def = GOAL_ICONS[key] || GOAL_ICONS.flagg;
+  return svg(def.svg, size, weight);
+}
+
+/** Målets ikon i en grønn sirkel. */
+export function goalDot(key) {
+  return `<span class="goal-dot">${goalIcon(key, 22, 2)}</span>`;
 }
 
 /** Vanens ikon i en fylt sirkel med vanens farge (brukes i lister). */

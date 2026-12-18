@@ -149,8 +149,8 @@ export function goalProgress(goal) {
   return state.entries.reduce((sum, e) => (e.at >= goal.createdAt ? sum + e.amount : sum), 0);
 }
 
-export async function addGoal({ name, target }) {
-  const record = db.build({ name, target, completedAt: null });
+export async function addGoal({ name, target, icon = 'flagg' }) {
+  const record = db.build({ name, target, icon, completedAt: null });
   await db.insert('goals', record);
   state.goals.push(record);
   await syncGoals();

@@ -4,9 +4,22 @@
 import * as state from '../state.js';
 import { esc } from '../dom.js';
 import { kr, krNumber, krInput, parseKr, shortDate } from '../format.js';
-import { icon } from '../components/icons.js';
+import { icon, goalIcon, goalDot, GOAL_ICONS } from '../components/icons.js';
 import { openSheet } from '../components/sheet.js';
 import { showToast } from '../components/toast.js';
+
+function iconPicker(selected) {
+  return `
+    <fieldset class="icon-picker">
+      <legend class="field-label">Ikon</legend>
+      ${Object.entries(GOAL_ICONS).map(([key, def]) => `
+        <label class="icon-option">
+          <input type="radio" name="icon" value="${key}" ${key === selected ? 'checked' : ''}>
+          <span class="icon-option-face" title="${esc(def.label)}">${goalIcon(key, 24)}</span>
+          <span class="visually-hidden">${esc(def.label)}</span>
+        </label>`).join('')}
+    </fieldset>`;
+}
 
 function openGoalEditor(goal = null) {
   const isNew = !goal;
@@ -26,6 +39,7 @@ function openGoalEditor(goal = null) {
               value="${goal ? krInput(goal.target) : ''}" placeholder="0">
           </span>
         </label>
+        ${iconPicker(goal?.icon || 'flagg')}
         ${isNew ? '<p class="hint">Alt du sparer fra nå av, teller mot målet.</p>' : ''}
         <p class="field-error" data-error></p>
         <div class="sheet-actions">
@@ -40,11 +54,12 @@ function openGoalEditor(goal = null) {
         e.preventDefault();
         const name = form.elements.namedItem('name').value.trim();
         const target = parseKr(form.elements.namedItem('target').value);
+        const iconKey = form.elements.namedItem('icon').value || 'flagg';
         if (!name) { error.textContent = 'Gi målet et navn.'; return; }
         if (!target) { error.textContent = 'Skriv et beløp, for eksempel 2000.'; return; }
         try {
-          if (isNew) await state.addGoal({ name, target });
-          else await state.updateGoal(goal.id, { name, target });
+          if (isNew) await state.addGoal({ name, target, icon: iconKey });
+          else await state.updateGoal(goal.id, { name, target, icon: iconKey });
           close();
         } catch {
           error.textContent = 'Kunne ikke lagre. Prøv igjen.';
@@ -69,7 +84,7 @@ function goalCard(goal) {
   return `
     <li>
       <button class="goal ${done ? 'is-done' : ''}" type="button" data-goal="${goal.id}">
-        <span class="goal-name">${esc(goal.name)}</span>
+        <span class="goal-head">${goalDot(goal.icon)}<span class="goal-name">${esc(goal.name)}</span></span>
         <span class="goal-amount num"><strong>${krNumber(progress)}</strong> av ${kr(goal.target)}</span>
         <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(share * 100)}"
           aria-label="${esc(goal.name)}"><span class="progress-fill" style="width:${(share * 100).toFixed(1)}%"></span></span>

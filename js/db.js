@@ -10,7 +10,7 @@ const DB_NAME = 'fristet';
 
 // SCHEMA_VERSION er både IndexedDB-versjonen og schemaVersion i meta.
 // Øk den bare sammen med et nytt steg i MIGRATIONS.
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const STORES = ['habits', 'entries', 'goals'];
 
@@ -48,6 +48,16 @@ const MIGRATIONS = {
       });
     });
     tx.objectStore('meta').put({ key: 'deviceId', value: uuid() });
+  },
+
+  // v2: mål får et ikon. Eksisterende mål får flagget, alt annet beholdes.
+  2(db, tx) {
+    tx.objectStore('goals').openCursor().onsuccess = event => {
+      const cursor = event.target.result;
+      if (!cursor) return;
+      if (!cursor.value.icon) cursor.update({ ...cursor.value, icon: 'flagg' });
+      cursor.continue();
+    };
   }
 };
 

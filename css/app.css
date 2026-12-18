@@ -719,6 +719,24 @@ a.row:active {
   transform: scale(0.985);
 }
 
+.goal-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-bottom: var(--s-1);
+}
+
+.goal-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
 .goal-name {
   font-size: var(--fs-row);
   font-weight: 600;

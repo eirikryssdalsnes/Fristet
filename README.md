@@ -46,7 +46,7 @@ Tabeller:
 
 - `habits`: `name`, `icon`, `amount` (standardbeløp i øre), `order`, `archived`
 - `entries`: `habitId`, `amount` (øre), `at` (tidspunkt, ISO), `note` (valgfritt)
-- `goals`: `name`, `target` (målbeløp i øre), `completedAt` (fullført, eller `null`). Opprettet er `createdAt`.
+- `goals`: `name`, `target` (målbeløp i øre), `icon` (nøkkel i `GOAL_ICONS`), `completedAt` (fullført, eller `null`). Opprettet er `createdAt`. Feltet `icon` kom i schemaVersion 2.
 - `meta`: nøkkel/verdi med `schemaVersion` og `deviceId`
 
 Et mål teller alt som er logget etter at målet ble opprettet.
