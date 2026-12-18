@@ -17,6 +17,11 @@ export function kr(ore) {
   return ore % 100 === 0 ? krWhole.format(ore / 100) : krFraction.format(ore / 100);
 }
 
+/** Beløp uten «kr»: «1 240» eller «1 240,50». */
+export function krNumber(ore) {
+  return ore % 100 === 0 ? integer.format(ore / 100) : decimal2.format(ore / 100);
+}
+
 /** «+120 kr» med ekte minustegn ved negative tall. */
 export function krSigned(ore) {
   return (ore < 0 ? '−' : '+') + kr(Math.abs(ore));

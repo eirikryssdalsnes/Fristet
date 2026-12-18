@@ -1,19 +1,32 @@
-// Hjem: totalsum og hurtigknapper for vanene.
+// Hjem: totalsum, hurtigknapper for vanene og fordeling per periode.
 
 import * as state from '../state.js';
 import * as stats from '../stats.js';
 import { esc, reducedMotion } from '../dom.js';
-import { kr, krParts, krInput, parseKr } from '../format.js';
+import { kr, krParts, krInput, parseKr, pct, plural } from '../format.js';
 import { logHabit } from '../actions.js';
 import { habitIcon } from '../components/icons.js';
 import { openSheet } from '../components/sheet.js';
 import { openHabitEditor } from '../components/habit-editor.js';
+import { ringChart } from '../components/ring.js';
+import { segmented, bindSegmented } from '../components/segmented.js';
 
 const LONG_PRESS_MS = 450;
+const PERIOD_KEY = 'fristet.period';
 
 let shownTotal = null;    // totalsummen som sist ble tegnet, for opptelling
 let justLogged = null;    // vane-id som får en kort bekreftelse ved neste tegning
 let countFrame = 0;
+let period = readPeriod();
+
+function readPeriod() {
+  try {
+    const v = localStorage.getItem(PERIOD_KEY);
+    return stats.PERIODS.some(p => p.key === v) ? v : 'uke';
+  } catch {
+    return 'uke';
+  }
+}
 
 function heroAmount(ore) {
   const { kroner, ore: rest } = krParts(ore);
@@ -53,6 +66,48 @@ function quickButtons(habits) {
           <span class="quick-amount num">${kr(h.amount)}</span>
         </button>`).join('')}
     </div>`;
+}
+
+/** Fordeling per vane for valgt periode: ringgraf med sum i midten og forklaring. */
+function breakdown(entries) {
+  const [start, end] = stats.periodRange(period);
+  const rows = stats.byHabit(entries, start, end);
+  const sum = rows.reduce((s, r) => s + r.sum, 0);
+  const meta = stats.PERIODS.find(p => p.key === period);
+  const ring = ringChart(rows.map(r => ({ value: r.sum, color: state.habitColor(r.habitId) })));
+
+  const legend = rows.length
+    ? `<ul class="legend">${rows.map(r => {
+        const h = state.habit(r.habitId);
+        return `
+          <li class="legend-row">
+            <span class="legend-dot" style="background:${state.habitColor(r.habitId)}"></span>
+            <span class="legend-name">${esc(h ? h.name : 'Ukjent vane')}<span class="legend-count num">${r.count} ${plural(r.count, 'gang', 'ganger')}</span></span>
+            <span class="legend-value num">${kr(r.sum)}</span>
+            <span class="legend-share num">${pct(r.sum / sum)}</span>
+          </li>`;
+      }).join('')}</ul>`
+    : '<p class="legend-empty">Ingen sparing i perioden.</p>';
+
+  return `
+    ${segmented('period', stats.PERIODS, period, 'Periode')}
+    <div class="ring-wrap">
+      ${ring}
+      <div class="ring-center">
+        <span class="ring-sum num">${kr(sum)}</span>
+        <span class="ring-label">${meta.center}</span>
+      </div>
+    </div>
+    ${legend}`;
+}
+
+function bindBreakdown(container) {
+  bindSegmented(container, 'period', value => {
+    period = value;
+    try { localStorage.setItem(PERIOD_KEY, value); } catch { /* ikke viktig */ }
+    container.innerHTML = breakdown(state.entries());
+    bindBreakdown(container);
+  });
 }
 
 /** Teller totalsummen opp eller ned til ny verdi. */
@@ -180,6 +235,10 @@ export function render(el) {
         ${habits.length ? '<a class="link-btn" href="#/innstillinger">Endre</a>' : ''}
       </div>
       ${quickButtons(habits)}
+    </section>
+    <section class="section" aria-labelledby="breakdown-title">
+      <h2 class="section-title" id="breakdown-title">Fordeling</h2>
+      <div class="card card-pad breakdown" data-breakdown>${breakdown(entries)}</div>
     </section>`;
 
   const amountEl = el.querySelector('.hero-amount');
@@ -190,5 +249,6 @@ export function render(el) {
     bindQuick(button, state.habit(button.dataset.habit));
   });
   el.querySelector('[data-new-habit]')?.addEventListener('click', () => openHabitEditor());
+  bindBreakdown(el.querySelector('[data-breakdown]'));
   justLogged = null;
 }

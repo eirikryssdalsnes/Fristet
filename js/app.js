@@ -8,6 +8,9 @@ import { icon } from './components/icons.js';
 import { showToast } from './components/toast.js';
 import * as home from './views/home.js';
 import * as settings from './views/settings.js';
+import * as history from './views/history.js';
+import * as week from './views/week.js';
+import * as goals from './views/goals.js';
 
 const TABS = [
   { path: '/', label: 'Hjem', icon: 'home' },
@@ -16,18 +19,12 @@ const TABS = [
   { path: '/innstillinger', label: 'Innstillinger', icon: 'settings' }
 ];
 
-// Midlertidig visning til skjermene er på plass.
-const placeholder = {
-  render(el) {
-    el.innerHTML = '<div class="empty"><p>Fristet er klar.</p></div>';
-  }
-};
-
 // Rute → visning. Mønsteret matches mot location.hash uten «#».
 const ROUTES = [
   { pattern: /^\/?$/, tab: '/', view: home },
-  { pattern: /^\/historikk$/, tab: '/historikk', view: placeholder },
-  { pattern: /^\/mal$/, tab: '/mal', view: placeholder },
+  { pattern: /^\/historikk$/, tab: '/historikk', view: history },
+  { pattern: /^\/uke\/(\d{4}-\d{2}-\d{2})$/, tab: '/historikk', view: week },
+  { pattern: /^\/mal$/, tab: '/mal', view: goals },
   { pattern: /^\/innstillinger$/, tab: '/innstillinger', view: settings }
 ];
 

@@ -15,3 +15,8 @@
 - Tre eksempelvaner: Kaffe på toget (45 kr), Ryde (40 kr) og Brus (30 kr).
 - Innstillinger: legg til, endre, sorter og arkiver vaner, velg tema (System / Lys / Mørk).
 - Snarvei-lenke per vane med `?logg=<vane-id>`.
+
+### Dashbord, historikk og mål
+- Fordeling per vane på hjemskjermen: segmentvelger for Uke · Måned · År · Totalt og tynn ringgraf med summen i midten.
+- Historikk med én rad per uke, sum og liten søylegraf. Trykk på en uke viser registreringene dag for dag, og hver registrering kan endres eller slettes (med angre).
+- Sparemål med fremdriftslinje. Et mål teller alt som er logget etter at det ble opprettet, og markeres som nådd automatisk.

@@ -672,6 +672,240 @@ a.row:active {
   color: var(--text-2);
 }
 
+/* ---------- Fordeling (ringgraf) ---------- */
+
+.breakdown {
+  padding-top: var(--s-4);
+}
+
+.ring-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: var(--s-6) 0 var(--s-5);
+}
+
+.ring {
+  display: block;
+}
+
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.ring-sum {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ring-label {
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.legend-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 44px;
+  font-size: var(--fs-small);
+}
+
+.legend-row + .legend-row {
+  border-top: 0.5px solid var(--sep);
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legend-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend-count {
+  margin-left: var(--s-2);
+  color: var(--text-2);
+  font-size: var(--fs-caption);
+}
+
+.legend-value {
+  font-weight: 600;
+}
+
+.legend-share {
+  min-width: 3.2em;
+  text-align: right;
+  color: var(--text-2);
+  font-size: var(--fs-caption);
+}
+
+.legend-empty {
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+/* ---------- Historikk ---------- */
+
+.week-row {
+  gap: var(--s-4);
+}
+
+.week-row .bars {
+  flex: none;
+}
+
+.week-sum {
+  min-width: 64px;
+  text-align: right;
+  font-weight: 600;
+}
+
+.page-head-back {
+  margin-left: calc(var(--s-2) * -1);
+  margin-bottom: var(--s-1);
+}
+
+.week-head {
+  margin-bottom: var(--s-5);
+  padding: 0 var(--s-1);
+}
+
+.week-meta {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+}
+
+.week-total {
+  margin-top: var(--s-3);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.week-chart .bars {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bar-label {
+  fill: var(--text-2);
+  font-size: 11px;
+  font-family: var(--font-sans);
+}
+
+.day-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-right: var(--s-4);
+}
+
+.day-total {
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+}
+
+.sheet-meta {
+  margin: calc(var(--s-2) * -1) 0 var(--s-5);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+/* ---------- Mål ---------- */
+
+.goal-list {
+  display: grid;
+  gap: var(--s-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.goal {
+  display: grid;
+  gap: var(--s-2);
+  width: 100%;
+  padding: var(--s-5);
+  text-align: left;
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.goal:active {
+  transform: scale(0.985);
+}
+
+.goal-name {
+  font-weight: 600;
+}
+
+.goal-amount {
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.goal-amount strong {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.progress {
+  display: block;
+  height: 6px;
+  margin: var(--s-1) 0;
+  border-radius: 3px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width var(--dur-slow) var(--ease);
+}
+
+.goal-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+}
+
+.goal-done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
 /* ---------- Innstillinger ---------- */
 
 .habit-row {

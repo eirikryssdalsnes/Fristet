@@ -23,6 +23,7 @@ export async function load() {
   state.habits = habits.filter(alive).sort(byOrder);
   state.entries = entries.filter(alive).sort((a, b) => a.at.localeCompare(b.at));
   state.goals = goals.filter(alive).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  await syncGoals();
 }
 
 export function subscribe(fn) {
@@ -94,6 +95,15 @@ export function removeEntry(id) {
   );
 }
 
+/** Gjenoppretter en slettet registrering (angre sletting). */
+export async function restoreEntry(id) {
+  const saved = await db.restore('entries', id);
+  state.entries.push(saved);
+  state.entries.sort((a, b) => a.at.localeCompare(b.at));
+  await syncGoals();
+  emit();
+}
+
 // Vaner
 
 export async function addHabit({ name, icon, amount }) {
@@ -160,6 +170,20 @@ export async function removeGoal(id) {
   await db.softDelete('goals', id);
   state.goals = state.goals.filter(g => g.id !== id);
   emit();
+}
+
+export async function restoreGoal(id) {
+  const saved = await db.restore('goals', id);
+  state.goals.push(saved);
+  state.goals.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  await syncGoals();
+  emit();
+}
+
+/** Fargen en vane har i grafer, fast etter plassering i vanelista. */
+export function habitColor(id) {
+  const i = state.habits.findIndex(h => h.id === id);
+  return `var(--chart-${(Math.max(0, i) % 6) + 1})`;
 }
 
 /** Setter eller fjerner completedAt slik at det stemmer med fremdriften. */
