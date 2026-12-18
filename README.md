@@ -26,7 +26,7 @@ GitHub Pages serverer `main`-grenen fra rotmappen. Før hver publisering:
 
 ## Snarveier
 
-`?logg=<vane-id>` logger en vane direkte, for eksempel `https://eirikryssdalsnes.github.io/fristet/?logg=…`. Lenken for hver vane finnes under Innstillinger → vanen.
+`?logg=<vane-id>` logger en vane direkte, for eksempel `https://eirikryssdalsnes.github.io/Fristet/?logg=…`. Lenken for hver vane finnes under Innstillinger → vanen.
 
 Begrensning i iOS: en snarvei som åpner en URL, åpner den i Safari, ikke i hjemskjerm-appen. Safari og hjemskjerm-appen har hver sin lagring, så en sparing logget via snarvei havner i Safari-versjonen. Snarveiene er derfor mest nyttige hvis appen brukes i Safari, eller til de kommer en løsning med synkronisering.
 
