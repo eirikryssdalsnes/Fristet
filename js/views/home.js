@@ -1,9 +1,9 @@
-// Hjem: totalsum med linjegraf, vaneknapper, nøkkeltallkort og siste registreringer.
+// Hjem: totalsum med linjegraf, vaneknapper, nøkkeltallkort, nærmeste mål og siste registreringer.
 
 import * as state from '../state.js';
 import * as stats from '../stats.js';
 import { esc, reducedMotion } from '../dom.js';
-import { kr, krParts, clock, dayHeading } from '../format.js';
+import { kr, krNumber, krParts, clock, dayHeading } from '../format.js';
 import { logHabit } from '../actions.js';
 import { buildInsights, DISCLAIMER } from '../funfacts.js';
 import { habitIcon, icon } from '../components/icons.js';
@@ -84,6 +84,31 @@ function insights(entries) {
     </div>
     ${pages > 1 ? `<div class="dots" aria-hidden="true">${Array.from({ length: pages }, (_, i) => `<span class="dot ${i === 0 ? 'is-active' : ''}"></span>`).join('')}</div>` : ''}
     ${hasProjection ? `<p class="hint" style="text-align: center">${esc(DISCLAIMER)}</p>` : ''}`;
+}
+
+/** Det aktive målet som er nærmest å bli nådd, som et lite kort. */
+function nearestGoal() {
+  const open = state.goals()
+    .filter(g => !g.completedAt)
+    .map(g => ({ goal: g, progress: state.goalProgress(g) }))
+    .sort((a, b) => b.progress / b.goal.target - a.progress / a.goal.target);
+  if (!open.length) return '';
+  const { goal, progress } = open[0];
+  const share = Math.min(1, progress / goal.target);
+  return `
+    <section class="section" aria-labelledby="goal-title">
+      <div class="section-head">
+        <h2 class="section-title" id="goal-title">Nærmeste mål</h2>
+        <a class="link" href="#/mal">Alle mål</a>
+      </div>
+      <a class="goal" href="#/mal">
+        <span class="goal-name">${esc(goal.name)}</span>
+        <span class="goal-amount"><strong>${krNumber(progress)}</strong> av ${kr(goal.target)}</span>
+        <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(share * 100)}"
+          aria-label="${esc(goal.name)}"><span class="progress-fill" style="width:${(share * 100).toFixed(1)}%"></span></span>
+        <span class="goal-meta"><span>${Math.round(share * 100)} %</span><span>${kr(goal.target - progress)} igjen</span></span>
+      </a>
+    </section>`;
 }
 
 /** «I dag · 08:12», «I går · 17:40» eller «Mandag 14. desember · 08:09». */
@@ -215,6 +240,7 @@ export function render(el) {
     ${hero(entries)}
     ${actions(habits)}
     ${insights(entries)}
+    ${nearestGoal()}
     ${recent(entries)}`;
 
   const amountEl = el.querySelector('.hero-amount');
