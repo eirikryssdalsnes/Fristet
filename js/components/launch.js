@@ -1,8 +1,7 @@
-// Oppstartsskjerm med et fun fact. Vises noen sekunder første gang appen åpnes
-// hver dag, og forsvinner med ett trykk hvor som helst.
+// Oppstartsskjerm med et fun fact. Vises noen sekunder når appen åpnes,
+// og forsvinner med ett trykk hvor som helst.
 
 import { esc, reducedMotion } from '../dom.js';
-import { dateKey } from '../format.js';
 
 const MIN_MS = 3000;
 const MAX_MS = 5500;
@@ -14,20 +13,9 @@ const MARK = `
     <rect x="546" y="276" width="160" height="472" rx="80" fill="currentColor"/>
   </svg>`;
 
-const DAY_KEY = 'fristet.launchDay';
-
-/** Sant hvis oppstartsskjermen ikke er vist i dag. Markerer dagen som vist. */
-export function firstOpenToday(now = new Date()) {
-  const today = dateKey(now);
-  try {
-    if (localStorage.getItem(DAY_KEY) === today) return false;
-    localStorage.setItem(DAY_KEY, today);
-  } catch { /* uten lagring vises den hver gang */ }
-  return true;
-}
-
 /** @param {string} fact */
 export function showLaunch(fact) {
+  if (document.querySelector('.launch')) return () => {};
   const words = fact.split(/\s+/).length;
   const duration = Math.min(MAX_MS, Math.max(MIN_MS, words * MS_PER_WORD));
 

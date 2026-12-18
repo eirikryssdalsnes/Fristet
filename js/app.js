@@ -5,7 +5,7 @@ import * as state from './state.js';
 import { logHabit } from './actions.js';
 import { icon } from './components/icons.js';
 import { showToast } from './components/toast.js';
-import { showLaunch, firstOpenToday } from './components/launch.js';
+import { showLaunch } from './components/launch.js';
 import { pickFact } from './funfacts.js';
 import * as home from './views/home.js';
 import * as settings from './views/settings.js';
@@ -80,6 +80,24 @@ function handleLogParam() {
   return true;
 }
 
+function showFact() {
+  const fact = pickFact(state.entries(), state.habits());
+  if (fact) showLaunch(fact);
+}
+
+// iOS lar appen ligge i bakgrunnen i stedet for å starte den på nytt. Vises
+// faktumet også når du kommer tilbake etter en stund, men ikke ved et kort
+// bytte til en annen app og tilbake.
+const RETURN_AFTER_MS = 60 * 1000;
+
+function showFactOnReturn() {
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (hiddenAt && Date.now() - hiddenAt >= RETURN_AFTER_MS) showFact();
+  });
+}
+
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   const hadController = Boolean(navigator.serviceWorker.controller);
@@ -103,11 +121,9 @@ async function start() {
   state.subscribe(() => render());
   window.addEventListener('hashchange', () => render(true));
   render(true);
-  // Fun fact første gang appen åpnes hver dag, men ikke fra en snarvei for å logge.
-  if (!handleLogParam() && firstOpenToday()) {
-    const fact = pickFact(state.entries(), state.habits());
-    if (fact) showLaunch(fact);
-  }
+  // Fun fact hver gang appen åpnes, men ikke fra en snarvei for å logge.
+  if (!handleLogParam()) showFact();
+  showFactOnReturn();
 
   registerServiceWorker();
 }

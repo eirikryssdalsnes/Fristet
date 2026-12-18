@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 0.5.1
+
+- Oppstartsskjermen vises hver gang appen åpnes, og når du kommer tilbake til appen etter minst ett minutt.
+
 ## 0.5.0
 
 - Sparemål kan få et ikon (reise, ferie, fotball, sykkel, bil, bolig, hodetelefoner, mobil, gave eller flagg). Ikonet vises på målet og på Hjem.
