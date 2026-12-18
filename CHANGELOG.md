@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 0.5.3
+
+- Rettet: fremtidsverdien i fun facts regnes nå med ukentlige innskudd og rentes rente hver uke, ikke ett innskudd i året. Tallene blir litt høyere og mer riktige.
+
 ## 0.5.2
 
 - «Mer» er fjernet fra vaneraden på Hjem (det gikk til samme sted som innstillingsknappen). Vanene fordeles jevnt over raden.

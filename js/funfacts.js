@@ -3,9 +3,10 @@
 // De fleste faktaene regnes ut fra vanenes standardbeløp, så de stemmer også
 // når det er lite logget. Ukesnittet brukes bare når det finnes nok historikk.
 //
-// Sluttverdi av sparing med årlige innskudd (annuitet):
-//   FV = P · ((1 + r)^n − 1) / r
-// der P er årlig sparing, r er antatt årlig avkastning og n er antall år.
+// Sparingen skjer gjennom hele året, så regnestykket bruker ukentlige innskudd
+// med rentes rente hver uke (annuitet):
+//   FV = P · ((1 + r_u)^(52·n) − 1) / r_u,   r_u = (1 + r)^(1/52) − 1
+// der P er sparing per uke, r er antatt årlig avkastning (effektiv) og n er antall år.
 
 import * as stats from './stats.js';
 import { kr, int, plural } from './format.js';
@@ -35,8 +36,10 @@ export const PRICES = [
 
 const LAST_KEY = 'fristet.lastFact';
 
-export function futureValue(annual, rate, years) {
-  return annual * ((Math.pow(1 + rate, years) - 1) / rate);
+/** Sluttverdi av et fast ukentlig beløp etter `years` år, med årlig avkastning `rate`. */
+export function futureValue(weekly, rate, years) {
+  const weeklyRate = Math.pow(1 + rate, 1 / 52) - 1;
+  return weekly * ((Math.pow(1 + weeklyRate, 52 * years) - 1) / weeklyRate);
 }
 
 /** Runder til et tall som er naturlig å si høyt: 255 810 kr → 256 000 kr. */
@@ -56,10 +59,10 @@ function habitFacts(habits) {
   const facts = [];
   for (const h of habits) {
     facts.push(`${h.name} én gang i uka koster ${kr(h.amount * 52)} i året.`);
-    const weekdays = h.amount * 5 * 52;
+    const perWeek = h.amount * 5;
     facts.push(
-      `${h.name} hver ukedag i ti år blir ${kr(weekdays * 10)}. ` +
-      `Med ${pctText()} avkastning i året kan det bli rundt ${kr(roundNice(futureValue(weekdays, ASSUMED_RETURN, 10)))}.`
+      `${h.name} hver ukedag i ti år blir ${kr(perWeek * 52 * 10)}. ` +
+      `Med ${pctText()} avkastning i året kan det bli rundt ${kr(roundNice(futureValue(perWeek, ASSUMED_RETURN, 10)))}.`
     );
   }
   return facts;
@@ -97,7 +100,7 @@ function historyFacts(entries, now) {
     if (weekly >= 100) {
       facts.push(
         `Du sparer ${kr(weekly)} i uka i snitt. ` +
-        `Fortsetter du i 20 år med ${pctText()} avkastning, kan det bli rundt ${kr(roundNice(futureValue(weekly * 52, ASSUMED_RETURN, 20)))}.`
+        `Fortsetter du i 20 år med ${pctText()} avkastning, kan det bli rundt ${kr(roundNice(futureValue(weekly, ASSUMED_RETURN, 20)))}.`
       );
     }
   }
