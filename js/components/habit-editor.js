@@ -4,6 +4,7 @@ import * as state from '../state.js';
 import { esc } from '../dom.js';
 import { krInput, parseKr } from '../format.js';
 import { HABIT_ICONS, habitIcon, icon } from './icons.js';
+import { iconPicker, revealSelectedIcon } from './icon-picker.js';
 import { openSheet } from './sheet.js';
 import { showToast } from './toast.js';
 
@@ -11,19 +12,6 @@ const MAX_NAME = 32;
 
 export function shortcutUrl(habit) {
   return `${location.origin}${location.pathname}?logg=${habit.id}`;
-}
-
-function iconPicker(selected) {
-  return `
-    <fieldset class="icon-picker">
-      <legend class="field-label">Ikon</legend>
-      ${Object.entries(HABIT_ICONS).map(([key, def]) => `
-        <label class="icon-option">
-          <input type="radio" name="icon" value="${key}" ${key === selected ? 'checked' : ''}>
-          <span class="icon-option-face" title="${esc(def.label)}">${habitIcon(key, 24)}</span>
-          <span class="visually-hidden">${esc(def.label)}</span>
-        </label>`).join('')}
-    </fieldset>`;
 }
 
 /** Åpner redigering for en vane, eller et tomt skjema når habit mangler. */
@@ -43,7 +31,7 @@ export function openHabitEditor(habit = null) {
             value="${habit ? krInput(habit.amount) : ''}" placeholder="0">
         </span>
       </label>
-      ${iconPicker(habit?.icon || 'mynt')}
+      ${iconPicker(HABIT_ICONS, key => habitIcon(key, 24), habit?.icon || 'mynt')}
       <p class="field-error" data-error></p>
       <div class="sheet-actions">
         <button class="btn btn-block" type="submit">${isNew ? 'Legg til' : 'Lagre'}</button>
@@ -64,6 +52,7 @@ export function openHabitEditor(habit = null) {
     title: isNew ? 'Ny vane' : 'Endre vane',
     body,
     onMount(el, close) {
+      if (habit) revealSelectedIcon(el);
       const form = el.querySelector('form');
       const error = el.querySelector('[data-error]');
 
