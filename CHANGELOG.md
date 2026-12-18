@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 0.3.1
+
+- Ny logo: pausesymbol der høyre strek er høyere, hvitt på svart med samme grønne glød som Hjem. Nye app-ikoner og oppstartsbilder.
+
 ## 0.3.0
 
 - Dato og tid kan endres på en registrering, så en glemt kaffe kan legges på riktig dag.

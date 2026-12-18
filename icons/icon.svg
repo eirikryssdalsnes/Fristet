@@ -1,7 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" fill="#0F1C15"/>
-  <circle cx="512" cy="512" r="300" fill="#6FB58C"/>
-  <rect x="418" y="352" width="78" height="320" rx="12" fill="#0F1C15"/>
-  <rect x="418" y="352" width="196" height="76" rx="12" fill="#0F1C15"/>
-  <rect x="418" y="486" width="150" height="70" rx="12" fill="#0F1C15"/>
+  <defs>
+    <radialGradient id="glow" cx="0.2" cy="0" r="1.05">
+      <stop offset="0" stop-color="#2E6B49"/>
+      <stop offset="0.7" stop-color="#2E6B49" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#000000"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <rect x="318" y="392" width="160" height="356" rx="80" fill="#FFFFFF"/>
+  <rect x="546" y="276" width="160" height="472" rx="80" fill="#FFFFFF"/>
 </svg>
