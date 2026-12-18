@@ -2,10 +2,24 @@
 
 import * as state from '../state.js';
 import { esc } from '../dom.js';
-import { kr, krInput, parseKr, dayHeading, clock } from '../format.js';
+import { kr, krInput, parseKr, dateKey, parseDateKey } from '../format.js';
 import { habitDot } from './icons.js';
 import { openSheet } from './sheet.js';
 import { showToast } from './toast.js';
+
+/** «08:05» til <input type="time">, i lokal tid. */
+function timeKey(date) {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Leser dato- og tidsfeltet som et lokalt tidspunkt, eller null hvis noe mangler. */
+function readWhen(form) {
+  const day = parseDateKey(form.elements.namedItem('date').value);
+  const m = /^(\d{2}):(\d{2})/.exec(form.elements.namedItem('time').value);
+  if (!day || !m) return null;
+  day.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  return day;
+}
 
 export function openEntryEditor(entry) {
   const habit = state.habit(entry.habitId);
@@ -15,7 +29,16 @@ export function openEntryEditor(entry) {
     title: name,
     body: `
       <form novalidate>
-        <p class="sheet-meta">${dayHeading(at)} kl. ${clock(at)}</p>
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">Dato</span>
+            <input class="input" name="date" type="date" value="${dateKey(at)}" max="${dateKey(new Date())}" required>
+          </label>
+          <label class="field">
+            <span class="field-label">Tid</span>
+            <input class="input" name="time" type="time" value="${timeKey(at)}" required>
+          </label>
+        </div>
         <label class="field">
           <span class="field-label">Beløp</span>
           <span class="input-amount">
@@ -39,12 +62,21 @@ export function openEntryEditor(entry) {
         e.preventDefault();
         const amount = parseKr(form.elements.namedItem('amount').value);
         const note = form.elements.namedItem('note').value.trim() || null;
+        const when = readWhen(form);
         if (!amount) {
           error.textContent = 'Skriv et beløp, for eksempel 45 eller 45,50.';
           return;
         }
+        if (!when) {
+          error.textContent = 'Velg dato og tid.';
+          return;
+        }
+        if (when > new Date()) {
+          error.textContent = 'Tidspunktet kan ikke være frem i tid.';
+          return;
+        }
         try {
-          await state.updateEntry(entry.id, { amount, note });
+          await state.updateEntry(entry.id, { amount, note, at: when.toISOString() });
           close();
         } catch {
           error.textContent = 'Kunne ikke lagre. Prøv igjen.';

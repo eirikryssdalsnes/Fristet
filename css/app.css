@@ -801,7 +801,25 @@ a.row:active {
   border: 0;
 }
 
-.icon-picker .field-label {
+.icon-picker .field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+/* Datovelgerne på iOS trenger litt hjelp for å fylle feltet og stå til venstre */
+.input[type="date"],
+.input[type="time"] {
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+
+.input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.field-label {
   grid-column: 1 / -1;
   padding: 0;
 }
@@ -905,6 +923,24 @@ a.row:active {
 .field {
   display: block;
   margin-bottom: var(--s-4);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+/* Datovelgerne på iOS trenger litt hjelp for å fylle feltet og stå til venstre */
+.input[type="date"],
+.input[type="time"] {
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+
+.input::-webkit-date-and-time-value {
+  text-align: left;
 }
 
 .field-label {
