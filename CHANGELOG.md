@@ -1,5 +1,12 @@
 # Endringslogg
 
+## 0.4.0
+
+- Linjegrafen på Hjem viser nå et trinn for hver registrering og vokser synlig for hvert trykk. Med over tre dagers historikk følger den tiden (siste 30 dager).
+- Fun facts er flyttet fra Hjem til en oppstartsskjerm som vises noen sekunder når appen åpnes. Ett trykk hopper over den, og den vises ikke når appen åpnes fra en snarvei.
+- Nye fun facts som stemmer også med lite data: årlig sparing per vane, hva vanen kan bli til på ti år, sammenligninger med det du faktisk har spart, og ukesnitt først når det finnes minst to ukers historikk.
+- Nøkkeltallkortene på Hjem er fjernet.
+
 ## 0.3.1
 
 - Ny logo: pausesymbol der høyre strek er høyere, hvitt på svart med samme grønne glød som Hjem. Nye app-ikoner og oppstartsbilder.

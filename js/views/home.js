@@ -1,11 +1,10 @@
-// Hjem: totalsum med linjegraf, vaneknapper, nøkkeltallkort, nærmeste mål og siste registreringer.
+// Hjem: totalsum med linjegraf, vaneknapper, nærmeste mål og siste registreringer.
 
 import * as state from '../state.js';
 import * as stats from '../stats.js';
 import { esc, reducedMotion } from '../dom.js';
 import { kr, krNumber, krParts, clock, dayHeading } from '../format.js';
 import { logHabit } from '../actions.js';
-import { buildInsights, DISCLAIMER } from '../funfacts.js';
 import { habitIcon, icon } from '../components/icons.js';
 import { sparkline } from '../components/sparkline.js';
 import { openAmountPad } from '../components/amount-pad.js';
@@ -17,7 +16,6 @@ const RECENT_COUNT = 5;
 let shownTotal = null;    // totalsummen som sist ble tegnet, for opptelling
 let justLogged = null;    // vane-id som får en kort bekreftelse ved neste tegning
 let countFrame = 0;
-let insightScroll = 0;    // beholder plassen i kortraden mellom tegninger
 
 function heroAmount(ore) {
   const { kroner, ore: rest } = krParts(ore);
@@ -37,7 +35,7 @@ function hero(entries) {
       <p class="hero-amount" data-total="${sum}">${heroAmount(shownTotal ?? sum)}</p>
       <p class="hero-delta">${delta}</p>
     </div>
-    ${sparkline(entries)}`;
+    ${sparkline(entries, { pulse: Boolean(justLogged) })}`;
 }
 
 function actionButton(h) {
@@ -60,30 +58,6 @@ function actions(habits) {
         <span class="action-label">${habits.length ? 'Mer' : 'Ny vane'}</span>
       </a>
     </div>`;
-}
-
-function insights(entries) {
-  const cards = buildInsights(entries, id => state.habit(id)?.name || 'Ukjent vane');
-  if (!cards.length) {
-    return `
-      <div class="insight" style="margin-top: var(--s-8); min-height: 0">
-        <span class="insight-label">Regnestykket</span>
-        <span class="insight-sub insight-sub-wrap">Logg en sparing, så ser du her hva den kan bli til.</span>
-      </div>`;
-  }
-  const pages = Math.ceil(cards.length / 2);
-  const hasProjection = cards.some(c => c.projection);
-  return `
-    <div class="insights" data-insights>
-      ${cards.map(c => `
-        <div class="insight">
-          <span class="insight-label">${esc(c.label)}</span>
-          <span class="insight-value ${c.accent ? 'is-accent' : ''}">${esc(c.value)}</span>
-          <span class="insight-sub">${esc(c.sub)}</span>
-        </div>`).join('')}
-    </div>
-    ${pages > 1 ? `<div class="dots" aria-hidden="true">${Array.from({ length: pages }, (_, i) => `<span class="dot ${i === 0 ? 'is-active' : ''}"></span>`).join('')}</div>` : ''}
-    ${hasProjection ? `<p class="hint" style="text-align: center">${esc(DISCLAIMER)}</p>` : ''}`;
 }
 
 /** Det aktive målet som er nærmest å bli nådd, som et lite kort. */
@@ -213,20 +187,6 @@ function bindAction(button, habit) {
   button.addEventListener('contextmenu', e => e.preventDefault());
 }
 
-function bindInsights(el) {
-  const row = el.querySelector('[data-insights]');
-  if (!row) return;
-  const dots = el.querySelectorAll('.dot');
-  const update = () => {
-    insightScroll = row.scrollLeft;
-    const page = Math.round(row.scrollLeft / row.clientWidth);
-    dots.forEach((d, i) => d.classList.toggle('is-active', i === page));
-  };
-  row.scrollLeft = insightScroll;
-  update();
-  row.addEventListener('scroll', update, { passive: true });
-}
-
 export function render(el) {
   const entries = state.entries();
   const habits = state.habits();
@@ -239,7 +199,6 @@ export function render(el) {
     </div>
     ${hero(entries)}
     ${actions(habits)}
-    ${insights(entries)}
     ${nearestGoal()}
     ${recent(entries)}`;
 
@@ -249,6 +208,5 @@ export function render(el) {
 
   el.querySelectorAll('[data-habit]').forEach(button => bindAction(button, state.habit(button.dataset.habit)));
   bindEntryRows(el);
-  bindInsights(el);
   justLogged = null;
 }

@@ -1,42 +1,81 @@
-// Tynn linjegraf over hvordan totalsummen har vokst de siste dagene.
-
-import * as stats from '../stats.js';
+// Linjegraf under totalsummen: hvordan totalen har vokst over tid.
+//
+// x-aksen er tid (siste 30 dager, eller kortere når appen er ny). Er historikken
+// kortere enn tre dager, fordeles trinnene jevnt i stedet, så linjen ikke blir
+// ett stup helt til høyre. Hver registrering er et trinn opp. y-aksen går til et «pent» tall over totalen
+// (100, 200, 500, 1 000 …), så hvert trykk synlig løfter linjen.
 
 const WIDTH = 390;
 const HEIGHT = 76;
 const PAD_Y = 10;
+const DAY = 86400000;
+const MAX_SPAN = 30 * DAY;
+const TIME_AXIS_FROM = 3 * DAY;
 
-/**
- * Totalsum ved slutten av hver dag, de siste `days` dagene (eldste først).
- * Summen er kumulativ, så linjen kan bare gå opp eller være flat.
- */
-export function dailyTotals(entries, days = 30, now = new Date()) {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const ends = [];
-  for (let i = days - 1; i >= 0; i--) ends.push(stats.addDays(today, 1 - i));
-  const sorted = [...entries].sort((a, b) => a.at.localeCompare(b.at));
-  const totals = [];
-  let sum = 0;
-  let j = 0;
-  for (const end of ends) {
-    while (j < sorted.length && new Date(sorted[j].at) < end) sum += sorted[j++].amount;
-    totals.push(sum);
+/** Minste tall på formen 1, 2 eller 5 · 10^n som er minst like stort som v. */
+export function niceCeil(v) {
+  if (v <= 0) return 1;
+  const exp = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1, 2, 5, 10]) {
+    if (m * exp >= v) return m * exp;
   }
-  return totals;
+  return 10 * exp;
 }
 
-export function sparkline(entries) {
-  const values = dailyTotals(entries);
-  const min = values[0];
-  const max = values[values.length - 1];
-  const flat = max === min;
-  const step = WIDTH / (values.length - 1);
-  const y = v => (flat ? HEIGHT - PAD_Y : HEIGHT - PAD_Y - ((v - min) / (max - min)) * (HEIGHT - 2 * PAD_Y));
-  const points = values.map((v, i) => `${(i * step).toFixed(1)} ${y(v).toFixed(1)}`);
-  const last = points[points.length - 1].split(' ');
+/** Punktene i grafen som [x, verdi i øre], med trinn ved hver registrering. */
+export function stepPoints(entries, now = new Date()) {
+  const sorted = [...entries].sort((a, b) => a.at.localeCompare(b.at));
+  const first = sorted.length ? new Date(sorted[0].at).getTime() : now.getTime();
+  if (now - first < TIME_AXIS_FROM) return evenSteps(sorted);
+  const span = Math.min(MAX_SPAN, now - first);
+  const start = now - span;
+
+  let value = 0;
+  for (const e of sorted) {
+    if (new Date(e.at).getTime() < start) value += e.amount;
+  }
+  const base = value;
+  const x = t => ((t - start) / span) * WIDTH;
+  const points = [[0, value]];
+  for (const e of sorted) {
+    const t = new Date(e.at).getTime();
+    if (t < start) continue;
+    points.push([x(t), value]);
+    value += e.amount;
+    points.push([x(t), value]);
+  }
+  points.push([WIDTH, value]);
+  return { points, base, top: base + niceCeil(value - base) };
+}
+
+/** Jevnt fordelte trinn, ett per registrering (brukes når appen er ny). */
+function evenSteps(sorted) {
+  const gap = WIDTH / (sorted.length + 1);
+  let value = 0;
+  const points = [[0, 0]];
+  sorted.forEach((e, i) => {
+    const x = gap * (i + 1);
+    points.push([x, value]);
+    value += e.amount;
+    points.push([x, value]);
+  });
+  points.push([WIDTH, value]);
+  return { points, base: 0, top: niceCeil(value) };
+}
+
+/** @param {boolean} pulse  gi siste punkt en kort markering (etter ny logging) */
+export function sparkline(entries, { pulse = false } = {}) {
+  const { points, base, top } = stepPoints(entries);
+  const y = v => HEIGHT - PAD_Y - ((v - base) / (top - base)) * (HEIGHT - 2 * PAD_Y);
+  const d = points.map(([px, v], i) => `${i ? 'L' : 'M'}${px.toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+  const empty = !entries.length;
+  const [lx, lv] = points[points.length - 1];
+  // Punktet er HTML, så det forblir rundt selv om grafen strekkes i bredden.
   return `
-    <svg class="sparkline" viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="none" fill="none" aria-hidden="true">
-      <path class="${flat ? 'is-empty' : ''}" d="M${points.join(' L')}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-      ${flat ? '' : `<circle cx="${last[0]}" cy="${last[1]}" r="4"/>`}
-    </svg>`;
+    <div class="sparkline-wrap">
+      <svg class="sparkline" viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <path class="${empty ? 'is-empty' : ''}" d="${d}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      ${empty ? '' : `<span class="sparkline-dot ${pulse ? 'is-new' : ''}" style="left: calc(${(lx / WIDTH * 100).toFixed(2)}% - 5px); top: ${(y(lv) - 5).toFixed(1)}px" aria-hidden="true"></span>`}
+    </div>`;
 }

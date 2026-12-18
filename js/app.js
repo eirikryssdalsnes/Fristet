@@ -5,6 +5,8 @@ import * as state from './state.js';
 import { logHabit } from './actions.js';
 import { icon } from './components/icons.js';
 import { showToast } from './components/toast.js';
+import { showLaunch } from './components/launch.js';
+import { pickFact } from './funfacts.js';
 import * as home from './views/home.js';
 import * as settings from './views/settings.js';
 import * as overviewView from './views/overview.js';
@@ -68,13 +70,14 @@ function render(full = false) {
 function handleLogParam() {
   const params = new URLSearchParams(location.search);
   const id = params.get('logg');
-  if (!id) return;
+  if (!id) return false;
   params.delete('logg');
   const query = params.toString();
   history.replaceState(null, '', location.pathname + (query ? `?${query}` : '') + location.hash);
   const habit = state.habit(id);
   if (habit && !habit.archived) logHabit(habit);
   else showToast('Fant ikke vanen fra snarveien.');
+  return true;
 }
 
 function registerServiceWorker() {
@@ -100,7 +103,11 @@ async function start() {
   state.subscribe(() => render());
   window.addEventListener('hashchange', () => render(true));
   render(true);
-  handleLogParam();
+  // Fun fact ved oppstart, men ikke når appen åpnes fra en snarvei for å logge.
+  if (!handleLogParam()) {
+    const fact = pickFact(state.entries(), state.habits());
+    if (fact) showLaunch(fact);
+  }
 
   registerServiceWorker();
 }
