@@ -3,9 +3,7 @@
 
 import { esc, reducedMotion } from '../dom.js';
 
-const MIN_MS = 3000;
-const MAX_MS = 5500;
-const MS_PER_WORD = 180;
+const DURATION_MS = 6000;
 
 const MARK = `
   <svg width="64" height="64" viewBox="0 0 1024 1024" aria-hidden="true">
@@ -16,8 +14,7 @@ const MARK = `
 /** @param {string} fact */
 export function showLaunch(fact) {
   if (document.querySelector('.launch')) return () => {};
-  const words = fact.split(/\s+/).length;
-  const duration = Math.min(MAX_MS, Math.max(MIN_MS, words * MS_PER_WORD));
+  const duration = DURATION_MS;
 
   const el = document.createElement('div');
   el.className = 'launch';

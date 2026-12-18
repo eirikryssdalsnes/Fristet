@@ -48,15 +48,21 @@ function actionButton(h) {
 }
 
 function actions(habits) {
-  // Opptil tre vaner + «Mer» fyller én rad; flere enn det kan sveipes.
-  const scroll = habits.length > 3;
+  if (!habits.length) {
+    return `
+      <div class="actions" style="grid-template-columns: 1fr">
+        <a class="action" href="#/innstillinger">
+          <span class="action-circle">${icon('plus', 26)}</span>
+          <span class="action-label">Ny vane</span>
+        </a>
+      </div>`;
+  }
+  // Opptil fire vaner fyller én rad jevnt; flere enn det kan sveipes.
+  const scroll = habits.length > 4;
+  const columns = scroll ? '' : ` style="grid-template-columns: repeat(${habits.length}, minmax(0, 1fr))"`;
   return `
-    <div class="actions ${scroll ? 'is-scroll' : ''}">
+    <div class="actions ${scroll ? 'is-scroll' : ''}"${columns}>
       ${habits.map(actionButton).join('')}
-      <a class="action" href="#/innstillinger">
-        <span class="action-circle">${habits.length ? icon('more', 26) : icon('plus', 26)}</span>
-        <span class="action-label">${habits.length ? 'Mer' : 'Ny vane'}</span>
-      </a>
     </div>`;
 }
 

@@ -1,5 +1,10 @@
 # Endringslogg
 
+## 0.5.2
+
+- «Mer» er fjernet fra vaneraden på Hjem (det gikk til samme sted som innstillingsknappen). Vanene fordeles jevnt over raden.
+- Oppstartsskjermen vises i 6 sekunder, eller til du trykker.
+
 ## 0.5.1
 
 - Oppstartsskjermen vises hver gang appen åpnes, og når du kommer tilbake til appen etter minst ett minutt.
