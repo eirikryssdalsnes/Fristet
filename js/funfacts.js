@@ -1,4 +1,4 @@
-// Fun facts til oppstartsskjermen.
+// Fun facts til oppstartsskjermen. Hvert faktum er én kort tekst.
 //
 // De fleste faktaene regnes ut fra vanenes standardbeløp, så de stemmer også
 // når det er lite logget. Ukesnittet brukes bare når det finnes nok historikk.
@@ -13,7 +13,8 @@ import { kr, int, plural } from './format.js';
 /** Fast antatt årlig avkastning. Bare en illustrasjon, ikke en garanti. */
 export const ASSUMED_RETURN = 0.07;
 
-const DISCLAIMER = `Illustrasjon med ${Math.round(ASSUMED_RETURN * 100)} % antatt årlig avkastning, ikke en garanti.`;
+// Avkastningen står i selve setningen, så det er tydelig at tallet er et regnestykke.
+const pctText = () => `${Math.round(ASSUMED_RETURN * 100)} %`;
 
 // Ukesnittet brukes først når det er logget over minst så lang tid og så mange ganger.
 const MIN_HISTORY_DAYS = 14;
@@ -50,20 +51,16 @@ function count(n, neuter = false) {
   return int(n);
 }
 
-function priceNote(item) {
-  return `Eksempelpris: ${kr(item.price)}.`;
-}
-
-/** Fakta per vane, ut fra standardbeløpet. */
+/** Fakta per vane, ut fra standardbeløpet. Vanens navn står først i setningen. */
 function habitFacts(habits) {
   const facts = [];
   for (const h of habits) {
-    facts.push({ text: `Dropper du «${h.name}» én gang i uka, sparer du ${kr(h.amount * 52)} i året.`, note: '' });
+    facts.push(`${h.name} én gang i uka koster ${kr(h.amount * 52)} i året.`);
     const weekdays = h.amount * 5 * 52;
-    facts.push({
-      text: `Dropper du «${h.name}» hver ukedag og investerer pengene, kan det bli rundt ${kr(roundNice(futureValue(weekdays, ASSUMED_RETURN, 10)))} på ti år.`,
-      note: `${kr(h.amount)} fem dager i uka. ${DISCLAIMER}`
-    });
+    facts.push(
+      `${h.name} hver ukedag i ti år blir ${kr(weekdays * 10)}. ` +
+      `Med ${pctText()} avkastning i året kan det bli rundt ${kr(roundNice(futureValue(weekdays, ASSUMED_RETURN, 10)))}.`
+    );
   }
   return facts;
 }
@@ -76,15 +73,15 @@ function totalFacts(entries) {
   for (const item of PRICES) {
     const n = Math.floor(total / item.price);
     if (n >= 1 && n <= 500) {
-      facts.push({ text: `Det du har spart, tilsvarer ${count(n, item.neuter)} ${plural(n, item.one, item.many)}.`, note: priceNote(item) });
+      facts.push(`Det du har spart, holder til ${count(n, item.neuter)} ${plural(n, item.one, item.many)}.`);
     }
   }
   const next = PRICES.find(item => item.price > total);
   if (next) {
-    facts.push({ text: `Du mangler ${kr(next.price - total)} på ${count(1, next.neuter)} ${next.one}.`, note: priceNote(next) });
+    facts.push(`${kr(next.price - total)} til, så har du spart nok til ${count(1, next.neuter)} ${next.one}.`);
   }
   if (entries.length >= 2) {
-    facts.push({ text: `Du har latt være å kjøpe noe ${int(entries.length)} ganger. Til sammen er det ${kr(total)}.`, note: '' });
+    facts.push(`Du har sagt nei ${int(entries.length)} ganger. Det har gitt ${kr(total)}.`);
   }
   return facts;
 }
@@ -98,10 +95,10 @@ function historyFacts(entries, now) {
   if (days >= MIN_HISTORY_DAYS && entries.length >= MIN_ENTRIES) {
     const weekly = Math.round(stats.weeklyRate(entries, now) / 100) * 100;
     if (weekly >= 100) {
-      facts.push({
-        text: `Sparer du ${kr(weekly)} i uka i 20 år, kan det bli rundt ${kr(roundNice(futureValue(weekly * 52, ASSUMED_RETURN, 20)))}.`,
-        note: `Basert på snittet ditt. ${DISCLAIMER}`
-      });
+      facts.push(
+        `Du sparer ${kr(weekly)} i uka i snitt. ` +
+        `Fortsetter du i 20 år med ${pctText()} avkastning, kan det bli rundt ${kr(roundNice(futureValue(weekly * 52, ASSUMED_RETURN, 20)))}.`
+      );
     }
   }
   const [thisStart, thisEnd] = stats.periodRange('uke', now);
@@ -109,7 +106,7 @@ function historyFacts(entries, now) {
   const thisWeek = stats.sumBetween(entries, thisStart, thisEnd);
   const lastWeek = stats.sumBetween(entries, lastStart, thisStart);
   if (thisWeek > 0 && lastWeek > 0) {
-    facts.push({ text: `Denne uka har du spart ${kr(thisWeek)}, mot ${kr(lastWeek)} forrige uke.`, note: '' });
+    facts.push(`Du har spart ${kr(thisWeek)} denne uka, mot ${kr(lastWeek)} forrige uke.`);
   }
   return facts;
 }
@@ -125,8 +122,8 @@ export function pickFact(entries, habits, now = new Date()) {
   if (!facts.length) return null;
   let last = null;
   try { last = localStorage.getItem(LAST_KEY); } catch { /* ikke viktig */ }
-  const pool = facts.length > 1 ? facts.filter(f => f.text !== last) : facts;
+  const pool = facts.length > 1 ? facts.filter(f => f !== last) : facts;
   const fact = pool[Math.floor(Math.random() * pool.length)];
-  try { localStorage.setItem(LAST_KEY, fact.text); } catch { /* ikke viktig */ }
+  try { localStorage.setItem(LAST_KEY, fact); } catch { /* ikke viktig */ }
   return fact;
 }

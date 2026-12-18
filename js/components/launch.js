@@ -1,7 +1,8 @@
-// Oppstartsskjerm med et fun fact. Vises noen sekunder når appen åpnes,
-// og forsvinner med ett trykk hvor som helst, så logging ikke blir tregere.
+// Oppstartsskjerm med et fun fact. Vises noen sekunder første gang appen åpnes
+// hver dag, og forsvinner med ett trykk hvor som helst.
 
 import { esc, reducedMotion } from '../dom.js';
+import { dateKey } from '../format.js';
 
 const MIN_MS = 3000;
 const MAX_MS = 5500;
@@ -13,9 +14,21 @@ const MARK = `
     <rect x="546" y="276" width="160" height="472" rx="80" fill="currentColor"/>
   </svg>`;
 
-/** @param {{ text: string, note: string }} fact */
+const DAY_KEY = 'fristet.launchDay';
+
+/** Sant hvis oppstartsskjermen ikke er vist i dag. Markerer dagen som vist. */
+export function firstOpenToday(now = new Date()) {
+  const today = dateKey(now);
+  try {
+    if (localStorage.getItem(DAY_KEY) === today) return false;
+    localStorage.setItem(DAY_KEY, today);
+  } catch { /* uten lagring vises den hver gang */ }
+  return true;
+}
+
+/** @param {string} fact */
 export function showLaunch(fact) {
-  const words = fact.text.split(/\s+/).length;
+  const words = fact.split(/\s+/).length;
   const duration = Math.min(MAX_MS, Math.max(MIN_MS, words * MS_PER_WORD));
 
   const el = document.createElement('div');
@@ -25,8 +38,7 @@ export function showLaunch(fact) {
   el.innerHTML = `
     <div class="launch-glow" aria-hidden="true"></div>
     <div class="launch-mark">${MARK}</div>
-    <p class="launch-text">${esc(fact.text)}</p>
-    ${fact.note ? `<p class="launch-note">${esc(fact.note)}</p>` : ''}
+    <p class="launch-text">${esc(fact)}</p>
     <div class="launch-foot">
       <span class="launch-progress" aria-hidden="true"><span style="animation-duration: ${duration}ms"></span></span>
       <span class="launch-hint">Trykk for å fortsette</span>

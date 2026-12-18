@@ -5,7 +5,7 @@ import * as state from './state.js';
 import { logHabit } from './actions.js';
 import { icon } from './components/icons.js';
 import { showToast } from './components/toast.js';
-import { showLaunch } from './components/launch.js';
+import { showLaunch, firstOpenToday } from './components/launch.js';
 import { pickFact } from './funfacts.js';
 import * as home from './views/home.js';
 import * as settings from './views/settings.js';
@@ -103,8 +103,8 @@ async function start() {
   state.subscribe(() => render());
   window.addEventListener('hashchange', () => render(true));
   render(true);
-  // Fun fact ved oppstart, men ikke når appen åpnes fra en snarvei for å logge.
-  if (!handleLogParam()) {
+  // Fun fact første gang appen åpnes hver dag, men ikke fra en snarvei for å logge.
+  if (!handleLogParam() && firstOpenToday()) {
     const fact = pickFact(state.entries(), state.habits());
     if (fact) showLaunch(fact);
   }

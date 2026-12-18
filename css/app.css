@@ -1245,12 +1245,6 @@ a.row:active {
   animation: launch-in 400ms var(--ease);
 }
 
-.launch-note {
-  max-width: 300px;
-  font-size: var(--fs-caption);
-  color: var(--text-2);
-}
-
 .launch-foot {
   position: absolute !important;
   left: 0;

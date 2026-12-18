@@ -2,7 +2,7 @@
 //
 // x-aksen er tid (siste 30 dager, eller kortere når appen er ny). Er historikken
 // kortere enn tre dager, fordeles trinnene jevnt i stedet, så linjen ikke blir
-// ett stup helt til høyre. Hver registrering er et trinn opp. y-aksen går til et «pent» tall over totalen
+// ett stup helt til høyre. Hver registrering er en kort stigning. y-aksen går til et «pent» tall over totalen
 // (100, 200, 500, 1 000 …), så hvert trykk synlig løfter linjen.
 
 const WIDTH = 390;
@@ -11,6 +11,7 @@ const PAD_Y = 10;
 const DAY = 86400000;
 const MAX_SPAN = 30 * DAY;
 const TIME_AXIS_FROM = 3 * DAY;
+const TIME_RAMP = 8; // bredden på en stigning i tidsvisningen, av 390
 
 /** Minste tall på formen 1, 2 eller 5 · 10^n som er minst like stort som v. */
 export function niceCeil(v) {
@@ -40,7 +41,8 @@ export function stepPoints(entries, now = new Date()) {
   for (const e of sorted) {
     const t = new Date(e.at).getTime();
     if (t < start) continue;
-    points.push([x(t), value]);
+    // Kort skrå stigning i stedet for et loddrett trinn.
+    points.push([Math.max(0, x(t) - TIME_RAMP), value]);
     value += e.amount;
     points.push([x(t), value]);
   }
@@ -55,7 +57,7 @@ function evenSteps(sorted) {
   const points = [[0, 0]];
   sorted.forEach((e, i) => {
     const x = gap * (i + 1);
-    points.push([x, value]);
+    points.push([x - gap * 0.45, value]);
     value += e.amount;
     points.push([x, value]);
   });
