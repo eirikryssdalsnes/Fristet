@@ -1,4 +1,4 @@
-// Fun facts basert på mine faktiske tall.
+// Fun facts som små nøkkeltallkort, basert på mine faktiske tall.
 //
 // Regnestykkene bruker sluttverdien av en annuitet med årlige innskudd:
 //   FV = P · ((1 + r)^n − 1) / r
@@ -10,23 +10,20 @@ import { kr, int, plural } from './format.js';
 /** Fast antatt årlig avkastning. Bare en illustrasjon, ikke en garanti. */
 export const ASSUMED_RETURN = 0.07;
 
-/** Antall år det regnes på i sparefaktaene. */
-const HORIZONS = [10, 20];
+export const DISCLAIMER = `«Om … år» er en illustrasjon med ${Math.round(ASSUMED_RETURN * 100)} % antatt årlig avkastning, ikke en garanti.`;
 
 /**
  * Eksempelpriser for sammenligninger, i øre. Juster fritt.
- * one/many er entall og flertall slik de står etter tallet. neuter: true gir «ett» i stedet for «én».
- * Prisene er omtrentlige eksempler, ikke oppdaterte markedspriser.
+ * one/many: entall og flertall etter tallet. neuter: true gir «ett» i stedet for «én».
+ * note: liten tekst under tallet (én linje). Prisene er omtrentlige eksempler.
  */
 export const PRICES = [
-  { price: 16000, one: 'kinobillett', many: 'kinobilletter' },
-  { price: 14900, one: 'måned med en strømmetjeneste', many: 'måneder med en strømmetjeneste' },
-  { price: 35000, one: 'middag på restaurant', many: 'middager på restaurant' },
-  { price: 85000, one: 'månedskort for kollektivtransport', many: 'månedskort for kollektivtransport', neuter: true },
-  { price: 100000, one: 'flybillett Oslo–Bergen', many: 'flybilletter Oslo–Bergen' }
+  { price: 16000, one: 'kinobillett', many: 'kinobilletter', note: 'Eksempelpris 160 kr' },
+  { price: 14900, one: 'måned strømming', many: 'måneder strømming', note: '149 kr i måneden' },
+  { price: 35000, one: 'middag ute', many: 'middager ute', note: 'Eksempelpris 350 kr' },
+  { price: 85000, one: 'månedskort', many: 'månedskort', neuter: true, note: 'Kollektiv, 850 kr' },
+  { price: 100000, one: 'flybillett', many: 'flybilletter', note: 'Oslo–Bergen, 1 000 kr' }
 ];
-
-const DISCLAIMER = `Illustrasjon basert på antatt årlig avkastning på ${Math.round(ASSUMED_RETURN * 100)} %. Ikke en garanti.`;
 
 export function futureValue(annual, rate, years) {
   return annual * ((Math.pow(1 + rate, years) - 1) / rate);
@@ -44,75 +41,68 @@ function count(n, neuter = false) {
   return int(n);
 }
 
-function savingsFacts(entries, now) {
-  // Ukesnittet rundes til hele kroner først, så teksten og regnestykket stemmer overens.
-  const weekly = Math.round(stats.weeklyRate(entries, now) / 100) * 100;
-  if (weekly < 100) return [];
-  const annual = weekly * 52;
-  const facts = HORIZONS.map(years => {
-    const withReturn = roundNice(futureValue(annual, ASSUMED_RETURN, years));
-    const without = annual * years;
-    return {
-      kicker: 'Om noen år',
-      text: `Sparer du ${kr(weekly)} i uka i ${years} år, kan det bli rundt ${kr(withReturn)}. Uten avkastning blir det ${kr(without)}.`,
-      note: DISCLAIMER
-    };
-  });
-  facts.push({
-    kicker: 'På ett år',
-    text: `Fortsetter du som nå, sparer du rundt ${kr(roundNice(annual))} på ett år.`,
-    note: `Basert på snittet ditt på ${kr(weekly)} i uka.`
-  });
-  return facts;
+function monthCard(entries, now) {
+  const [start, end] = stats.periodRange('maned', now);
+  const inMonth = stats.between(entries, start, end);
+  return {
+    label: 'Denne måneden',
+    value: kr(stats.total(inMonth)),
+    sub: `${int(inMonth.length)} ${plural(inMonth.length, 'registrering', 'registreringer')}`
+  };
 }
 
-function comparisonFacts(total) {
-  const facts = [];
+function futureCard(weekly, years) {
+  return {
+    label: `Om ${years} år`,
+    value: kr(roundNice(futureValue(weekly * 52, ASSUMED_RETURN, years))),
+    sub: `Med ${kr(weekly)} i uka`,
+    accent: true,
+    projection: true
+  };
+}
+
+function comparisonCards(total) {
+  const cards = [];
   for (const item of PRICES) {
     const n = Math.floor(total / item.price);
     if (n >= 1 && n <= 500) {
-      facts.push({
-        kicker: 'Til sammenligning',
-        text: `Det du har spart, tilsvarer ${count(n, item.neuter)} ${plural(n, item.one, item.many)}.`,
-        note: `Eksempelpris: ${kr(item.price)}.`
-      });
+      cards.push({ label: 'Tilsvarer', value: `${count(n, item.neuter)} ${plural(n, item.one, item.many)}`, sub: item.note });
     }
   }
   const cheapest = PRICES.reduce((a, b) => (a.price <= b.price ? a : b));
   if (total > 0 && total < cheapest.price) {
-    facts.push({
-      kicker: 'Snart',
-      text: `Du mangler ${kr(cheapest.price - total)} på ${count(1, cheapest.neuter)} ${cheapest.one}.`,
-      note: `Eksempelpris: ${kr(cheapest.price)}.`
-    });
+    cards.push({ label: 'Snart', value: `${kr(cheapest.price - total)} igjen`, sub: `til ${count(1, cheapest.neuter)} ${cheapest.one}` });
   }
-  return facts;
+  return cards;
 }
 
-function habitFact(entries, habitName) {
+function topHabitCard(entries, habitName) {
   const rows = stats.byHabit(entries, new Date(0), new Date(8.64e15));
   if (rows.length < 2) return [];
   const top = rows[0];
   return [{
-    kicker: 'Største post',
-    text: `${habitName(top.habitId)} står for mest av sparingen: ${kr(top.sum)} fordelt på ${count(top.count)} ${plural(top.count, 'gang', 'ganger')}.`,
-    note: ''
+    label: 'Største post',
+    value: habitName(top.habitId),
+    sub: `${kr(top.sum)}, ${count(top.count)} ${plural(top.count, 'gang', 'ganger')}`
   }];
 }
 
 /**
- * Lager listen med fun facts. Rekkefølgen blander typene, så kortet ikke
- * viser tre regnestykker på rad.
- * @param {object[]} entries  registreringer
+ * Kortene på hjemskjermen, i rekkefølgen de vises.
+ * @param {object[]} entries
  * @param {(id: string) => string} habitName
  */
-export function buildFacts(entries, habitName, now = new Date()) {
+export function buildInsights(entries, habitName, now = new Date()) {
   if (!entries.length) return [];
-  const total = stats.total(entries);
-  const groups = [savingsFacts(entries, now), comparisonFacts(total), habitFact(entries, habitName)];
-  const mixed = [];
-  for (let i = 0; groups.some(g => g.length > i); i++) {
-    groups.forEach(g => { if (g[i]) mixed.push(g[i]); });
+  // Ukesnittet rundes til hele kroner først, så kortene og regnestykket stemmer overens.
+  const weekly = Math.round(stats.weeklyRate(entries, now) / 100) * 100;
+  const cards = [monthCard(entries, now)];
+  if (weekly >= 100) {
+    cards.push(futureCard(weekly, 20));
+    cards.push({ label: 'På ett år', value: kr(roundNice(weekly * 52)), sub: 'I dagens tempo' });
   }
-  return mixed;
+  cards.push(...comparisonCards(stats.total(entries)));
+  if (weekly >= 100) cards.push(futureCard(weekly, 10));
+  cards.push(...topHabitCard(entries, habitName));
+  return cards;
 }

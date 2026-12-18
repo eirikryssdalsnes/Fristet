@@ -61,16 +61,15 @@ Modellen er laget for at lokale data senere kan lastes opp til en database (for 
 
 ```
 index.html, manifest.webmanifest, sw.js
-css/tokens.css     farger, skrift og avstander for lyst og mørkt tema
+css/tokens.css     farger, skrift og avstander (bare mørkt tema)
 css/app.css
 js/app.js          oppstart og ruting
 js/db.js           IndexedDB
 js/state.js        tilstand i minnet og handlinger
 js/stats.js        summer per periode og uke
-js/theme.js        System / Lys / Mørk
 js/format.js       tall og datoer (nb-NO)
 js/funfacts.js     fun facts og eksempelpriser
 js/views/          én fil per skjerm
-js/components/     ikoner, ark, toast, grafer
+js/components/     ikoner, ark, toast, grafer, beløpsskjerm
 icons/             app-ikoner og oppstartsbilder
 ```

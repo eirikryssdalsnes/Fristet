@@ -183,7 +183,7 @@ export async function restoreGoal(id) {
 /** Fargen en vane har i grafer, fast etter plassering i vanelista. */
 export function habitColor(id) {
   const i = state.habits.findIndex(h => h.id === id);
-  return `var(--chart-${(Math.max(0, i) % 6) + 1})`;
+  return `var(--habit-${(Math.max(0, i) % 6) + 1})`;
 }
 
 /** Setter eller fjerner completedAt slik at det stemmer med fremdriften. */

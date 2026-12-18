@@ -1,5 +1,15 @@
 # Endringslogg
 
+## 0.2.0 – ny design
+
+- Bare mørkt tema. Valget System / Lys / Mørk er fjernet, og statuslinjen ligger over appen.
+- Ny hjemskjerm: grønn glød øverst, sentrert totalsum, linjegraf for de siste 30 dagene, vaneknapper i én rad, nøkkeltallkort som kan sveipes, og listen «Siste».
+- Ny fane Oversikt med ringgraf, periodepiller, fordeling etter vane og uke for uke.
+- Svevende fanelinje med Hjem, Oversikt og Mål. Innstillinger og historikk nås fra de runde knappene øverst.
+- Langt trykk på en vane åpner en beløpsskjerm med eget talltastatur.
+- Hver vane har sin egen farge i lister og ringgraf.
+- Fun facts vises som nøkkeltallkort.
+
 ## 0.1.0 – under arbeid
 
 ### Grunnmur

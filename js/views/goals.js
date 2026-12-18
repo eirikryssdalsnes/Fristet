@@ -68,7 +68,7 @@ function goalCard(goal) {
     : `<span>Siden ${shortDate(new Date(goal.createdAt))}</span>`;
   return `
     <li>
-      <button class="card goal ${done ? 'is-done' : ''}" type="button" data-goal="${goal.id}">
+      <button class="goal ${done ? 'is-done' : ''}" type="button" data-goal="${goal.id}">
         <span class="goal-name">${esc(goal.name)}</span>
         <span class="goal-amount num"><strong>${krNumber(progress)}</strong> av ${kr(goal.target)}</span>
         <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(share * 100)}"
@@ -85,11 +85,11 @@ export function render(el) {
   el.innerHTML = `
     <div class="page-head">
       <h1 class="page-title">Mål</h1>
-      ${goals.length ? `<button class="icon-btn icon-btn-filled" type="button" data-new-goal aria-label="Nytt mål">${icon('plus', 22)}</button>` : ''}
+      ${goals.length ? `<button class="round-btn" type="button" data-new-goal aria-label="Nytt mål">${icon('plus', 22)}</button>` : ''}
     </div>
     ${goals.length
       ? `<ul class="goal-list">${goals.map(goalCard).join('')}</ul>`
-      : `<div class="card empty">
+      : `<div class="card-pad empty">
           <p>Sett et mål, så ser du hvor langt sparingen har kommet.</p>
           <button class="btn" type="button" data-new-goal>Nytt mål</button>
         </div>`}`;

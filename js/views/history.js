@@ -1,4 +1,4 @@
-// Historikk: én rad per uke med sum og en liten søylegraf.
+// Historikk: alle uker, én rad per uke med sum og en liten søylegraf.
 
 import * as state from '../state.js';
 import * as stats from '../stats.js';
@@ -9,7 +9,7 @@ import { icon } from '../components/icons.js';
 function weekRow(week, max) {
   return `
     <li>
-      <a class="row week-row" href="#/uke/${dateKey(week.start)}">
+      <a class="row" href="#/uke/${dateKey(week.start)}">
         <span class="row-main">
           <span class="row-title">${weekLabel(week.start)}</span>
           <span class="row-sub">${weekRange(week.start)}</span>
@@ -38,14 +38,15 @@ export function render(el) {
     group.weeks.push(week);
   }
 
-  const hasEntries = state.entries().length > 0;
-
   el.innerHTML = `
-    <div class="page-head"><h1 class="page-title">Historikk</h1></div>
-    ${groups.map(g => `
-      <section class="section">
-        ${g.year !== thisYear ? `<h2 class="section-title">${g.year}</h2>` : ''}
+    <div class="topbar">
+      <a class="round-btn" href="#/oversikt" aria-label="Tilbake til oversikt">${icon('back', 22)}</a>
+    </div>
+    <div class="page-head" style="margin-top: var(--s-3)"><h1 class="page-title">Historikk</h1></div>
+    ${groups.map((g, i) => `
+      <section class="${i ? 'section' : ''}">
+        ${g.year !== thisYear ? `<div class="section-head"><h2 class="section-title">${g.year}</h2></div>` : ''}
         <ul class="list">${g.weeks.map(w => weekRow(w, max)).join('')}</ul>
       </section>`).join('')}
-    ${hasEntries ? '' : '<p class="hint list-hint">Sparingene du logger, havner her uke for uke.</p>'}`;
+    ${state.entries().length ? '' : '<p class="hint list-hint">Sparingene du logger, havner her uke for uke.</p>'}`;
 }

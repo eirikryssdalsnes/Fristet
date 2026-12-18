@@ -40,7 +40,7 @@ export function openSheet({ title, body, onMount, onClose }) {
     <div class="sheet-grabber" aria-hidden="true"></div>
     <div class="sheet-head">
       <h2 class="sheet-title">${esc(title)}</h2>
-      <button class="icon-btn" type="button" data-close aria-label="Lukk">${icon('close', 22)}</button>
+      <button class="round-btn round-btn-quiet" type="button" data-close aria-label="Lukk">${icon('close', 22)}</button>
     </div>
     ${body}`;
 

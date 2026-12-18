@@ -2,30 +2,30 @@
 
 import * as db from './db.js';
 import * as state from './state.js';
-import * as theme from './theme.js';
 import { logHabit } from './actions.js';
 import { icon } from './components/icons.js';
 import { showToast } from './components/toast.js';
 import * as home from './views/home.js';
 import * as settings from './views/settings.js';
+import * as overviewView from './views/overview.js';
 import * as historyView from './views/history.js';
 import * as weekView from './views/week.js';
 import * as goalsView from './views/goals.js';
 
 const TABS = [
   { path: '/', label: 'Hjem', icon: 'home' },
-  { path: '/historikk', label: 'Historikk', icon: 'history' },
-  { path: '/mal', label: 'Mål', icon: 'goal' },
-  { path: '/innstillinger', label: 'Innstillinger', icon: 'settings' }
+  { path: '/oversikt', label: 'Oversikt', icon: 'overview' },
+  { path: '/mal', label: 'Mål', icon: 'goal' }
 ];
 
 // Rute → visning. Mønsteret matches mot location.hash uten «#».
 const ROUTES = [
   { pattern: /^\/?$/, tab: '/', view: home },
-  { pattern: /^\/historikk$/, tab: '/historikk', view: historyView },
-  { pattern: /^\/uke\/(\d{4}-\d{2}-\d{2})$/, tab: '/historikk', view: weekView },
+  { pattern: /^\/oversikt$/, tab: '/oversikt', view: overviewView },
+  { pattern: /^\/historikk$/, tab: '/oversikt', view: historyView },
+  { pattern: /^\/uke\/(\d{4}-\d{2}-\d{2})$/, tab: '/oversikt', view: weekView },
   { pattern: /^\/mal$/, tab: '/mal', view: goalsView },
-  { pattern: /^\/innstillinger$/, tab: '/innstillinger', view: settings }
+  { pattern: /^\/innstillinger$/, tab: '/', view: settings }
 ];
 
 const viewEl = document.getElementById('view');
@@ -44,7 +44,7 @@ function resolve() {
 function renderTabbar(activeTab) {
   tabbarEl.innerHTML = TABS.map(t => `
     <a class="tab" href="#${t.path}" ${t.path === activeTab ? 'aria-current="page"' : ''}>
-      ${icon(t.icon, 26)}<span>${t.label}</span>
+      ${icon(t.icon, 20)}<span>${t.label}</span>
     </a>`).join('');
 }
 
@@ -91,7 +91,6 @@ function registerServiceWorker() {
 }
 
 async function start() {
-  theme.init();
   // Ber iOS om varig lagring, så dataene ikke ryddes bort.
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 

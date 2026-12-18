@@ -54,7 +54,7 @@ export function openHabitEditor(habit = null) {
           <p class="field-label">Snarvei-lenke</p>
           <div class="shortcut-row">
             <code class="shortcut-url">${esc(shortcutUrl(habit))}</code>
-            <button class="icon-btn" type="button" data-copy aria-label="Kopier lenke">${icon('copy', 20)}</button>
+            <button class="round-btn round-btn-quiet" type="button" data-copy aria-label="Kopier lenke">${icon('copy', 20)}</button>
           </div>
           <p class="hint">Åpnes lenken, logges vanen med en gang. Kan brukes i en iOS-snarvei.</p>
         </div>`}
