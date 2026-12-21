@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 0.8.1
+
+- Rettet: trykket som lukker oppstartsskjermen, kunne gå videre til en registrering under og åpne redigeringsarket.
+
 ## 0.8.0
 
 - Hjem har samme oppsett i Spart og Brukt: tre vaner og «Annet». Vanene er de tre som er logget flest ganger i visningen. Ved likt antall gjelder rekkefølgen fra innstillinger.

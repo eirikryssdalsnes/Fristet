@@ -11,6 +11,19 @@ const MARK = `
     <rect x="546" y="276" width="160" height="472" rx="80" fill="currentColor"/>
   </svg>`;
 
+// Klikket kommer først når fingeren slippes. Da kan skjermen være borte, og klikket
+// ville truffet det som ligger under. Et trykk som startet her, stoppes derfor her.
+let startedOnLaunch = false;
+document.addEventListener('pointerdown', e => {
+  startedOnLaunch = Boolean(e.target.closest?.('.launch'));
+}, true);
+document.addEventListener('click', e => {
+  if (!startedOnLaunch) return;
+  startedOnLaunch = false;
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
+
 /** @param {string} fact */
 export function showLaunch(fact) {
   if (document.querySelector('.launch')) return () => {};
