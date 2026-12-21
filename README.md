@@ -14,13 +14,13 @@ python3 -m http.server 8000
 
 ## Tester
 
-Regnestykkene (fremtidsverdi, avrunding, prosentandeler, fremdrift, ukesnitt) har egne tester uten avhengigheter:
+Regnestykkene (prosentandeler, fremdrift, grupperinger og linjegrafen) har egne tester uten avhengigheter:
 
 ```sh
 TZ=Europe/Oslo node tests/math.test.mjs
 ```
 
-Kjør dem før hver publisering som endrer tall eller priser. Prisene i `js/funfacts.js` har kilde og dato i kommentaren og må sjekkes når de endres.
+Kjør dem før hver publisering som endrer tall.
 
 ## Publisere
 
@@ -60,7 +60,7 @@ Tabeller:
 - `goals`: `name`, `target` (målbeløp i øre), `icon` (nøkkel i `GOAL_ICONS`), `completedAt` (fullført, eller `null`). Opprettet er `createdAt`. Feltet `icon` kom i schemaVersion 2.
 - `meta`: nøkkel/verdi med `schemaVersion` og `deviceId`
 
-Et mål teller all sparing som er logget etter at målet ble opprettet. Kjøp (`spent`) holdes utenfor totalsum, mål og fun facts.
+Et mål teller all sparing som er logget etter at målet ble opprettet. Kjøp (`spent`) holdes utenfor totalsum og mål.
 
 ### Migreringer
 
@@ -79,7 +79,6 @@ js/db.js           IndexedDB
 js/state.js        tilstand i minnet og handlinger
 js/stats.js        summer per periode og uke
 js/format.js       tall og datoer (nb-NO)
-js/funfacts.js     fun facts og priser med kilder
 js/views/          én fil per skjerm
 js/components/     ikoner, ark, toast, grafer, beløpsskjerm
 icons/             app-ikoner og oppstartsbilder

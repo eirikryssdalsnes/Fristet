@@ -1,7 +1,5 @@
 // Summer og grupperinger av registreringer. Alle beløp i øre.
 
-const DAY = 86400000;
-
 /** Mandag kl. 00:00 i uka datoen ligger i (lokal tid). */
 export function startOfWeek(date) {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -106,18 +104,6 @@ export function weeks(entries, now = new Date()) {
     week.days[(t.getDay() + 6) % 7] += e.amount;
   }
   return [...map.values()].sort((a, b) => b.start - a.start);
-}
-
-/**
- * Gjennomsnittlig sparing per uke siden første registrering.
- * Første uke regnes som en hel uke, så tallet ikke blir urealistisk høyt
- * etter bare én dag.
- */
-export function weeklyRate(entries, now = new Date()) {
-  if (!entries.length) return 0;
-  const first = new Date(entries.reduce((min, e) => (e.at < min ? e.at : min), entries[0].at));
-  const weeksSpan = Math.max(1, (now - first) / (7 * DAY));
-  return Math.round(total(entries) / weeksSpan);
 }
 
 /**

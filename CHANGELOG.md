@@ -1,5 +1,10 @@
 # Endringslogg
 
+## 0.8.2
+
+- Fun facts og oppstartsskjermen er fjernet. Appen åpner rett på Hjem.
+- Appen går fortsatt tilbake til Spart etter minst ett minutt i bakgrunnen.
+
 ## 0.8.1
 
 - Rettet: trykket som lukker oppstartsskjermen, kunne gå videre til en registrering under og åpne redigeringsarket.

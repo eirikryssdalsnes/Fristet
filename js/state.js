@@ -45,7 +45,7 @@ export const habit = id => state.habits.find(h => h.id === id);
 export const goals = () => state.goals;
 export const mode = () => state.mode;
 
-/** Sparingene. Kjøp er aldri med her, så totalsum, mål og fun facts holdes rene. */
+/** Sparingene. Kjøp er aldri med her, så totalsum og mål holdes rene. */
 export const entries = () => state.entries.filter(e => !isSpent(e));
 /** De unødvendige kjøpene. */
 export const purchases = () => state.entries.filter(isSpent);

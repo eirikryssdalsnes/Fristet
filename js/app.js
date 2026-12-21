@@ -5,8 +5,6 @@ import * as state from './state.js';
 import { logHabit } from './actions.js';
 import { icon } from './components/icons.js';
 import { showToast } from './components/toast.js';
-import { showLaunch } from './components/launch.js';
-import { pickFact } from './funfacts.js';
 import * as home from './views/home.js';
 import * as settings from './views/settings.js';
 import * as overviewView from './views/overview.js';
@@ -72,33 +70,26 @@ function render(full = false) {
 function handleLogParam() {
   const params = new URLSearchParams(location.search);
   const id = params.get('logg');
-  if (!id) return false;
+  if (!id) return;
   params.delete('logg');
   const query = params.toString();
   history.replaceState(null, '', location.pathname + (query ? `?${query}` : '') + location.hash);
   const habit = state.habit(id);
   if (habit && !habit.archived) logHabit(habit);
   else showToast('Fant ikke vanen fra snarveien.');
-  return true;
 }
 
-function showFact() {
-  const fact = pickFact(state.entries(), state.habits());
-  if (fact) showLaunch(fact);
-}
-
-// iOS lar appen ligge i bakgrunnen i stedet for å starte den på nytt. Vises
-// faktumet også når du kommer tilbake etter en stund, men ikke ved et kort
-// bytte til en annen app og tilbake.
+// iOS lar appen ligge i bakgrunnen i stedet for å starte den på nytt. Etter en
+// stund skal den likevel åpne i Spart, men ikke ved et kort bytte til en annen
+// app og tilbake.
 const RETURN_AFTER_MS = 60 * 1000;
 
-function showFactOnReturn() {
+function resetModeOnReturn() {
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenAt = Date.now();
     else if (hiddenAt && Date.now() - hiddenAt >= RETURN_AFTER_MS) {
       state.setMode('saved'); // appen åpner alltid klar til å logge en sparing
-      showFact();
     }
   });
 }
@@ -126,9 +117,8 @@ async function start() {
   state.subscribe(() => render());
   window.addEventListener('hashchange', () => render(true));
   render(true);
-  // Fun fact hver gang appen åpnes, men ikke fra en snarvei for å logge.
-  if (!handleLogParam()) showFact();
-  showFactOnReturn();
+  handleLogParam();
+  resetModeOnReturn();
 
   registerServiceWorker();
 }
