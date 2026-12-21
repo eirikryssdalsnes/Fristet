@@ -10,9 +10,9 @@ const DB_NAME = 'fristet';
 
 // SCHEMA_VERSION er både IndexedDB-versjonen og schemaVersion i meta.
 // Øk den bare sammen med et nytt steg i MIGRATIONS.
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
-export const STORES = ['habits', 'entries', 'goals'];
+export const STORES = ['habits', 'entries', 'goals', 'transactions', 'merchants'];
 
 // Eksempelvanene som legges inn første gang appen åpnes.
 const SEED_HABITS = [
@@ -79,6 +79,22 @@ const MIGRATIONS = {
       if (!cursor) return;
       const { icon, habitId } = cursor.value;
       if (icon === undefined) cursor.update({ ...cursor.value, icon: habitId ? null : 'mynt' });
+      cursor.continue();
+    };
+  },
+
+  // v5: banklinjer og butikker. Registreringer kan kobles til en banklinje; alt som er
+  // logget fra før, er logget manuelt og får null.
+  5(db, tx) {
+    const transactions = db.createObjectStore('transactions', { keyPath: 'id' });
+    transactions.createIndex('bookedOn', 'bookedOn');
+    transactions.createIndex('merchantId', 'merchantId');
+    db.createObjectStore('merchants', { keyPath: 'id' }).createIndex('key', 'key');
+
+    tx.objectStore('entries').openCursor().onsuccess = event => {
+      const cursor = event.target.result;
+      if (!cursor) return;
+      if (cursor.value.transactionId === undefined) cursor.update({ ...cursor.value, transactionId: null });
       cursor.continue();
     };
   }
@@ -205,6 +221,21 @@ export async function updateMany(store, patches) {
   }
   await done(tx);
   return results;
+}
+
+/**
+ * Lagrer hele poster i flere tabeller i én transaksjon, så enten alt eller ingenting lagres.
+ * @param {Record<string, object[]>} changes  tabell → poster
+ */
+export async function saveAll(changes) {
+  const stores = Object.keys(changes).filter(name => changes[name].length);
+  if (!stores.length) return;
+  const db = await open();
+  const tx = db.transaction(stores, 'readwrite');
+  for (const name of stores) {
+    for (const record of changes[name]) tx.objectStore(name).put(record);
+  }
+  await done(tx);
 }
 
 export async function getMeta(key) {

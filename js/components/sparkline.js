@@ -36,7 +36,8 @@ export function stepPoints(entries, now = new Date()) {
     if (new Date(e.at).getTime() < start) value += e.amount;
   }
   const base = value;
-  const x = t => ((t - start) / span) * WIDTH;
+  // Bankkjøp ligger kl. 12, som kan være litt frem i tid samme dag.
+  const x = t => Math.min(WIDTH, ((t - start) / span) * WIDTH);
   const points = [[0, value]];
   for (const e of sorted) {
     const t = new Date(e.at).getTime();

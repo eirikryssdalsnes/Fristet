@@ -1,0 +1,13 @@
+Bokføringsdato;Beløp;Avsender;Mottaker;Navn;Tittel;Valuta;Betalingstype
+Reservert;-111,00;0000.00.00000;;;UBR* PENDING.UBER.COM    Amsterdam    NL;NOK;Visa varekjøp i norge
+Reservert;-88,00;0000.00.00000;;;FLAMME BURGER F          OSLO         NO;NOK;Visa varekjøp i norge
+Reservert;500,00;;0000.00.00000;;Kontoregulering;NOK;Kontoregulering
+16.12.2026;-100,50;0000.00.00000;;;REMA 1000 HELLEVEIEN;NOK;Visa varekjøp/uttak
+16.12.2026;-60,00;0000.00.00000;;;MAGDA;NOK;Visa varekjøp/uttak
+16.12.2026;-60,00;0000.00.00000;;;MAGDA;NOK;Visa varekjøp/uttak
+15.12.2026;-1.234,50;0000.00.00000;;;"Blåbær; gård og sånt";NOK;Varekjøp
+15.12.2026;45,00;;0000.00.00000;;REMA 1000 HELLEVEIEN;NOK;Visa varekjøp/uttak
+15.12.2026;200,00;;0000.00.00000;;Kari Nordmann;NOK;Straksinnbetaling
+14.12.2026;-150,00;0000.00.00000;;;Ola Nordmann;NOK;Straksutbetaling
+14.12.2026;-310,00;0000.00.00000;;;UTLEIER AS;NOK;Avtalegiro
+14.12.2026;-1,00;0000.00.00000;;;NOE HELT NYTT;NOK;Ukjent type

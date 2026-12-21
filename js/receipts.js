@@ -1,0 +1,129 @@
+// Kvitteringene: import av bankfil, uker med kjøp, markering og butikker.
+// Skjermene bruker denne filen. Reglene ligger som rene funksjoner i js/bank/.
+
+import * as db from './db.js';
+import * as state from './state.js';
+import { startOfWeek, addDays } from './stats.js';
+import { dateKey, parseDateKey } from './format.js';
+import { decode, parseStatement } from './bank/parse.js';
+import { findDuplicate, identicalLines } from './bank/match.js';
+import { planImport, planFinish, planToggle, planMerchant, suggestion } from './bank/plan.js';
+
+const STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+
+const now = () => new Date().toISOString();
+const isPurchase = t => t.isPurchase;
+const isNew = t => !t.reviewedAt;
+const nameOf = t => state.merchant(t.merchantId)?.name ?? t.rawText;
+// Fast rekkefølge også innenfor en dag, så en linje aldri flytter seg når den markeres.
+const byDay = (a, b) => a.bookedOn.localeCompare(b.bookedOn)
+  || nameOf(a).localeCompare(nameOf(b), 'nb') || a.amount - b.amount || a.id.localeCompare(b.id);
+
+/** Nøkkelen til uka en banklinje hører til: datoen for mandagen. */
+export const weekKey = transaction => dateKey(startOfWeek(parseDateKey(transaction.bookedOn)));
+
+/** Ukene som har kjøp, eldste først. */
+export function weekKeys() {
+  return [...new Set(state.transactions().filter(isPurchase).map(weekKey))].sort();
+}
+
+/** Uka som åpnes først: den nyeste med nye kjøp, ellers den nyeste. */
+export function defaultWeek() {
+  const fresh = state.transactions().filter(t => isPurchase(t) && isNew(t)).map(weekKey).sort();
+  return fresh.pop() ?? weekKeys().pop() ?? null;
+}
+
+/** Antall kjøp som ikke er gått gjennom, i alle uker. */
+export const newCount = () => state.transactions().filter(t => isPurchase(t) && isNew(t)).length;
+
+/** Er det mer enn sju dager siden forrige import, eller er ingenting importert? */
+export function importIsDue() {
+  const last = state.lastImport();
+  return !last || Date.now() - new Date(last.at) > STALE_AFTER_MS;
+}
+
+/** Alt som skal vises på kvitteringen for en uke. */
+export function week(key) {
+  const end = dateKey(addDays(parseDateKey(key), 7));
+  const all = state.transactions().filter(t => t.bookedOn >= key && t.bookedOn < end).sort(byDay);
+  const lines = all.filter(isPurchase);
+  const marked = lines.filter(t => t.unnecessary);
+  const sum = list => list.reduce((s, t) => s + t.amount, 0);
+  return {
+    lines,
+    others: all.filter(t => !t.isPurchase),
+    marked: marked.length,
+    markedSum: sum(marked),
+    total: sum(lines),
+    open: lines.some(isNew),
+    started: lines.some(t => t.reviewedAt),
+    identical: identicalLines(lines)
+  };
+}
+
+/**
+ * Leser en bankfil og lagrer det som er nytt. Kaster BankFileError hvis filen ikke kan leses.
+ * Returnerer antall nye kjøp, antall kjøp som var importert fra før, og en angrefunksjon.
+ */
+export async function importFile(file) {
+  const { rows, reserved, unreadable } = parseStatement(decode(await file.arrayBuffer()));
+  const added = planImport({
+    rows,
+    transactions: state.transactions(),
+    merchants: state.merchants(),
+    build: db.build,
+    importId: db.uuid()
+  });
+  const undo = await state.commit({ ...added, meta: [{ key: 'lastImport', value: { at: now(), reserved } }] });
+  const addedCount = added.transactions.filter(isPurchase).length;
+  return { added: addedCount, known: rows.filter(isPurchase).length - addedCount, unreadable, changed: added.transactions.length > 0, undo };
+}
+
+const context = () => ({
+  purchases: state.purchases(),
+  merchantOf: state.merchant,
+  linkedEntry: state.linkedEntry,
+  build: db.build,
+  now: now()
+});
+
+const newLines = key => week(key).lines.filter(isNew);
+
+/** Neste kjøp i uka som ligner på noe du har logget selv, og ikke er besvart. */
+export function nextDuplicate(key, answers) {
+  return findDuplicate(newLines(key), state.purchases(), state.merchant, answers);
+}
+
+/** «Ferdig»: teller de markerte kjøpene. Returnerer summen og en angrefunksjon. */
+export async function finishWeek(key, answers) {
+  const changes = planFinish({ lines: newLines(key), answers, ...context() });
+  const sum = changes.transactions.filter(t => t.unnecessary).reduce((s, t) => s + t.amount, 0);
+  return { sum, undo: await state.commit(changes) };
+}
+
+/** Et likt kjøp for en linje i en ferdig uke som er i ferd med å bli markert. */
+export function duplicateOnToggle(line) {
+  if (!line.reviewedAt || line.unnecessary || state.linkedEntry(line.id)) return null;
+  return findDuplicate([line], state.purchases(), state.merchant);
+}
+
+export function toggle(line, answer = null) {
+  return state.commit(planToggle({ line, answer, ...context() }));
+}
+
+export function updateMerchant(merchant, patch) {
+  return state.commit(planMerchant({
+    merchant, patch, transactions: state.transactions(), linkedEntry: state.linkedEntry
+  }));
+}
+
+const rawTextOf = merchant => state.transactions().find(t => t.merchantId === merchant.id)?.rawText ?? merchant.name;
+
+/** Bankens tekster for en butikk, uten gjentakelser. */
+export function rawTexts(merchant) {
+  const texts = state.transactions().filter(t => t.merchantId === merchant.id).map(t => t.rawText.replace(/\s+/g, ' '));
+  return [...new Set(texts)];
+}
+
+/** Om nye kjøp i butikken markeres på forhånd slik det står nå. */
+export const marksByDefault = merchant => suggestion(merchant, rawTextOf(merchant), state.transactions());

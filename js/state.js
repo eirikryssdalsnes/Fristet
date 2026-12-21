@@ -10,6 +10,10 @@ const state = {
   habits: [],   // alle vaner som ikke er slettet, også arkiverte
   entries: [],  // alle registreringer som ikke er slettet, både sparing og kjøp
   goals: [],    // alle mål som ikke er slettet
+  transactions: [], // banklinjer som ikke er slettet
+  merchants: [],    // butikker som ikke er slettet
+  unmarked: [],     // slettede registreringer som hører til en banklinje, og kan gjenopprettes
+  lastImport: null, // { at, reserved } fra forrige bankfil
   mode: 'saved' // hva skjermene viser: «saved» (Spart) eller «spent» (Brukt). Lagres ikke.
 };
 
@@ -19,12 +23,16 @@ const alive = r => !r.deletedAt;
 const byOrder = (a, b) => a.order - b.order;
 
 export async function load() {
-  const [habits, entries, goals] = await Promise.all([
-    db.getAll('habits'), db.getAll('entries'), db.getAll('goals')
+  const [habits, entries, goals, transactions, merchants, lastImport] = await Promise.all([
+    ...['habits', 'entries', 'goals', 'transactions', 'merchants'].map(db.getAll), db.getMeta('lastImport')
   ]);
   state.habits = habits.filter(alive).sort(byOrder);
   state.entries = entries.filter(alive).sort((a, b) => a.at.localeCompare(b.at));
   state.goals = goals.filter(alive).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  state.transactions = transactions.filter(alive);
+  state.merchants = merchants.filter(alive);
+  state.unmarked = entries.filter(e => !alive(e) && e.transactionId);
+  state.lastImport = lastImport ?? null;
   await syncGoals();
 }
 
@@ -44,6 +52,13 @@ export const archivedHabits = () => state.habits.filter(h => h.archived);
 export const habit = id => state.habits.find(h => h.id === id);
 export const goals = () => state.goals;
 export const mode = () => state.mode;
+export const transactions = () => state.transactions;
+export const transaction = id => state.transactions.find(t => t.id === id);
+export const merchants = () => state.merchants;
+export const merchant = id => state.merchants.find(m => m.id === id);
+export const lastImport = () => state.lastImport;
+/** Registreringen som hører til en banklinje, også når den er slettet. */
+export const linkedEntry = id => [...state.entries, ...state.unmarked].find(e => e.transactionId === id);
 
 /** Sparingene. Kjøp er aldri med her, så totalsum og mål holdes rene. */
 export const entries = () => state.entries.filter(e => !isSpent(e));
@@ -83,7 +98,7 @@ function replaceIn(list, record) {
 
 /** Uten vane er habitId null, og registreringen har sitt eget ikon. */
 export function logEntry({ habitId = null, amount, type = 'saved', note = null, icon = null }) {
-  const entry = db.build({ habitId, amount, type, at: new Date().toISOString(), note, icon });
+  const entry = db.build({ habitId, amount, type, at: new Date().toISOString(), note, icon, transactionId: null });
   return optimistic(
     () => { state.entries.push(entry); },
     async () => { await db.insert('entries', entry); await syncGoals(); return entry; },
@@ -121,6 +136,64 @@ export async function restoreEntry(id) {
   state.entries.sort((a, b) => a.at.localeCompare(b.at));
   await syncGoals();
   emit();
+}
+
+// Bank
+
+const byTime = (a, b) => a.at.localeCompare(b.at);
+
+/** Legger en post inn i minnet i stedet for den som har samme id. record = null fjerner den. */
+function put(store, id, record) {
+  const without = list => list.filter(r => r.id !== id);
+  if (store === 'meta') {
+    state.lastImport = record?.value ?? null;
+    return;
+  }
+  if (store === 'entries') {
+    state.unmarked = without(state.unmarked);
+    if (record?.deletedAt && record.transactionId) state.unmarked.push(record);
+  }
+  state[store] = without(state[store]);
+  if (record && alive(record)) state[store].push(record);
+  if (store === 'entries') state.entries.sort(byTime);
+}
+
+function current(store, id) {
+  if (store === 'meta') return { key: 'lastImport', value: state.lastImport };
+  const list = store === 'entries' ? [...state.entries, ...state.unmarked] : state[store];
+  return list.find(r => r.id === id) ?? null;
+}
+
+/**
+ * Lagrer endringer i flere tabeller samtidig, i én databasetransaksjon.
+ * Returnerer en funksjon som angrer: endrede poster får tilbake det de hadde, og nye slettes mykt.
+ * @param {Record<string, object[]>} changes  tabell → hele poster
+ */
+export async function commit(changes) {
+  const now = new Date().toISOString();
+  const steps = Object.entries(changes).flatMap(([store, records]) => records.map(record => ({
+    store,
+    id: record.id,
+    before: current(store, record.id),
+    after: store === 'meta' ? record : { ...record, updatedAt: now }
+  })));
+  const stamped = Object.fromEntries(Object.keys(changes).map(store =>
+    [store, steps.filter(s => s.store === store).map(s => s.after)]));
+
+  await optimistic(
+    () => steps.forEach(s => put(s.store, s.id, s.after)),
+    () => db.saveAll(stamped),
+    () => steps.forEach(s => put(s.store, s.id, s.before))
+  );
+
+  return () => {
+    const undo = {};
+    for (const s of steps) {
+      const record = s.before ?? { ...s.after, deletedAt: new Date().toISOString() };
+      (undo[s.store] ??= []).push(record);
+    }
+    return commit(undo);
+  };
 }
 
 // Vaner

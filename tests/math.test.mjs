@@ -73,6 +73,13 @@ test('linjegrafen går aldri bakover i tid', () => {
   for (let k = 1; k < points.length; k++) assert.ok(points[k][0] >= points[k - 1][0], `punkt ${k}`);
 });
 
+test('linjegrafen går ikke utenfor kanten når et bankkjøp ligger senere i dag', () => {
+  const now = new Date('2026-12-18T09:00:00');
+  const entries = [10, 0].map(d => ({ amount: 4500, at: new Date(new Date('2026-12-18T12:00:00') - d * 86400000).toISOString() }));
+  const { points } = stepPoints(entries, now);
+  for (let k = 1; k < points.length; k++) assert.ok(points[k][0] >= points[k - 1][0] && points[k][0] <= 390, `punkt ${k}`);
+});
+
 // icons.js er ren JavaScript uten DOM, så den kan også testes her.
 const { HABIT_ICONS, GOAL_ICONS } = await import('../js/components/icons.js');
 test('ikonnøkler som allerede er lagret, finnes fortsatt', () => {
