@@ -18,6 +18,9 @@ const UI = {
   ring: '<path d="M12 4a8 8 0 1 1-7.4 5"/>',
   bars: '<path d="M6 19v-6M12 19V6M18 19v-9"/>',
   backspace: '<path d="M9 6h10a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H9l-5.5-6Z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/>',
+  import: '<path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
+  receipt: '<path d="M6 3.5h12V20l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 20Z"/><path d="M9.5 8.5h5M9.5 12.5h5"/>',
+  store: '<path d="M4 9.5 5.5 4h13L20 9.5a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0 2.7 2.7 0 0 1-5.3 0Z"/><path d="M5.5 12.5V20h13v-7.5"/>',
   copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>'
 };
 
@@ -51,6 +54,8 @@ const SHAPES = {
   sykkel: { label: 'Sykkel', svg: '<circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16 9 9h6l3.5 7"/><path d="M9 9l3 7h-6.5"/><path d="M15 9l-1.5-3H11"/>' },
   bat: { label: 'Båt', svg: '<path d="M3 16h18l-2.5 4.5h-13Z"/><path d="M12 3v13"/><path d="M12 4.5l6 9h-6"/>' },
   // Shopping og fritid
+  vogn: { label: 'Dagligvarer', svg: '<path d="M3 4h2.2l2.3 11h10l2-8H5.9"/><path d="M9 19.5h.01M16.5 19.5h.01"/>' },
+  apotek: { label: 'Apotek', svg: '<path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5Z"/>' },
   shopping: { label: 'Shopping', svg: '<path d="M4 12.5 11.5 5H19v7.5L11.5 20Z"/><circle cx="15.25" cy="8.75" r="1.25"/>' },
   pakke: { label: 'Netthandel', svg: '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5Z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/>' },
   klaer: { label: 'Klær', svg: '<path d="M9 3 4 5.5 2.5 10l3 1.5V21h13v-9.5l3-1.5L20 5.5 15 3a3 3 0 0 1-6 0Z"/>' },
@@ -104,7 +109,7 @@ function pick(keys) {
 // Ikoner som kan velges for en vane.
 export const HABIT_ICONS = pick([
   'kaffe', 'smoothie', 'brus', 'energi', 'ol', 'vin', 'cocktail', 'mat', 'lunsj', 'pizza', 'burger', 'bakst',
-  'iskrem', 'sjokolade', 'godteri', 'snacks', 'sparkesykkel', 'bil', 'buss', 'bensin', 'parkering', 'shopping',
+  'iskrem', 'sjokolade', 'godteri', 'snacks', 'sparkesykkel', 'bil', 'buss', 'bensin', 'parkering', 'vogn', 'apotek', 'shopping',
   'pakke', 'klaer', 'sko', 'strommetjeneste', 'apper', 'spill', 'billett', 'musikk', 'bok', 'terning', 'trening',
   'frisor', 'sigarett', 'snus', 'mynt'
 ]);

@@ -1,0 +1,5 @@
+# Bankfiler skal aldri i repoet. Unntak: oppdiktede testdata.
+*.csv
+*.CSV
+*.xlsx
+!tests/data/*.csv
