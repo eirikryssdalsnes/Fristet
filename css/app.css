@@ -1413,10 +1413,6 @@ a.row:active {
   border-top: 0.5px solid var(--sep);
 }
 
-.others-list .is-in {
-  color: var(--positive);
-}
-
 .receipt-note {
   margin-top: var(--s-4);
   font-size: var(--fs-caption);

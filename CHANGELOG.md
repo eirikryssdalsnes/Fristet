@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 0.9.1
+
+- Rettet: ikoner og ringgraf følger visningen. Spart har bare grønntoner, og Brukt har bare oransjetoner.
+
 ## 0.9.0
 
 - Nytt: Ukens kvittering. Importer transaksjonslisten (CSV) fra Nordea, og marker det du ikke trengte. «Ferdig» legger de markerte kjøpene i Brukt.

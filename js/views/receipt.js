@@ -89,7 +89,7 @@ function others(list) {
       <summary><span>Overføringer og regninger</span><span class="others-count">${list.length}</span>${icon('down', 20)}</summary>
       <ul class="others-list">
         ${list.map(t => `
-          <li><span class="row-title">${esc(titleCase(t.rawText))}</span><span class="row-value ${t.direction === 'in' ? 'is-in' : ''}">${t.direction === 'in' ? '+' : '−'}${kr(t.amount)}</span></li>`).join('')}
+          <li><span class="row-title">${esc(titleCase(t.rawText))}</span><span class="row-value">${t.direction === 'in' ? '+' : '−'}${kr(t.amount)}</span></li>`).join('')}
       </ul>
     </details>`;
 }

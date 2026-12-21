@@ -272,7 +272,7 @@ export async function restoreGoal(id) {
   emit();
 }
 
-/** Fargen en vane har i grafer, fast etter plassering i vanelista. Det som ikke er en vane, er grått. */
+/** Fargen en vane har i grafer, fast etter plassering i vanelista. Det som ikke er en vane, har sin egen. */
 export function habitColor(id) {
   if (!id) return 'var(--habit-none)';
   const i = state.habits.findIndex(h => h.id === id);
