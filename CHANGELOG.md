@@ -1,5 +1,18 @@
 # Endringslogg
 
+## 0.9.0
+
+- Nytt: Ukens kvittering. Importer transaksjonslisten (CSV) fra Nordea, og marker det du ikke trengte. «Ferdig» legger de markerte kjøpene i Brukt.
+- Appen kjenner igjen butikker og markerer på forhånd det den tror er unødvendig. Dine egne valg går foran etter hvert.
+- Ligner et kjøp på noe du har logget selv, spør appen om det er samme kjøp før noe telles.
+- Samme fil kan importeres flere ganger. Bare nye kjøp legges til.
+- Reserverte kjøp telles ikke, men antallet vises.
+- Innstillinger har fått Butikker, med navn, markering og vane for hver butikk. Hold inne en linje på kvitteringen for å åpne det samme.
+- Logger du samme beløp to ganger på én dag i Brukt, sier appen fra.
+- All tekst har samme fete stil som beløpet på Hjem.
+- Datamodell: nye tabeller `transactions` og `merchants`, og feltet `transactionId` på `entries` (schemaVersion 5). Alt som er logget fra før, er uendret.
+- Rettet: linjegrafen holder seg innenfor kanten når et kjøp er datert senere samme dag.
+
 ## 0.8.2
 
 - Fun facts og oppstartsskjermen er fjernet. Appen åpner rett på Hjem.

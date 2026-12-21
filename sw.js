@@ -1,7 +1,7 @@
 // Service worker: gjør appen tilgjengelig offline.
 // Øk CACHE_VERSION ved hver publisering, ellers henter ikke iPhonen nye filer.
 
-const CACHE_VERSION = 17;
+const CACHE_VERSION = 18;
 const CACHE = `fristet-v${CACHE_VERSION}`;
 
 // Alle filer appen trenger for å starte uten nett.
@@ -17,6 +17,12 @@ const ASSETS = [
   './js/format.js',
   './js/state.js',
   './js/actions.js',
+  './js/receipts.js',
+  './js/bank/parse.js',
+  './js/bank/merchants.js',
+  './js/bank/recognize.js',
+  './js/bank/match.js',
+  './js/bank/plan.js',
   './js/stats.js',
   './js/version.js',
   './js/components/icons.js',
@@ -25,6 +31,10 @@ const ASSETS = [
   './js/components/sheet.js',
   './js/components/icon-picker.js',
   './js/components/toast.js',
+  './js/components/press.js',
+  './js/components/bank-import.js',
+  './js/components/duplicate-dialog.js',
+  './js/components/merchant-sheet.js',
   './js/views/home.js',
   './js/views/settings.js',
   './js/views/history.js',
@@ -40,6 +50,8 @@ const ASSETS = [
   './js/components/habit-button.js',
   './js/components/other-sheet.js',
   './js/views/overview.js',
+  './js/views/receipt.js',
+  './js/views/stores.js',
   './icons/apple-touch-icon.png',
   './icons/favicon.svg',
   './icons/favicon-32.png',

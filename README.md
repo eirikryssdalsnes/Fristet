@@ -1,6 +1,6 @@
 # Fristet
 
-En personlig iPhone-app (PWA) for å logge pengene jeg sparer når jeg dropper en dårlig vane: en kaffe på toget, en Ryde-tur, en brus. Ett trykk på vanen, og beløpet legges til. Unødvendige kjøp kan logges for seg i visningen Brukt.
+En personlig iPhone-app (PWA) for å logge pengene jeg sparer når jeg dropper en dårlig vane: en kaffe på toget, en Ryde-tur, en brus. Ett trykk på vanen, og beløpet legges til. Unødvendige kjøp kan logges for seg i visningen Brukt, eller hentes fra transaksjonslisten til banken i Ukens kvittering.
 
 Appen er ren HTML, CSS og JavaScript (ES-moduler) uten byggesteg, rammeverk eller eksterne avhengigheter, og serveres direkte fra GitHub Pages.
 
@@ -14,13 +14,14 @@ python3 -m http.server 8000
 
 ## Tester
 
-Regnestykkene (prosentandeler, fremdrift, grupperinger og linjegrafen) har egne tester uten avhengigheter:
+Regnestykkene og bankdelen (lesing av fil, gjenkjenning, like kjøp og telling) har egne tester uten avhengigheter:
 
 ```sh
 TZ=Europe/Oslo node tests/math.test.mjs
+TZ=Europe/Oslo node tests/bank.test.mjs
 ```
 
-Kjør dem før hver publisering som endrer tall.
+Kjør dem før hver publisering.
 
 ## Publisere
 
@@ -41,11 +42,22 @@ GitHub Pages serverer `main`-grenen fra rotmappen. Før hver publisering:
 
 Begrensning i iOS: en snarvei som åpner en URL, åpner den i Safari, ikke i hjemskjerm-appen. Safari og hjemskjerm-appen har hver sin lagring, så en sparing logget via snarvei havner i Safari-versjonen. Snarveiene er derfor mest nyttige hvis appen brukes i Safari, eller til de kommer en løsning med synkronisering.
 
+## Kvittering fra banken
+
+Transaksjonslisten lastes ned som CSV i nettbanken til Nordea og velges i appen. Alt leses på telefonen, og ingenting sendes ut.
+
+- `js/bank/parse.js` finner kolonnene på navn (`Bokføringsdato`, `Beløp`, `Tittel`, `Betalingstype`) og leser UTF-8 og Windows-1252.
+- Bare «Visa varekjøp …» og «Varekjøp» der penger går ut, er kjøp. Reserverte rader lagres ikke.
+- `js/bank/merchants.js` er ordlisten over butikker. Nye butikker legges til der.
+- Kjøp telles først når uka er ferdig. Da får hver markerte linje én registrering i `entries`.
+
+Repoet er offentlig: ekte bankfiler skal aldri legges inn. `.gitignore` stopper `*.csv` og `*.xlsx`, bortsett fra oppdiktede data i `tests/data/`.
+
 ## Datamodell
 
 Alle data ligger i IndexedDB (`fristet`). Alle beløp er øre som heltall.
 
-Hver post i `habits`, `entries` og `goals` har:
+Hver post i `habits`, `entries`, `goals`, `transactions` og `merchants` har:
 
 | Felt | Type | |
 |---|---|---|
@@ -58,7 +70,11 @@ Tabeller:
 - `habits`: `name`, `icon`, `amount` (standardbeløp i øre), `order`, `archived`
 - `entries`: `habitId` (eller `null` når det ikke er en vane), `amount` (øre, alltid positivt), `type` (`saved` = droppet, `spent` = kjøpt likevel), `at` (tidspunkt, ISO), `note` (valgfritt). Feltet `type` kom i schemaVersion 3. `icon` (nøkkel i `HABIT_ICONS`) brukes når `habitId` er `null`, og kom i schemaVersion 4.
 - `goals`: `name`, `target` (målbeløp i øre), `icon` (nøkkel i `GOAL_ICONS`), `completedAt` (fullført, eller `null`). Opprettet er `createdAt`. Feltet `icon` kom i schemaVersion 2.
-- `meta`: nøkkel/verdi med `schemaVersion` og `deviceId`
+- `transactions`: `bookedOn` (`åååå-mm-dd`), `amount` (øre, alltid positivt), `direction` (`out`/`in`), `bankType`, `rawText`, `merchantId`, `isPurchase`, `unnecessary`, `reviewedAt` (`null` til uka er ferdig), `duplicateChecked`, `importId`. Kom i schemaVersion 5.
+- `merchants`: `key` (renset tekst, unik), `name`, `icon`, `suggest` (`auto`, `always`, `never`), `habitId`. Kom i schemaVersion 5.
+- `meta`: nøkkel/verdi med `schemaVersion`, `deviceId` og `lastImport` (tidspunkt og antall reserverte kjøp)
+
+`entries.transactionId` peker på banklinjen kjøpet kom fra, og er `null` for alt som er logget manuelt.
 
 Et mål teller all sparing som er logget etter at målet ble opprettet. Kjøp (`spent`) holdes utenfor totalsum og mål.
 
@@ -77,6 +93,8 @@ css/app.css
 js/app.js          oppstart og ruting
 js/db.js           IndexedDB
 js/state.js        tilstand i minnet og handlinger
+js/receipts.js     import, uker og markering på kvitteringen
+js/bank/           lesing av bankfil, butikker og regler (rene funksjoner)
 js/stats.js        summer per periode og uke
 js/format.js       tall og datoer (nb-NO)
 js/views/          én fil per skjerm
