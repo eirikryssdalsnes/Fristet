@@ -1,5 +1,17 @@
 # Endringslogg
 
+## 0.7.0
+
+- Nytt: logg unødvendig forbruk. Bryteren Spart / Brukt øverst på Hjem bytter visning. I Brukt logger de samme vaneknappene et kjøp, med standardbeløp ved trykk og eget beløp ved langt trykk.
+- «Annet» logger et kjøp som ikke hører til en vane, med beløp og en valgfri tekst.
+- Oversikt, Historikk og ukesvisningen har samme bryter. I Brukt viser fordelingen også hvor mange ganger vanen ble droppet i perioden.
+- Kjøp trekkes ikke fra spart sum og påvirker ikke mål eller fun facts.
+- En registrering kan flyttes mellom Droppet og Kjøpt når den redigeres.
+- Appen åpner alltid i Spart, også etter minst ett minutt i bakgrunnen. Snarveier logger alltid sparing.
+- Datamodell: `entries` har fått feltet `type` (schemaVersion 3). Alt som var logget fra før, blir `saved`. `habitId` kan være `null` for kjøp uten vane.
+- Rettet: linjegrafen kunne gå litt bakover når to registreringer lå tett.
+- Rettet: Hjem kunne dras noen piksler sidelengs.
+
 ## 0.6.0
 
 - Mange flere ikoner: 37 for vaner (blant annet vin, drink, pizza, burger, snus, røyk, buss, bensin, parkering, klær, sko, netthandel, gaming, kino, trening og frisør) og 30 for sparemål (blant annet koffert, tur, camping, PC, kamera, klokke, møbler, kjæledyr, utdanning, buffer og investering). Ikonvelgeren ruller i et eget felt.

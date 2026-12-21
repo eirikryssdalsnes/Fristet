@@ -4,20 +4,42 @@ import * as state from '../state.js';
 import * as stats from '../stats.js';
 import { esc, reducedMotion } from '../dom.js';
 import { kr, krNumber, krParts, clock, dayHeading } from '../format.js';
-import { logHabit } from '../actions.js';
+import { logHabit, logPurchase } from '../actions.js';
 import { habitIcon, icon, goalDot } from '../components/icons.js';
 import { sparkline } from '../components/sparkline.js';
 import { openAmountPad } from '../components/amount-pad.js';
 import { entryRow, bindEntryRows } from '../components/entry-editor.js';
 import { openSheet } from '../components/sheet.js';
+import { modeSwitch, bindModeSwitch } from '../components/mode-switch.js';
+import { openPurchaseEditor } from '../components/purchase-editor.js';
 
 const LONG_PRESS_MS = 450;
 const RECENT_COUNT = 5;
 const MAX_ACTIONS = 4;
 
 let shownTotal = null;    // totalsummen som sist ble tegnet, for opptelling
+let shownMode = null;     // visningen totalsummen ble tegnet i
 let justLogged = null;    // vane-id som får en kort bekreftelse ved neste tegning
 let countFrame = 0;
+
+// Det som skiller Spart og Brukt på denne skjermen.
+const COPY = {
+  saved: {
+    total: 'Spart totalt',
+    noneThisWeek: 'Ingenting spart denne uka ennå',
+    empty: 'Trykk på en vane når du lar være å kjøpe noe.',
+    log: 'Logg',
+    save: logHabit
+  },
+  spent: {
+    total: 'Brukt unødvendig',
+    noneThisWeek: 'Ingen unødvendige kjøp denne uka',
+    empty: 'Trykk på en vane når du kjøpte noe du ikke trengte.',
+    log: 'Logg kjøp på',
+    save: logPurchase
+  }
+};
+const copy = () => COPY[state.mode()];
 
 function heroAmount(ore) {
   const { kroner, ore: rest } = krParts(ore);
@@ -30,10 +52,10 @@ function hero(entries) {
   const week = stats.sumBetween(entries, start, end);
   const delta = week > 0
     ? `<span class="hero-delta-value">+${kr(week)}</span> denne uka`
-    : 'Ingenting spart denne uka ennå';
+    : copy().noneThisWeek;
   return `
     <div class="hero">
-      <span class="pill-label">Spart totalt</span>
+      <span class="pill-label">${copy().total}</span>
       <p class="hero-amount" data-total="${sum}">${heroAmount(shownTotal ?? sum)}</p>
       <p class="hero-delta">${delta}</p>
     </div>
@@ -43,14 +65,24 @@ function hero(entries) {
 function actionButton(h) {
   return `
     <button class="action ${h.id === justLogged ? 'is-logged' : ''}" type="button" data-habit="${h.id}"
-      aria-label="Logg ${esc(h.name)}, ${kr(h.amount)}. Hold inne for å velge beløp.">
+      aria-label="${state.mode() === 'spent' ? 'Logg kjøp' : 'Logg'}: ${esc(h.name)}, ${kr(h.amount)}. Hold inne for å velge beløp.">
       <span class="action-circle">${habitIcon(h.icon, 26)}</span>
       <span class="action-label">${esc(h.name)}</span>
     </button>`;
 }
 
+/** Knappen for kjøp som ikke hører til en vane. Finnes bare i Brukt. */
+function otherButton() {
+  return `
+    <button class="action" type="button" data-other aria-label="Logg et annet kjøp">
+      <span class="action-circle">${icon('plus', 26)}</span>
+      <span class="action-label">Annet</span>
+    </button>`;
+}
+
 function actions(habits) {
-  if (!habits.length) {
+  const other = state.mode() === 'spent' ? otherButton() : '';
+  if (!habits.length && !other) {
     return `
       <div class="actions" style="grid-template-columns: 1fr">
         <a class="action" href="#/innstillinger">
@@ -59,19 +91,20 @@ function actions(habits) {
         </a>
       </div>`;
   }
-  // Opptil fire vaner får plass på én rad. Flere enn det: de tre første
-  // (i rekkefølgen fra innstillinger) og en knapp som viser alle.
-  const shown = habits.length > MAX_ACTIONS ? habits.slice(0, MAX_ACTIONS - 1) : habits;
-  const more = habits.length > MAX_ACTIONS
+  // Raden har fire plasser, og i Brukt går den siste til «Annet». Får ikke alle vanene
+  // plass, vises de første (i rekkefølgen fra innstillinger) og en knapp som viser alle.
+  const slots = MAX_ACTIONS - (other ? 1 : 0);
+  const shown = habits.length > slots ? habits.slice(0, slots - 1) : habits;
+  const more = habits.length > slots
     ? `<button class="action" type="button" data-all-habits aria-label="Vis alle ${habits.length} vaner">
         <span class="action-circle">${icon('grid', 24)}</span>
         <span class="action-label">Alle (${habits.length})</span>
       </button>`
     : '';
-  const columns = shown.length + (more ? 1 : 0);
+  const columns = shown.length + (more ? 1 : 0) + (other ? 1 : 0);
   return `
     <div class="actions" style="grid-template-columns: repeat(${columns}, minmax(0, 1fr))">
-      ${shown.map(actionButton).join('')}${more}
+      ${shown.map(actionButton).join('')}${more}${other}
     </div>`;
 }
 
@@ -134,7 +167,7 @@ function recent(entries) {
       <ul class="list">
         ${latest.length
           ? latest.map(e => entryRow(e, whenLabel(new Date(e.at)))).join('')
-          : '<li class="empty">Trykk på en vane når du lar være å kjøpe noe.</li>'}
+          : `<li class="empty">${copy().empty}</li>`}
       </ul>
     </section>`;
 }
@@ -177,7 +210,7 @@ function bindAction(button, habit, onUse = () => {}) {
 
   const log = amount => {
     justLogged = habit.id;
-    logHabit(habit, amount);
+    copy().save(habit, amount);
   };
 
   button.addEventListener('pointerdown', e => {
@@ -204,7 +237,7 @@ function bindAction(button, habit, onUse = () => {}) {
     const wasHeld = held;
     reset();
     onUse();
-    if (wasHeld) openAmountPad(habit, log);
+    if (wasHeld) openAmountPad(habit, log, { verb: copy().log });
     else log(habit.amount);
   });
 
@@ -220,18 +253,24 @@ function bindAction(button, habit, onUse = () => {}) {
 }
 
 export function render(el) {
-  const entries = state.entries();
+  const entries = state.modeEntries();
   const habits = state.habits();
+  // Tell bare opp innenfor samme visning, ikke fra spart sum til brukt sum.
+  if (shownMode !== state.mode()) {
+    shownMode = state.mode();
+    shownTotal = null;
+  }
 
   el.innerHTML = `
     <div class="glow" aria-hidden="true"></div>
     <div class="topbar">
       <a class="round-btn" href="#/innstillinger" aria-label="Innstillinger">${icon('settings', 20)}</a>
+      ${modeSwitch()}
       <a class="round-btn" href="#/historikk" aria-label="Historikk">${icon('clock', 20)}</a>
     </div>
     ${hero(entries)}
     ${actions(habits)}
-    ${nearestGoal()}
+    ${state.mode() === 'saved' ? nearestGoal() : ''}
     ${recent(entries)}`;
 
   const amountEl = el.querySelector('.hero-amount');
@@ -240,6 +279,8 @@ export function render(el) {
 
   el.querySelectorAll('[data-habit]').forEach(button => bindAction(button, state.habit(button.dataset.habit)));
   el.querySelector('[data-all-habits]')?.addEventListener('click', openAllHabits);
+  el.querySelector('[data-other]')?.addEventListener('click', openPurchaseEditor);
+  bindModeSwitch(el);
   bindEntryRows(el);
   justLogged = null;
 }

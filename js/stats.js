@@ -44,6 +44,11 @@ function inRange(entry, start, end) {
   return t >= start && t < end;
 }
 
+/** Kjøp man egentlig ikke trengte. Alt annet er sparing. */
+export function isSpent(entry) {
+  return entry.type === 'spent';
+}
+
 export function total(entries) {
   return entries.reduce((sum, e) => sum + e.amount, 0);
 }

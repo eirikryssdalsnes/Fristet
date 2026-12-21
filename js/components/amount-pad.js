@@ -21,8 +21,9 @@ export function pressKey(value, key) {
 /**
  * @param {object} habit
  * @param {(amount: number) => void} onLog  kalles med beløp i øre
+ * @param {{ verb?: string }} options        teksten foran beløpet på knappen
  */
-export function openAmountPad(habit, onLog) {
+export function openAmountPad(habit, onLog, { verb = 'Logg' } = {}) {
   let value = krInput(habit.amount);
   const openedAt = performance.now();
   const previousFocus = document.activeElement;
@@ -54,7 +55,7 @@ export function openAmountPad(habit, onLog) {
     valueEl.textContent = value || '0';
     const amount = parseKr(value);
     logBtn.disabled = !amount;
-    logBtn.textContent = amount ? `Logg ${kr(amount)}` : 'Skriv et beløp';
+    logBtn.textContent = amount ? `${verb} ${kr(amount)}` : 'Skriv et beløp';
   }
 
   function close() {

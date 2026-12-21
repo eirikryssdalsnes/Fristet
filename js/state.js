@@ -4,11 +4,13 @@
 // deretter i databasen. Feiler lagringen, rulles endringen tilbake.
 
 import * as db from './db.js';
+import { isSpent } from './stats.js';
 
 const state = {
   habits: [],   // alle vaner som ikke er slettet, også arkiverte
-  entries: [],  // alle registreringer som ikke er slettet
-  goals: []     // alle mål som ikke er slettet
+  entries: [],  // alle registreringer som ikke er slettet, både sparing og kjøp
+  goals: [],    // alle mål som ikke er slettet
+  mode: 'saved' // hva skjermene viser: «saved» (Spart) eller «spent» (Brukt). Lagres ikke.
 };
 
 const listeners = new Set();
@@ -40,8 +42,24 @@ function emit() {
 export const habits = () => state.habits.filter(h => !h.archived);
 export const archivedHabits = () => state.habits.filter(h => h.archived);
 export const habit = id => state.habits.find(h => h.id === id);
-export const entries = () => state.entries;
 export const goals = () => state.goals;
+export const mode = () => state.mode;
+
+/** Sparingene. Kjøp er aldri med her, så totalsum, mål og fun facts holdes rene. */
+export const entries = () => state.entries.filter(e => !isSpent(e));
+/** De unødvendige kjøpene. */
+export const purchases = () => state.entries.filter(isSpent);
+/** Både sparing og kjøp. */
+export const allEntries = () => state.entries;
+/** Registreringene som hører til visningen som er valgt. */
+export const modeEntries = () => (state.mode === 'spent' ? purchases() : entries());
+
+/** Bytter mellom Spart og Brukt. */
+export function setMode(mode) {
+  if (state.mode === mode) return;
+  state.mode = mode;
+  emit();
+}
 
 /** Kjører en optimistisk endring: oppdater minnet, lagre, rull tilbake ved feil. */
 async function optimistic(apply, persist, rollback) {
@@ -63,8 +81,9 @@ function replaceIn(list, record) {
 
 // Registreringer
 
-export function logEntry(habitId, amount, at = new Date()) {
-  const entry = db.build({ habitId, amount, at: at.toISOString(), note: null });
+/** habitId er null for kjøp som ikke hører til en vane. */
+export function logEntry({ habitId = null, amount, type = 'saved', note = null }) {
+  const entry = db.build({ habitId, amount, type, at: new Date().toISOString(), note });
   return optimistic(
     () => { state.entries.push(entry); },
     async () => { await db.insert('entries', entry); await syncGoals(); return entry; },
@@ -146,7 +165,7 @@ export function archiveHabit(id, archived = true) {
 
 /** Spart beløp som teller mot et mål: alt som er logget etter at målet ble opprettet. */
 export function goalProgress(goal) {
-  return state.entries.reduce((sum, e) => (e.at >= goal.createdAt ? sum + e.amount : sum), 0);
+  return entries().reduce((sum, e) => (e.at >= goal.createdAt ? sum + e.amount : sum), 0);
 }
 
 export async function addGoal({ name, target, icon = 'flagg' }) {
@@ -180,8 +199,9 @@ export async function restoreGoal(id) {
   emit();
 }
 
-/** Fargen en vane har i grafer, fast etter plassering i vanelista. */
+/** Fargen en vane har i grafer, fast etter plassering i vanelista. Kjøp uten vane er grå. */
 export function habitColor(id) {
+  if (!id) return 'var(--habit-none)';
   const i = state.habits.findIndex(h => h.id === id);
   return `var(--habit-${(Math.max(0, i) % 6) + 1})`;
 }

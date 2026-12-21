@@ -10,7 +10,7 @@ const DB_NAME = 'fristet';
 
 // SCHEMA_VERSION er både IndexedDB-versjonen og schemaVersion i meta.
 // Øk den bare sammen med et nytt steg i MIGRATIONS.
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const STORES = ['habits', 'entries', 'goals'];
 
@@ -56,6 +56,17 @@ const MIGRATIONS = {
       const cursor = event.target.result;
       if (!cursor) return;
       if (!cursor.value.icon) cursor.update({ ...cursor.value, icon: 'flagg' });
+      cursor.continue();
+    };
+  },
+
+  // v3: registreringer får en type, «saved» (droppet) eller «spent» (kjøpt likevel).
+  // Alt som er logget fra før, også det som er slettet, er sparing.
+  3(db, tx) {
+    tx.objectStore('entries').openCursor().onsuccess = event => {
+      const cursor = event.target.result;
+      if (!cursor) return;
+      if (!cursor.value.type) cursor.update({ ...cursor.value, type: 'saved' });
       cursor.continue();
     };
   }

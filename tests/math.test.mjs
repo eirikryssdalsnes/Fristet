@@ -4,8 +4,8 @@
 
 import assert from 'node:assert/strict';
 import { futureValue, roundNice, PRICES, WEEKS_PER_YEAR, buildFacts } from '../js/funfacts.js';
-import { shares, progressPct, weeklyRate } from '../js/stats.js';
-import { niceCeil } from '../js/components/sparkline.js';
+import { shares, progressPct, weeklyRate, isSpent, byHabit } from '../js/stats.js';
+import { niceCeil, stepPoints } from '../js/components/sparkline.js';
 
 let failed = 0;
 function test(name, fn) {
@@ -120,6 +120,27 @@ test('fun facts: tallene i setningene stemmer', () => {
   assert.ok(facts.some(f => f.startsWith('Kaffe på toget én gang i uka koster rundt 2') && f.includes('300')),
     '45 kr · 52,18 uker = 2 348 kr ≈ 2 300 kr');
   for (const f of facts) assert.ok(!/NaN|undefined|Infinity/.test(f), f);
+});
+
+test('bare registreringer med type «spent» er kjøp', () => {
+  assert.equal(isSpent({ type: 'spent' }), true);
+  assert.equal(isSpent({ type: 'saved' }), false);
+  assert.equal(isSpent({}), false);
+});
+
+test('kjøp uten vane samles i én gruppe', () => {
+  const at = '2026-12-18T12:00:00.000Z';
+  const rows = byHabit([
+    { habitId: null, amount: 24950, at }, { habitId: 'a', amount: 4500, at }, { habitId: null, amount: 1000, at }
+  ], new Date(0), new Date(8.64e15));
+  assert.deepEqual(rows, [{ habitId: null, sum: 25950, count: 2 }, { habitId: 'a', sum: 4500, count: 1 }]);
+});
+
+test('linjegrafen går aldri bakover i tid', () => {
+  const now = new Date('2026-12-18T12:00:00');
+  const entries = [20, 5, 4.99, 4.98, 1, 0.001].map(d => ({ amount: 4500, at: new Date(now - d * 86400000).toISOString() }));
+  const { points } = stepPoints(entries, now);
+  for (let k = 1; k < points.length; k++) assert.ok(points[k][0] >= points[k - 1][0], `punkt ${k}`);
 });
 
 // icons.js er ren JavaScript uten DOM, så den kan også testes her.

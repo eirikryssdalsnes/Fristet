@@ -1,6 +1,6 @@
 # Fristet
 
-En personlig iPhone-app (PWA) for å logge pengene jeg sparer når jeg dropper en dårlig vane: en kaffe på toget, en Ryde-tur, en brus. Ett trykk på vanen, og beløpet legges til.
+En personlig iPhone-app (PWA) for å logge pengene jeg sparer når jeg dropper en dårlig vane: en kaffe på toget, en Ryde-tur, en brus. Ett trykk på vanen, og beløpet legges til. Unødvendige kjøp kan logges for seg i visningen Brukt.
 
 Appen er ren HTML, CSS og JavaScript (ES-moduler) uten byggesteg, rammeverk eller eksterne avhengigheter, og serveres direkte fra GitHub Pages.
 
@@ -56,11 +56,11 @@ Hver post i `habits`, `entries` og `goals` har:
 Tabeller:
 
 - `habits`: `name`, `icon`, `amount` (standardbeløp i øre), `order`, `archived`
-- `entries`: `habitId`, `amount` (øre), `at` (tidspunkt, ISO), `note` (valgfritt)
+- `entries`: `habitId` (eller `null` for et kjøp uten vane), `amount` (øre, alltid positivt), `type` (`saved` = droppet, `spent` = kjøpt likevel), `at` (tidspunkt, ISO), `note` (valgfritt). Feltet `type` kom i schemaVersion 3.
 - `goals`: `name`, `target` (målbeløp i øre), `icon` (nøkkel i `GOAL_ICONS`), `completedAt` (fullført, eller `null`). Opprettet er `createdAt`. Feltet `icon` kom i schemaVersion 2.
 - `meta`: nøkkel/verdi med `schemaVersion` og `deviceId`
 
-Et mål teller alt som er logget etter at målet ble opprettet.
+Et mål teller all sparing som er logget etter at målet ble opprettet. Kjøp (`spent`) holdes utenfor totalsum, mål og fun facts.
 
 ### Migreringer
 

@@ -9,6 +9,7 @@ import { ringChart } from '../components/ring.js';
 import { weekBars } from '../components/bars.js';
 import { periodBars } from '../components/period-bars.js';
 import { segmented, bindSegmented } from '../components/segmented.js';
+import { modeSwitch, bindModeSwitch } from '../components/mode-switch.js';
 
 const PERIOD_KEY = 'fristet.period';
 const CHART_KEY = 'fristet.chart';
@@ -56,8 +57,24 @@ function range(entries) {
   };
 }
 
-function habitList(rows) {
-  if (!rows.length) return '<li class="empty">Ingen sparing i perioden.</li>';
+/** «3 ganger», eller i Brukt: «3 kjøp · droppet 8 ganger» i samme periode. */
+function countText(row, savedCounts) {
+  const times = n => `${n} ${plural(n, 'gang', 'ganger')}`;
+  if (state.mode() === 'saved') return times(row.count);
+  const dropped = savedCounts.get(row.habitId);
+  return `${row.count} kjøp${dropped ? ` · droppet ${times(dropped)}` : ''}`;
+}
+
+function rowName(habitId) {
+  if (!habitId) return 'Annet';
+  return state.habit(habitId)?.name ?? 'Ukjent vane';
+}
+
+function habitList(rows, span) {
+  if (!rows.length) {
+    return `<li class="empty">${state.mode() === 'spent' ? 'Ingen unødvendige kjøp' : 'Ingen sparing'} i perioden.</li>`;
+  }
+  const savedCounts = new Map(stats.byHabit(state.entries(), span[0], span[1]).map(r => [r.habitId, r.count]));
   const percents = stats.shares(rows.map(r => r.sum));
   return rows.map((r, i) => {
     const h = state.habit(r.habitId);
@@ -66,8 +83,8 @@ function habitList(rows) {
         <div class="row">
           ${habitDot(h?.icon, state.habitColor(r.habitId))}
           <span class="row-main">
-            <span class="row-title">${esc(h ? h.name : 'Ukjent vane')}</span>
-            <span class="row-sub">${r.count} ${plural(r.count, 'gang', 'ganger')}</span>
+            <span class="row-title">${esc(rowName(r.habitId))}</span>
+            <span class="row-sub">${countText(r, savedCounts)}</span>
           </span>
           <span class="row-end">
             <span class="row-value">${kr(r.sum)}</span>
@@ -83,7 +100,7 @@ function breakdown(entries) {
   const rows = stats.byHabit(entries, span[0], span[1]);
   const sum = rows.reduce((s, r) => s + r.sum, 0);
   const center = `
-    <span class="ring-top">Spart</span>
+    <span class="ring-top">${state.mode() === 'spent' ? 'Brukt' : 'Spart'}</span>
     <span class="ring-sum">${kr(sum)}</span>
     <span class="ring-label">${label}</span>`;
 
@@ -103,7 +120,7 @@ function breakdown(entries) {
         <h2 class="section-title" id="by-habit-title">Etter vane</h2>
         <a class="link" href="#/innstillinger">Endre</a>
       </div>
-      <ul class="list">${habitList(rows)}</ul>
+      <ul class="list">${habitList(rows, span)}</ul>
     </section>`;
 }
 
@@ -134,12 +151,13 @@ function chartToggle() {
 }
 
 export function render(el) {
-  const entries = state.entries();
+  const entries = state.modeEntries();
   el.innerHTML = `
     <div class="page-head">
       <h1 class="page-title">Oversikt</h1>
       ${chartToggle()}
     </div>
+    ${modeSwitch()}
     <div data-breakdown>${breakdown(entries)}</div>
     <section class="section" aria-labelledby="weeks-title">
       <div class="section-head">
@@ -151,6 +169,7 @@ export function render(el) {
 
   const container = el.querySelector('[data-breakdown]');
   bindBreakdown(container);
+  bindModeSwitch(el);
   el.querySelectorAll('[data-chart]').forEach(button => {
     button.addEventListener('click', () => {
       if (chart === button.dataset.chart) return;
@@ -163,7 +182,7 @@ export function render(el) {
 }
 
 function redraw(container) {
-  container.innerHTML = breakdown(state.entries());
+  container.innerHTML = breakdown(state.modeEntries());
   bindBreakdown(container);
 }
 

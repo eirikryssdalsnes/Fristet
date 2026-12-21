@@ -2,10 +2,23 @@
 
 import * as state from '../state.js';
 import { esc } from '../dom.js';
-import { kr, krInput, parseKr, dateKey, parseDateKey } from '../format.js';
+import { isSpent } from '../stats.js';
+import { krSigned, krInput, parseKr, dateKey, parseDateKey } from '../format.js';
 import { habitDot } from './icons.js';
+import { segmented, bindSegmented } from './segmented.js';
 import { openSheet } from './sheet.js';
 import { showToast } from './toast.js';
+
+const TYPES = [
+  { key: 'saved', label: 'Droppet' },
+  { key: 'spent', label: 'Kjøpt' }
+];
+
+/** Navnet på en registrering: vanen, eller det som er skrevet på et kjøp uten vane. */
+function entryName(entry) {
+  if (!entry.habitId) return entry.note || 'Annet kjøp';
+  return state.habit(entry.habitId)?.name ?? 'Ukjent vane';
+}
 
 /** «08:05» til <input type="time">, i lokal tid. */
 function timeKey(date) {
@@ -22,13 +35,14 @@ function readWhen(form) {
 }
 
 export function openEntryEditor(entry) {
-  const habit = state.habit(entry.habitId);
-  const name = habit ? habit.name : 'Ukjent vane';
+  const name = entryName(entry);
+  let type = isSpent(entry) ? 'spent' : 'saved';
   const at = new Date(entry.at);
   openSheet({
     title: name,
     body: `
       <form novalidate>
+        ${entry.habitId ? `<div class="field">${segmented('type', TYPES, type, 'Type')}</div>` : ''}
         <div class="field-row">
           <label class="field">
             <span class="field-label">Dato</span>
@@ -46,7 +60,7 @@ export function openEntryEditor(entry) {
           </span>
         </label>
         <label class="field">
-          <span class="field-label">Notat</span>
+          <span class="field-label">${entry.habitId ? 'Notat' : 'Hva kjøpte du?'}</span>
           <input class="input" name="note" type="text" maxlength="80" autocomplete="off" value="${esc(entry.note || '')}" placeholder="Valgfritt">
         </label>
         <p class="field-error" data-error></p>
@@ -58,6 +72,7 @@ export function openEntryEditor(entry) {
     onMount(el, close) {
       const form = el.querySelector('form');
       const error = el.querySelector('[data-error]');
+      bindSegmented(el, 'type', value => { type = value; });
       form.addEventListener('submit', async e => {
         e.preventDefault();
         const amount = parseKr(form.elements.namedItem('amount').value);
@@ -76,7 +91,7 @@ export function openEntryEditor(entry) {
           return;
         }
         try {
-          await state.updateEntry(entry.id, { amount, note, at: when.toISOString() });
+          await state.updateEntry(entry.id, { amount, note, type, at: when.toISOString() });
           close();
         } catch {
           error.textContent = 'Kunne ikke lagre. Prøv igjen.';
@@ -98,16 +113,17 @@ export function openEntryEditor(entry) {
 /** Rad for en registrering i en liste. data-entry brukes av bindEntryRows. */
 export function entryRow(entry, when) {
   const habit = state.habit(entry.habitId);
-  const sub = [when, entry.note].filter(Boolean).map(esc).join(' · ');
+  // På kjøp uten vane er notatet allerede tittelen.
+  const sub = [when, entry.habitId && entry.note].filter(Boolean).map(esc).join(' · ');
   return `
     <li>
       <button class="row" type="button" data-entry="${entry.id}">
         ${habitDot(habit?.icon, state.habitColor(entry.habitId))}
         <span class="row-main">
-          <span class="row-title">${esc(habit ? habit.name : 'Ukjent vane')}</span>
+          <span class="row-title">${esc(entryName(entry))}</span>
           <span class="row-sub">${sub}</span>
         </span>
-        <span class="row-value">+${kr(entry.amount)}</span>
+        <span class="row-value">${krSigned(isSpent(entry) ? -entry.amount : entry.amount)}</span>
       </button>
     </li>`;
 }
@@ -115,7 +131,7 @@ export function entryRow(entry, when) {
 export function bindEntryRows(root) {
   root.querySelectorAll('[data-entry]').forEach(button => {
     button.addEventListener('click', () => {
-      const entry = state.entries().find(e => e.id === button.dataset.entry);
+      const entry = state.allEntries().find(e => e.id === button.dataset.entry);
       if (entry) openEntryEditor(entry);
     });
   });

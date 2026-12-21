@@ -42,6 +42,7 @@
   --habit-4: #4E8FA8;
   --habit-5: #9A7BB8;
   --habit-6: #8C8A55;
+  --habit-none: #6E6E73;               /* kjøp uten vane */
   --on-habit: #FFFFFF;
   --chart-track: #2C2C2E;
   --bar-fill: #8FD4AB;
@@ -82,4 +83,14 @@
   --fs-small: 15px;
   --fs-caption: 13px;
   --fs-micro: 11px;
+}
+
+/* Brukt: samme skjermer i en dempet leirfarge, så det er tydelig hva som logges. */
+:root[data-mode="spent"] {
+  --accent: #D08C67;
+  --accent-text: #E9AE8D;
+  --accent-soft: rgb(208 140 103 / 0.16);
+  --glow: #74432D;
+  --glow-fade: rgb(116 67 45 / 0);
+  --bar-fill: #E9AE8D;
 }

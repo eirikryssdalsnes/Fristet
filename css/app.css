@@ -80,6 +80,7 @@ h1, h2, h3, p {
   min-height: 100dvh;
   max-width: 520px;
   margin: 0 auto;
+  overflow-x: clip; /* punktet i linjegrafen stikker litt utenfor kanten */
 }
 
 .view {
@@ -527,6 +528,34 @@ a.row:active {
 .segmented button[aria-pressed="true"] {
   background: var(--card-3);
   color: var(--text);
+}
+
+.sheet .segmented {
+  background: var(--card-2);
+}
+
+/* Spart / Brukt */
+.mode-switch {
+  width: 176px;
+  margin: 0 auto;
+}
+
+.mode-switch .segmented {
+  background: var(--glass);
+}
+
+/* Lysere tekst enn ellers, siden bryteren ligger oppå gløden på Hjem */
+.mode-switch .segmented button {
+  color: var(--text-soft);
+}
+
+.mode-switch .segmented button[aria-pressed="true"] {
+  background: var(--glass-strong);
+  color: var(--text);
+}
+
+.topbar-space {
+  width: var(--tap);
 }
 
 /* ---------- Oversikt ---------- */

@@ -5,6 +5,7 @@ import * as stats from '../stats.js';
 import { kr, weekLabel, weekRange, dateKey } from '../format.js';
 import { weekBars } from '../components/bars.js';
 import { icon } from '../components/icons.js';
+import { modeSwitch, bindModeSwitch } from '../components/mode-switch.js';
 
 function weekRow(week, max) {
   return `
@@ -22,7 +23,8 @@ function weekRow(week, max) {
 }
 
 export function render(el) {
-  const weeks = stats.weeks(state.entries());
+  const entries = state.modeEntries();
+  const weeks = stats.weeks(entries);
   const max = Math.max(0, ...weeks.flatMap(w => w.days));
   const thisYear = new Date().getFullYear();
 
@@ -41,6 +43,8 @@ export function render(el) {
   el.innerHTML = `
     <div class="topbar">
       <a class="round-btn" href="#/oversikt" aria-label="Tilbake til oversikt">${icon('back', 22)}</a>
+      ${modeSwitch()}
+      <span class="topbar-space" aria-hidden="true"></span>
     </div>
     <div class="page-head" style="margin-top: var(--s-3)"><h1 class="page-title">Historikk</h1></div>
     ${groups.map((g, i) => `
@@ -48,5 +52,7 @@ export function render(el) {
         ${g.year !== thisYear ? `<div class="section-head"><h2 class="section-title">${g.year}</h2></div>` : ''}
         <ul class="list">${g.weeks.map(w => weekRow(w, max)).join('')}</ul>
       </section>`).join('')}
-    ${state.entries().length ? '' : '<p class="hint list-hint">Sparingene du logger, havner her uke for uke.</p>'}`;
+    ${entries.length ? '' : `<p class="hint list-hint">${state.mode() === 'spent' ? 'Kjøpene' : 'Sparingene'} du logger, havner her uke for uke.</p>`}`;
+
+  bindModeSwitch(el);
 }

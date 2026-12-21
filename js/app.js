@@ -21,11 +21,12 @@ const TABS = [
 ];
 
 // Rute → visning. Mønsteret matches mot location.hash uten «#».
+// hasMode: skjermen kan vise både Spart og Brukt, og får fargene til den som er valgt.
 const ROUTES = [
-  { pattern: /^\/?$/, tab: '/', view: home },
-  { pattern: /^\/oversikt$/, tab: '/oversikt', view: overviewView },
-  { pattern: /^\/historikk$/, tab: '/oversikt', view: historyView },
-  { pattern: /^\/uke\/(\d{4}-\d{2}-\d{2})$/, tab: '/oversikt', view: weekView },
+  { pattern: /^\/?$/, tab: '/', view: home, hasMode: true },
+  { pattern: /^\/oversikt$/, tab: '/oversikt', view: overviewView, hasMode: true },
+  { pattern: /^\/historikk$/, tab: '/oversikt', view: historyView, hasMode: true },
+  { pattern: /^\/uke\/(\d{4}-\d{2}-\d{2})$/, tab: '/oversikt', view: weekView, hasMode: true },
   { pattern: /^\/mal$/, tab: '/mal', view: goalsView },
   { pattern: /^\/innstillinger$/, tab: '/', view: settings }
 ];
@@ -56,6 +57,7 @@ function render(full = false) {
   const changed = !current || current.route !== route || current.params.join() !== params.join();
   if (changed && current?.route.view.destroy) current.route.view.destroy();
   current = { route, params };
+  document.documentElement.dataset.mode = route.hasMode ? state.mode() : 'saved';
   renderTabbar(route.tab);
   if (changed || full) {
     viewEl.style.animation = 'none';
@@ -94,7 +96,10 @@ function showFactOnReturn() {
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenAt = Date.now();
-    else if (hiddenAt && Date.now() - hiddenAt >= RETURN_AFTER_MS) showFact();
+    else if (hiddenAt && Date.now() - hiddenAt >= RETURN_AFTER_MS) {
+      state.setMode('saved'); // appen åpner alltid klar til å logge en sparing
+      showFact();
+    }
   });
 }
 

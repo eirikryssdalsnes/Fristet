@@ -46,7 +46,7 @@ function storageText() {
 export function render(el) {
   const habits = state.habits();
   const archived = state.archivedHabits();
-  const count = state.entries().length;
+  const count = state.allEntries().length;
 
   el.innerHTML = `
     <div class="topbar">
