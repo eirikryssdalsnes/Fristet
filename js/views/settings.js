@@ -65,6 +65,7 @@ export function render(el) {
           </button>
         </li>
       </ul>
+      <p class="hint list-hint">Hjem viser de tre du logger oftest. Resten ligger under «Annet».</p>
     </section>
 
     ${archived.length ? `

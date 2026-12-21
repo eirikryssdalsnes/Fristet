@@ -1,5 +1,13 @@
 # Endringslogg
 
+## 0.8.0
+
+- Hjem har samme oppsett i Spart og Brukt: tre vaner og «Annet». Vanene er de tre som er logget flest ganger i visningen. Ved likt antall gjelder rekkefølgen fra innstillinger.
+- «Annet» åpner et ark med resten av vanene og et skjema for noe som ikke er en vane, nå også for sparing. Skjemaet har beløp, tekst og ikon.
+- Ikon og type kan endres etterpå på registreringer uten vane.
+- Knappen «Alle» er fjernet.
+- Datamodell: `entries` har fått feltet `icon` (schemaVersion 4). Det brukes bare når `habitId` er `null`.
+
 ## 0.7.0
 
 - Nytt: logg unødvendig forbruk. Bryteren Spart / Brukt øverst på Hjem bytter visning. I Brukt logger de samme vaneknappene et kjøp, med standardbeløp ved trykk og eget beløp ved langt trykk.

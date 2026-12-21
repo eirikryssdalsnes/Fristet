@@ -81,9 +81,9 @@ function replaceIn(list, record) {
 
 // Registreringer
 
-/** habitId er null for kjøp som ikke hører til en vane. */
-export function logEntry({ habitId = null, amount, type = 'saved', note = null }) {
-  const entry = db.build({ habitId, amount, type, at: new Date().toISOString(), note });
+/** Uten vane er habitId null, og registreringen har sitt eget ikon. */
+export function logEntry({ habitId = null, amount, type = 'saved', note = null, icon = null }) {
+  const entry = db.build({ habitId, amount, type, at: new Date().toISOString(), note, icon });
   return optimistic(
     () => { state.entries.push(entry); },
     async () => { await db.insert('entries', entry); await syncGoals(); return entry; },
@@ -199,7 +199,7 @@ export async function restoreGoal(id) {
   emit();
 }
 
-/** Fargen en vane har i grafer, fast etter plassering i vanelista. Kjøp uten vane er grå. */
+/** Fargen en vane har i grafer, fast etter plassering i vanelista. Det som ikke er en vane, er grått. */
 export function habitColor(id) {
   if (!id) return 'var(--habit-none)';
   const i = state.habits.findIndex(h => h.id === id);

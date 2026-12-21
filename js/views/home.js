@@ -4,18 +4,16 @@ import * as state from '../state.js';
 import * as stats from '../stats.js';
 import { esc, reducedMotion } from '../dom.js';
 import { kr, krNumber, krParts, clock, dayHeading } from '../format.js';
-import { logHabit, logPurchase } from '../actions.js';
-import { habitIcon, icon, goalDot } from '../components/icons.js';
+import { logHabit } from '../actions.js';
+import { icon, goalDot } from '../components/icons.js';
 import { sparkline } from '../components/sparkline.js';
-import { openAmountPad } from '../components/amount-pad.js';
+import { habitButton, bindHabitButton } from '../components/habit-button.js';
 import { entryRow, bindEntryRows } from '../components/entry-editor.js';
-import { openSheet } from '../components/sheet.js';
 import { modeSwitch, bindModeSwitch } from '../components/mode-switch.js';
-import { openPurchaseEditor } from '../components/purchase-editor.js';
+import { openOtherSheet } from '../components/other-sheet.js';
 
-const LONG_PRESS_MS = 450;
 const RECENT_COUNT = 5;
-const MAX_ACTIONS = 4;
+const HABITS_SHOWN = 3;
 
 let shownTotal = null;    // totalsummen som sist ble tegnet, for opptelling
 let shownMode = null;     // visningen totalsummen ble tegnet i
@@ -27,16 +25,12 @@ const COPY = {
   saved: {
     total: 'Spart totalt',
     noneThisWeek: 'Ingenting spart denne uka ennå',
-    empty: 'Trykk på en vane når du lar være å kjøpe noe.',
-    log: 'Logg',
-    save: logHabit
+    empty: 'Trykk på en vane når du lar være å kjøpe noe.'
   },
   spent: {
     total: 'Brukt unødvendig',
     noneThisWeek: 'Ingen unødvendige kjøp denne uka',
-    empty: 'Trykk på en vane når du kjøpte noe du ikke trengte.',
-    log: 'Logg kjøp på',
-    save: logPurchase
+    empty: 'Trykk på en vane når du kjøpte noe du ikke trengte.'
   }
 };
 const copy = () => COPY[state.mode()];
@@ -62,65 +56,16 @@ function hero(entries) {
     ${sparkline(entries, { pulse: Boolean(justLogged) })}`;
 }
 
-function actionButton(h) {
+/** De vanene som brukes mest i visningen, og «Annet» for resten. Likt i Spart og Brukt. */
+function actions(shown) {
   return `
-    <button class="action ${h.id === justLogged ? 'is-logged' : ''}" type="button" data-habit="${h.id}"
-      aria-label="${state.mode() === 'spent' ? 'Logg kjøp' : 'Logg'}: ${esc(h.name)}, ${kr(h.amount)}. Hold inne for å velge beløp.">
-      <span class="action-circle">${habitIcon(h.icon, 26)}</span>
-      <span class="action-label">${esc(h.name)}</span>
-    </button>`;
-}
-
-/** Knappen for kjøp som ikke hører til en vane. Finnes bare i Brukt. */
-function otherButton() {
-  return `
-    <button class="action" type="button" data-other aria-label="Logg et annet kjøp">
-      <span class="action-circle">${icon('plus', 26)}</span>
-      <span class="action-label">Annet</span>
-    </button>`;
-}
-
-function actions(habits) {
-  const other = state.mode() === 'spent' ? otherButton() : '';
-  if (!habits.length && !other) {
-    return `
-      <div class="actions" style="grid-template-columns: 1fr">
-        <a class="action" href="#/innstillinger">
-          <span class="action-circle">${icon('plus', 26)}</span>
-          <span class="action-label">Ny vane</span>
-        </a>
-      </div>`;
-  }
-  // Raden har fire plasser, og i Brukt går den siste til «Annet». Får ikke alle vanene
-  // plass, vises de første (i rekkefølgen fra innstillinger) og en knapp som viser alle.
-  const slots = MAX_ACTIONS - (other ? 1 : 0);
-  const shown = habits.length > slots ? habits.slice(0, slots - 1) : habits;
-  const more = habits.length > slots
-    ? `<button class="action" type="button" data-all-habits aria-label="Vis alle ${habits.length} vaner">
-        <span class="action-circle">${icon('grid', 24)}</span>
-        <span class="action-label">Alle (${habits.length})</span>
-      </button>`
-    : '';
-  const columns = shown.length + (more ? 1 : 0) + (other ? 1 : 0);
-  return `
-    <div class="actions" style="grid-template-columns: repeat(${columns}, minmax(0, 1fr))">
-      ${shown.map(actionButton).join('')}${more}${other}
+    <div class="actions" style="grid-template-columns: repeat(${shown.length + 1}, minmax(0, 1fr))">
+      ${shown.map(h => habitButton(h, { logged: h.id === justLogged })).join('')}
+      <button class="action" type="button" data-other aria-label="Annet: flere vaner, eller noe som ikke er en vane">
+        <span class="action-circle">${icon('plus', 26)}</span>
+        <span class="action-label">Annet</span>
+      </button>
     </div>`;
-}
-
-/** Ark med alle vanene. Trykk logger og lukker, langt trykk åpner beløpsskjermen. */
-function openAllHabits() {
-  const habits = state.habits();
-  openSheet({
-    title: 'Alle vaner',
-    body: `
-      <p class="sheet-meta">Hold inne for å velge beløp.</p>
-      <div class="actions actions-all">${habits.map(actionButton).join('')}</div>`,
-    onMount(sheet, close) {
-      sheet.querySelectorAll('[data-habit]').forEach(button =>
-        bindAction(button, state.habit(button.dataset.habit), close));
-    }
-  });
 }
 
 /** Det aktive målet som er nærmest å bli nådd, som et lite kort. */
@@ -191,70 +136,17 @@ function animateTotal(el, from, to) {
   countFrame = requestAnimationFrame(step);
 }
 
-/**
- * Kort trykk logger standardbeløpet. Langt trykk åpner beløpsskjermen
- * når fingeren slippes. `onUse` kalles før loggingen (brukes til å lukke arket).
- */
-function bindAction(button, habit, onUse = () => {}) {
-  let timer = 0;
-  let held = false;
-  let tracking = false;
-  let x = 0;
-  let y = 0;
-
-  const reset = () => {
-    clearTimeout(timer);
-    tracking = false;
-    button.classList.remove('is-pressed', 'is-held');
-  };
-
-  const log = amount => {
-    justLogged = habit.id;
-    copy().save(habit, amount);
-  };
-
-  button.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
-    tracking = true;
-    held = false;
-    x = e.clientX;
-    y = e.clientY;
-    button.classList.add('is-pressed');
-    timer = setTimeout(() => {
-      held = true;
-      button.classList.add('is-held');
-    }, LONG_PRESS_MS);
-  });
-
-  // Sveiping i raden avbryter trykket.
-  button.addEventListener('pointermove', e => {
-    if (tracking && Math.hypot(e.clientX - x, e.clientY - y) > 10) reset();
-  });
-  button.addEventListener('pointercancel', reset);
-
-  button.addEventListener('pointerup', () => {
-    if (!tracking) return;
-    const wasHeld = held;
-    reset();
-    onUse();
-    if (wasHeld) openAmountPad(habit, log, { verb: copy().log });
-    else log(habit.amount);
-  });
-
-  // Tastatur og VoiceOver: Enter eller mellomrom logger standardbeløpet.
-  button.addEventListener('keydown', e => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    onUse();
-    log(habit.amount);
-  });
-
-  button.addEventListener('contextmenu', e => e.preventDefault());
-}
-
 export function render(el) {
   const entries = state.modeEntries();
   const habits = state.habits();
+  const shown = stats.mostUsed(habits, entries, HABITS_SHOWN);
+  // Typen låses her, så et åpent ark eller beløpsskjermen ikke bytter type hvis appen
+  // går tilbake til Spart i bakgrunnen.
+  const mode = state.mode();
+  const log = (habit, amount) => {
+    justLogged = habit.id;
+    logHabit(habit, amount, mode);
+  };
   // Tell bare opp innenfor samme visning, ikke fra spart sum til brukt sum.
   if (shownMode !== state.mode()) {
     shownMode = state.mode();
@@ -269,7 +161,7 @@ export function render(el) {
       <a class="round-btn" href="#/historikk" aria-label="Historikk">${icon('clock', 20)}</a>
     </div>
     ${hero(entries)}
-    ${actions(habits)}
+    ${actions(shown)}
     ${state.mode() === 'saved' ? nearestGoal() : ''}
     ${recent(entries)}`;
 
@@ -277,9 +169,9 @@ export function render(el) {
   const target = Number(amountEl.dataset.total);
   animateTotal(amountEl, shownTotal ?? target, target);
 
-  el.querySelectorAll('[data-habit]').forEach(button => bindAction(button, state.habit(button.dataset.habit)));
-  el.querySelector('[data-all-habits]')?.addEventListener('click', openAllHabits);
-  el.querySelector('[data-other]')?.addEventListener('click', openPurchaseEditor);
+  el.querySelectorAll('[data-habit]').forEach(button => bindHabitButton(button, state.habit(button.dataset.habit), log));
+  el.querySelector('[data-other]').addEventListener('click', () =>
+    openOtherSheet(habits.filter(h => !shown.includes(h)), log));
   bindModeSwitch(el);
   bindEntryRows(el);
   justLogged = null;

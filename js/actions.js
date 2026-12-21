@@ -20,17 +20,15 @@ async function log(fields, text) {
   }
 }
 
-/** Logger en sparing: vanen ble droppet. */
-export function logHabit(habit, amount = habit.amount) {
-  return log({ habitId: habit.id, amount }, `+${kr(amount)} · ${habit.name}`);
+const toastText = (type, amount, name) =>
+  (type === 'spent' ? `Kjøp på ${kr(amount)} · ${name}` : `+${kr(amount)} · ${name}`);
+
+/** Logger en vane som ble droppet («saved») eller kjøpt likevel («spent»). */
+export function logHabit(habit, amount = habit.amount, type = 'saved') {
+  return log({ habitId: habit.id, amount, type }, toastText(type, amount, habit.name));
 }
 
-/** Logger et unødvendig kjøp av noe som er en vane. */
-export function logPurchase(habit, amount = habit.amount) {
-  return log({ habitId: habit.id, amount, type: 'spent' }, `Kjøp på ${kr(amount)} · ${habit.name}`);
-}
-
-/** Logger et unødvendig kjøp som ikke hører til en vane. */
-export function logOtherPurchase(amount, note) {
-  return log({ amount, note, type: 'spent' }, `Kjøp på ${kr(amount)} · ${note || 'Annet'}`);
+/** Logger noe som ikke er en vane, med valgfri tekst og eget ikon. */
+export function logOther({ amount, note, icon, type }) {
+  return log({ amount, note, icon, type }, toastText(type, amount, note || 'Annet'));
 }

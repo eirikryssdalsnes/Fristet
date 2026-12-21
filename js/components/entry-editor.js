@@ -4,7 +4,8 @@ import * as state from '../state.js';
 import { esc } from '../dom.js';
 import { isSpent } from '../stats.js';
 import { krSigned, krInput, parseKr, dateKey, parseDateKey } from '../format.js';
-import { habitDot } from './icons.js';
+import { HABIT_ICONS, habitDot, habitIcon } from './icons.js';
+import { iconPicker, revealSelectedIcon } from './icon-picker.js';
 import { segmented, bindSegmented } from './segmented.js';
 import { openSheet } from './sheet.js';
 import { showToast } from './toast.js';
@@ -14,9 +15,9 @@ const TYPES = [
   { key: 'spent', label: 'Kjøpt' }
 ];
 
-/** Navnet på en registrering: vanen, eller det som er skrevet på et kjøp uten vane. */
+/** Navnet på en registrering: vanen, eller teksten når den ikke hører til en vane. */
 function entryName(entry) {
-  if (!entry.habitId) return entry.note || 'Annet kjøp';
+  if (!entry.habitId) return entry.note || 'Annet';
   return state.habit(entry.habitId)?.name ?? 'Ukjent vane';
 }
 
@@ -42,7 +43,7 @@ export function openEntryEditor(entry) {
     title: name,
     body: `
       <form novalidate>
-        ${entry.habitId ? `<div class="field">${segmented('type', TYPES, type, 'Type')}</div>` : ''}
+        <div class="field">${segmented('type', TYPES, type, 'Type')}</div>
         <div class="field-row">
           <label class="field">
             <span class="field-label">Dato</span>
@@ -60,9 +61,10 @@ export function openEntryEditor(entry) {
           </span>
         </label>
         <label class="field">
-          <span class="field-label">${entry.habitId ? 'Notat' : 'Hva kjøpte du?'}</span>
+          <span class="field-label">${entry.habitId ? 'Notat' : 'Hva var det?'}</span>
           <input class="input" name="note" type="text" maxlength="80" autocomplete="off" value="${esc(entry.note || '')}" placeholder="Valgfritt">
         </label>
+        ${entry.habitId ? '' : iconPicker(HABIT_ICONS, key => habitIcon(key, 24), entry.icon || 'mynt')}
         <p class="field-error" data-error></p>
         <div class="sheet-actions">
           <button class="btn btn-block" type="submit">Lagre</button>
@@ -70,6 +72,7 @@ export function openEntryEditor(entry) {
         </div>
       </form>`,
     onMount(el, close) {
+      if (!entry.habitId) revealSelectedIcon(el);
       const form = el.querySelector('form');
       const error = el.querySelector('[data-error]');
       bindSegmented(el, 'type', value => { type = value; });
@@ -77,6 +80,7 @@ export function openEntryEditor(entry) {
         e.preventDefault();
         const amount = parseKr(form.elements.namedItem('amount').value);
         const note = form.elements.namedItem('note').value.trim() || null;
+        const icon = entry.habitId ? null : form.elements.namedItem('icon').value;
         const when = readWhen(form);
         if (!amount) {
           error.textContent = 'Skriv et beløp, for eksempel 45 eller 45,50.';
@@ -91,7 +95,7 @@ export function openEntryEditor(entry) {
           return;
         }
         try {
-          await state.updateEntry(entry.id, { amount, note, type, at: when.toISOString() });
+          await state.updateEntry(entry.id, { amount, note, icon, type, at: when.toISOString() });
           close();
         } catch {
           error.textContent = 'Kunne ikke lagre. Prøv igjen.';
@@ -113,12 +117,12 @@ export function openEntryEditor(entry) {
 /** Rad for en registrering i en liste. data-entry brukes av bindEntryRows. */
 export function entryRow(entry, when) {
   const habit = state.habit(entry.habitId);
-  // På kjøp uten vane er notatet allerede tittelen.
+  // Uten vane er notatet allerede tittelen.
   const sub = [when, entry.habitId && entry.note].filter(Boolean).map(esc).join(' · ');
   return `
     <li>
       <button class="row" type="button" data-entry="${entry.id}">
-        ${habitDot(habit?.icon, state.habitColor(entry.habitId))}
+        ${habitDot(habit?.icon ?? entry.icon, state.habitColor(entry.habitId))}
         <span class="row-main">
           <span class="row-title">${esc(entryName(entry))}</span>
           <span class="row-sub">${sub}</span>

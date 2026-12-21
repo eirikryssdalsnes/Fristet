@@ -56,7 +56,7 @@ Hver post i `habits`, `entries` og `goals` har:
 Tabeller:
 
 - `habits`: `name`, `icon`, `amount` (standardbeløp i øre), `order`, `archived`
-- `entries`: `habitId` (eller `null` for et kjøp uten vane), `amount` (øre, alltid positivt), `type` (`saved` = droppet, `spent` = kjøpt likevel), `at` (tidspunkt, ISO), `note` (valgfritt). Feltet `type` kom i schemaVersion 3.
+- `entries`: `habitId` (eller `null` når det ikke er en vane), `amount` (øre, alltid positivt), `type` (`saved` = droppet, `spent` = kjøpt likevel), `at` (tidspunkt, ISO), `note` (valgfritt). Feltet `type` kom i schemaVersion 3. `icon` (nøkkel i `HABIT_ICONS`) brukes når `habitId` er `null`, og kom i schemaVersion 4.
 - `goals`: `name`, `target` (målbeløp i øre), `icon` (nøkkel i `GOAL_ICONS`), `completedAt` (fullført, eller `null`). Opprettet er `createdAt`. Feltet `icon` kom i schemaVersion 2.
 - `meta`: nøkkel/verdi med `schemaVersion` og `deviceId`
 

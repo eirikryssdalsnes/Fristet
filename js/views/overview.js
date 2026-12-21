@@ -61,7 +61,8 @@ function range(entries) {
 function countText(row, savedCounts) {
   const times = n => `${n} ${plural(n, 'gang', 'ganger')}`;
   if (state.mode() === 'saved') return times(row.count);
-  const dropped = savedCounts.get(row.habitId);
+  // «Annet» er ulike ting i Spart og Brukt, så der gir ikke sammenligningen mening.
+  const dropped = row.habitId && savedCounts.get(row.habitId);
   return `${row.count} kjøp${dropped ? ` · droppet ${times(dropped)}` : ''}`;
 }
 

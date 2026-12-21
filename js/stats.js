@@ -75,6 +75,18 @@ export function byHabit(entries, start, end) {
 }
 
 /**
+ * Vanene som er logget flest ganger. Ved likt antall går den som står først i lista foran.
+ * Resultatet beholder rekkefølgen fra lista, så knappene ikke bytter plass for hvert trykk.
+ */
+export function mostUsed(habits, entries, max) {
+  const counts = new Map();
+  for (const e of entries) counts.set(e.habitId, (counts.get(e.habitId) || 0) + 1);
+  const count = h => counts.get(h.id) || 0;
+  const top = new Set([...habits].sort((a, b) => count(b) - count(a)).slice(0, max));
+  return habits.filter(h => top.has(h));
+}
+
+/**
  * Uker med registreringer, nyeste først. Inneværende uke er alltid med.
  * Hver uke: { start, total, count, days: [7 summer, mandag først] }.
  */

@@ -10,7 +10,7 @@ const DB_NAME = 'fristet';
 
 // SCHEMA_VERSION er både IndexedDB-versjonen og schemaVersion i meta.
 // Øk den bare sammen med et nytt steg i MIGRATIONS.
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const STORES = ['habits', 'entries', 'goals'];
 
@@ -67,6 +67,18 @@ const MIGRATIONS = {
       const cursor = event.target.result;
       if (!cursor) return;
       if (!cursor.value.type) cursor.update({ ...cursor.value, type: 'saved' });
+      cursor.continue();
+    };
+  },
+
+  // v4: registreringer uten vane får et eget ikon. For de andre er feltet null,
+  // fordi vanen har ikonet. Kjøp uten vane fra v3 beholder mynten de har hatt.
+  4(db, tx) {
+    tx.objectStore('entries').openCursor().onsuccess = event => {
+      const cursor = event.target.result;
+      if (!cursor) return;
+      const { icon, habitId } = cursor.value;
+      if (icon === undefined) cursor.update({ ...cursor.value, icon: habitId ? null : 'mynt' });
       cursor.continue();
     };
   }

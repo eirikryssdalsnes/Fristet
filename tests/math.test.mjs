@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { futureValue, roundNice, PRICES, WEEKS_PER_YEAR, buildFacts } from '../js/funfacts.js';
-import { shares, progressPct, weeklyRate, isSpent, byHabit } from '../js/stats.js';
+import { shares, progressPct, weeklyRate, isSpent, byHabit, mostUsed } from '../js/stats.js';
 import { niceCeil, stepPoints } from '../js/components/sparkline.js';
 
 let failed = 0;
@@ -134,6 +134,17 @@ test('kjøp uten vane samles i én gruppe', () => {
     { habitId: null, amount: 24950, at }, { habitId: 'a', amount: 4500, at }, { habitId: null, amount: 1000, at }
   ], new Date(0), new Date(8.64e15));
   assert.deepEqual(rows, [{ habitId: null, sum: 25950, count: 2 }, { habitId: 'a', sum: 4500, count: 1 }]);
+});
+
+test('de mest brukte vanene velges, i fast rekkefølge', () => {
+  const habits = ['a', 'b', 'c', 'd', 'e'].map(id => ({ id }));
+  const log = ids => [...ids].map(habitId => ({ habitId }));
+  const ids = entries => mostUsed(habits, entries, 3).map(h => h.id).join('');
+  assert.equal(ids([]), 'abc');
+  assert.equal(ids(log('eeedda')), 'ade');
+  assert.equal(ids(log('dcba')), 'abc'); // likt antall: den som står først i lista
+  assert.equal(ids([...log('e'), { habitId: null }, { habitId: null }]), 'abe');
+  assert.equal(mostUsed(habits.slice(0, 2), [], 3).length, 2);
 });
 
 test('linjegrafen går aldri bakover i tid', () => {
