@@ -41,8 +41,10 @@ export function stepPoints(entries, now = new Date()) {
   for (const e of sorted) {
     const t = new Date(e.at).getTime();
     if (t < start) continue;
-    // Kort skrå stigning i stedet for et loddrett trinn.
-    points.push([Math.max(0, x(t) - TIME_RAMP), value]);
+    // Kort skrå stigning i stedet for et loddrett trinn. Ligger to registreringer tett,
+    // starter den der forrige sluttet, så linjen aldri går bakover.
+    const previousX = points[points.length - 1][0];
+    points.push([Math.max(previousX, x(t) - TIME_RAMP), value]);
     value += e.amount;
     points.push([x(t), value]);
   }
