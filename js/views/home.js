@@ -2,8 +2,9 @@
 
 import * as state from '../state.js';
 import * as stats from '../stats.js';
+import * as receipts from '../receipts.js';
 import { esc, reducedMotion } from '../dom.js';
-import { kr, krNumber, krParts, clock, dayHeading } from '../format.js';
+import { kr, krNumber, krParts, clock, dayHeading, plural, weekLabel, parseDateKey } from '../format.js';
 import { logHabit } from '../actions.js';
 import { icon, goalDot } from '../components/icons.js';
 import { sparkline } from '../components/sparkline.js';
@@ -68,6 +69,22 @@ function actions(shown) {
     </div>`;
 }
 
+/** Veien inn til kvitteringen. Ligger alltid her, siden kvitteringen ikke har egen fane. */
+function receiptCard() {
+  const fresh = receipts.newCount();
+  const status = fresh
+    ? `${fresh} ${plural(fresh, 'nytt', 'nye')} kjøp`
+    : receipts.importIsDue()
+      ? 'Importer fra Nordea'
+      : `${weekLabel(parseDateKey(receipts.defaultWeek()))} er ferdig`;
+  return `
+    <a class="row receipt-card" href="#/kvittering">
+      <span class="icon-dot icon-dot-accent">${icon('receipt', 22)}</span>
+      <span class="row-main"><span class="row-title">Ukens kvittering</span><span class="row-sub">${status}</span></span>
+      <span class="row-chevron">${icon('chevron', 20)}</span>
+    </a>`;
+}
+
 /** Det aktive målet som er nærmest å bli nådd, som et lite kort. */
 function nearestGoal() {
   const open = state.goals()
@@ -93,12 +110,13 @@ function nearestGoal() {
     </section>`;
 }
 
-/** «I dag · 08:12», «I går · 17:40» eller «Mandag 14. desember · 08:09». */
-function whenLabel(date, now = new Date()) {
+/** «I dag · 08:12», «I går · 17:40» eller «Mandag 14. desember · 08:09». Banken oppgir ikke klokkeslett. */
+function whenLabel(entry, now = new Date()) {
+  const date = new Date(entry.at);
   const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const diff = Math.round((day(now) - day(date)) / 86400000);
   const prefix = diff === 0 ? 'I dag' : diff === 1 ? 'I går' : dayHeading(date);
-  return `${prefix} · ${clock(date)}`;
+  return entry.transactionId ? prefix : `${prefix} · ${clock(date)}`;
 }
 
 function recent(entries) {
@@ -111,7 +129,7 @@ function recent(entries) {
       </div>
       <ul class="list">
         ${latest.length
-          ? latest.map(e => entryRow(e, whenLabel(new Date(e.at)))).join('')
+          ? latest.map(e => entryRow(e, whenLabel(e))).join('')
           : `<li class="empty">${copy().empty}</li>`}
       </ul>
     </section>`;
@@ -139,7 +157,8 @@ function animateTotal(el, from, to) {
 export function render(el) {
   const entries = state.modeEntries();
   const habits = state.habits();
-  const shown = stats.mostUsed(habits, entries, HABITS_SHOWN);
+  // Bankkjøp teller ikke her: knappene skal følge det du logger selv.
+  const shown = stats.mostUsed(habits, entries.filter(e => !e.transactionId), HABITS_SHOWN);
   // Typen låses her, så et åpent ark eller beløpsskjermen ikke bytter type hvis appen
   // går tilbake til Spart i bakgrunnen.
   const mode = state.mode();
@@ -162,6 +181,7 @@ export function render(el) {
     </div>
     ${hero(entries)}
     ${actions(shown)}
+    ${receiptCard()}
     ${state.mode() === 'saved' ? nearestGoal() : ''}
     ${recent(entries)}`;
 

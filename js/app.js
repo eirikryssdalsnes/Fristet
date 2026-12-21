@@ -11,6 +11,8 @@ import * as overviewView from './views/overview.js';
 import * as historyView from './views/history.js';
 import * as weekView from './views/week.js';
 import * as goalsView from './views/goals.js';
+import * as receiptView from './views/receipt.js';
+import * as storesView from './views/stores.js';
 
 const TABS = [
   { path: '/', label: 'Hjem', icon: 'home' },
@@ -20,13 +22,16 @@ const TABS = [
 
 // Rute → visning. Mønsteret matches mot location.hash uten «#».
 // hasMode: skjermen kan vise både Spart og Brukt, og får fargene til den som er valgt.
+// mode: skjermen har alltid fargene til denne visningen. tab: null skjuler fanelinjen.
 const ROUTES = [
   { pattern: /^\/?$/, tab: '/', view: home, hasMode: true },
   { pattern: /^\/oversikt$/, tab: '/oversikt', view: overviewView, hasMode: true },
   { pattern: /^\/historikk$/, tab: '/oversikt', view: historyView, hasMode: true },
   { pattern: /^\/uke\/(\d{4}-\d{2}-\d{2})$/, tab: '/oversikt', view: weekView, hasMode: true },
   { pattern: /^\/mal$/, tab: '/mal', view: goalsView },
-  { pattern: /^\/innstillinger$/, tab: '/', view: settings }
+  { pattern: /^\/kvittering(?:\/(\d{4}-\d{2}-\d{2}))?$/, tab: null, view: receiptView, mode: 'spent' },
+  { pattern: /^\/innstillinger$/, tab: '/', view: settings },
+  { pattern: /^\/butikker$/, tab: '/', view: storesView }
 ];
 
 const viewEl = document.getElementById('view');
@@ -43,6 +48,7 @@ function resolve() {
 }
 
 function renderTabbar(activeTab) {
+  tabbarEl.hidden = activeTab === null;
   tabbarEl.innerHTML = TABS.map(t => `
     <a class="tab" href="#${t.path}" ${t.path === activeTab ? 'aria-current="page"' : ''}>
       ${icon(t.icon, 20)}<span>${t.label}</span>
@@ -55,7 +61,7 @@ function render(full = false) {
   const changed = !current || current.route !== route || current.params.join() !== params.join();
   if (changed && current?.route.view.destroy) current.route.view.destroy();
   current = { route, params };
-  document.documentElement.dataset.mode = route.hasMode ? state.mode() : 'saved';
+  document.documentElement.dataset.mode = route.mode ?? (route.hasMode ? state.mode() : 'saved');
   renderTabbar(route.tab);
   if (changed || full) {
     viewEl.style.animation = 'none';

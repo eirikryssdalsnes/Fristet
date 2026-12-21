@@ -50,7 +50,7 @@ export function render(el, [key]) {
           <h2 class="section-title" style="font-size: var(--fs-row)">${dayHeading(day.date)}</h2>
           <span class="day-total">${kr(day.total)}</span>
         </div>
-        <ul class="list">${day.entries.map(e => entryRow(e, clock(new Date(e.at)))).join('')}</ul>
+        <ul class="list">${day.entries.map(e => entryRow(e, e.transactionId ? 'Fra Nordea' : clock(new Date(e.at)))).join('')}</ul>
       </section>`).join('') : `<p class="empty">${state.mode() === 'spent' ? 'Ingen unødvendige kjøp' : 'Ingen sparing'} denne uka.</p>`}`;
 
   bindModeSwitch(el);

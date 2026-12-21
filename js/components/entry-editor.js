@@ -9,6 +9,7 @@ import { iconPicker, revealSelectedIcon } from './icon-picker.js';
 import { segmented, bindSegmented } from './segmented.js';
 import { openSheet } from './sheet.js';
 import { showToast } from './toast.js';
+import { weekKey } from '../receipts.js';
 
 const TYPES = [
   { key: 'saved', label: 'Droppet' },
@@ -16,7 +17,7 @@ const TYPES = [
 ];
 
 /** Navnet på en registrering: vanen, eller teksten når den ikke hører til en vane. */
-function entryName(entry) {
+export function entryName(entry) {
   if (!entry.habitId) return entry.note || 'Annet';
   return state.habit(entry.habitId)?.name ?? 'Ukjent vane';
 }
@@ -114,21 +115,28 @@ export function openEntryEditor(entry) {
   });
 }
 
-/** Rad for en registrering i en liste. data-entry brukes av bindEntryRows. */
+/**
+ * Rad for en registrering i en liste. data-entry brukes av bindEntryRows.
+ * Kjøp fra banken åpner kvitteringen for uka i stedet for redigeringsarket.
+ */
 export function entryRow(entry, when) {
   const habit = state.habit(entry.habitId);
+  const transaction = entry.transactionId && state.transaction(entry.transactionId);
+  const [open, close] = transaction
+    ? [`<a class="row" href="#/kvittering/${weekKey(transaction)}">`, '</a>']
+    : [`<button class="row" type="button" data-entry="${entry.id}">`, '</button>'];
   // Uten vane er notatet allerede tittelen.
   const sub = [when, entry.habitId && entry.note].filter(Boolean).map(esc).join(' · ');
   return `
     <li>
-      <button class="row" type="button" data-entry="${entry.id}">
+      ${open}
         ${habitDot(habit?.icon ?? entry.icon, state.habitColor(entry.habitId))}
         <span class="row-main">
           <span class="row-title">${esc(entryName(entry))}</span>
           <span class="row-sub">${sub}</span>
         </span>
         <span class="row-value">${krSigned(isSpent(entry) ? -entry.amount : entry.amount)}</span>
-      </button>
+      ${close}
     </li>`;
 }
 

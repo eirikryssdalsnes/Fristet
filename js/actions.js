@@ -2,13 +2,15 @@
 
 import * as state from './state.js';
 import { kr } from './format.js';
+import { sameAsLogged } from './bank/match.js';
 import { showToast } from './components/toast.js';
 
 /** Lagrer en registrering og viser en toast med «Angre» i fem sekunder. */
 async function log(fields, text) {
   try {
     const entry = await state.logEntry(fields);
-    showToast(text, {
+    const twice = entry.type === 'spent' && sameAsLogged(entry, state.purchases());
+    showToast(twice ? 'Likt et kjøp du har logget før' : text, {
       action: 'Angre',
       onAction: () => state.removeEntry(entry.id).catch(() => showToast('Kunne ikke angre. Prøv igjen.'))
     });

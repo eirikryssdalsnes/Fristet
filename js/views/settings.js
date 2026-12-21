@@ -75,6 +75,22 @@ export function render(el) {
         <p class="hint list-hint">Arkiverte vaner vises ikke på hjemskjermen, men sparingen teller fortsatt.</p>
       </section>` : ''}
 
+    <section class="section" aria-labelledby="bank-title">
+      <div class="section-head"><h2 class="section-title" id="bank-title">Bank</h2></div>
+      <ul class="list">
+        <li>
+          <a class="row" href="#/butikker">
+            <span class="icon-dot">${icon('store', 22)}</span>
+            <span class="row-main">
+              <span class="row-title">Butikker</span>
+              <span class="row-sub">Hva som markeres som unødvendig</span>
+            </span>
+            <span class="row-chevron">${icon('chevron', 18)}</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
     <section class="section" aria-labelledby="data-title">
       <div class="section-head"><h2 class="section-title" id="data-title">Data</h2></div>
       <div class="card-pad">
