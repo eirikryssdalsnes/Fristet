@@ -88,7 +88,10 @@ export function render(el) {
     Boolean(a.completedAt) - Boolean(b.completedAt) || a.createdAt.localeCompare(b.createdAt));
 
   el.innerHTML = `
-    <div class="page-head">
+    <div class="topbar">
+      <a class="round-btn" href="#/" aria-label="Tilbake til hjem">${icon('back', 22)}</a>
+    </div>
+    <div class="page-head" style="margin-top: var(--s-3)">
       <h1 class="page-title">Mål</h1>
       ${goals.length ? `<button class="round-btn" type="button" data-new-goal aria-label="Nytt mål">${icon('plus', 22)}</button>` : ''}
     </div>

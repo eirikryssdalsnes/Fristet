@@ -85,13 +85,23 @@ function receiptCard() {
     </a>`;
 }
 
+/** Uten et aktivt mål er dette veien til målene. */
+function goalsLink() {
+  return `
+    <a class="row receipt-card" href="#/mal">
+      ${goalDot('flagg')}
+      <span class="row-main"><span class="row-title">Mål</span><span class="row-sub">${state.goals().length ? 'Alle er nådd' : 'Sett et mål for sparingen'}</span></span>
+      <span class="row-chevron">${icon('chevron', 20)}</span>
+    </a>`;
+}
+
 /** Det aktive målet som er nærmest å bli nådd, som et lite kort. */
 function nearestGoal() {
   const open = state.goals()
     .filter(g => !g.completedAt)
     .map(g => ({ goal: g, progress: state.goalProgress(g) }))
     .sort((a, b) => b.progress / b.goal.target - a.progress / a.goal.target);
-  if (!open.length) return '';
+  if (!open.length) return goalsLink();
   const { goal, progress } = open[0];
   const percent = stats.progressPct(progress, goal.target);
   return `

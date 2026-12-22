@@ -13,11 +13,12 @@ import * as weekView from './views/week.js';
 import * as goalsView from './views/goals.js';
 import * as receiptView from './views/receipt.js';
 import * as storesView from './views/stores.js';
+import * as subscriptionsView from './views/subscriptions.js';
 
 const TABS = [
   { path: '/', label: 'Hjem', icon: 'home' },
   { path: '/oversikt', label: 'Oversikt', icon: 'overview' },
-  { path: '/mal', label: 'Mål', icon: 'goal' }
+  { path: '/abonnement', label: 'Abonnement', icon: 'repeat' }
 ];
 
 // Rute → visning. Mønsteret matches mot location.hash uten «#».
@@ -28,7 +29,8 @@ const ROUTES = [
   { pattern: /^\/oversikt$/, tab: '/oversikt', view: overviewView, hasMode: true },
   { pattern: /^\/historikk$/, tab: '/oversikt', view: historyView, hasMode: true },
   { pattern: /^\/uke\/(\d{4}-\d{2}-\d{2})$/, tab: '/oversikt', view: weekView, hasMode: true },
-  { pattern: /^\/mal$/, tab: '/mal', view: goalsView },
+  { pattern: /^\/mal$/, tab: '/', view: goalsView },
+  { pattern: /^\/abonnement$/, tab: '/abonnement', view: subscriptionsView, mode: 'spent' },
   { pattern: /^\/kvittering(?:\/(\d{4}-\d{2}-\d{2}))?$/, tab: null, view: receiptView, mode: 'spent' },
   { pattern: /^\/innstillinger$/, tab: '/', view: settings },
   { pattern: /^\/butikker$/, tab: '/', view: storesView }
@@ -96,6 +98,7 @@ function resetModeOnReturn() {
     if (document.hidden) hiddenAt = Date.now();
     else if (hiddenAt && Date.now() - hiddenAt >= RETURN_AFTER_MS) {
       state.setMode('saved'); // appen åpner alltid klar til å logge en sparing
+      render(); // datoen kan ha skiftet
     }
   });
 }

@@ -16,6 +16,7 @@ const UI = {
   clock: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M12 8v4l3 2"/>',
   overview: '<path d="M12 4a8 8 0 1 0 8 8h-8Z"/><path d="M15 3.5A6.5 6.5 0 0 1 20.5 9H15Z"/>',
   backspace: '<path d="M9 6h10a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H9l-5.5-6Z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/>',
+  repeat: '<path d="M4.5 11a7.5 7.5 0 0 1 13-4.5L20 9M20 4.5V9h-4.5"/><path d="M19.5 13a7.5 7.5 0 0 1-13 4.5L4 15M4 19.5V15h4.5"/>',
   import: '<path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
   receipt: '<path d="M6 3.5h12V20l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 20Z"/><path d="M9.5 8.5h5M9.5 12.5h5"/>',
   store: '<path d="M4 9.5 5.5 4h13L20 9.5a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0 2.7 2.7 0 0 1-5.3 0Z"/><path d="M5.5 12.5V20h13v-7.5"/>',
@@ -70,6 +71,11 @@ const SHAPES = {
   sigarett: { label: 'Røyk', svg: '<rect x="2.5" y="13" width="19" height="4" rx="1"/><path d="M17 13v4"/><path d="M18.5 9.5c0-2 2-2 2-4.5M15.5 9.5c0-2 2-2 2-4.5"/>' },
   snus: { label: 'Snus', svg: '<ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v5c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/>' },
   mynt: { label: 'Annet', svg: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/>' },
+  // Abonnement
+  lyn: { label: 'Strøm', svg: '<path d="M13 3 5.5 13.5H11L10 21l8-11h-5.5Z"/>' },
+  wifi: { label: 'Internett', svg: '<path d="M3.5 9.5a12.5 12.5 0 0 1 17 0M6.5 13a8 8 0 0 1 11 0M9.5 16.3a3.8 3.8 0 0 1 5 0M12 19.5h.01"/>' },
+  sky: { label: 'Skylagring', svg: '<path d="M7 18.5a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9.6a4.5 4.5 0 0 1-.5 8.9Z"/>' },
+  avis: { label: 'Avis', svg: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2Z"/><path d="M17 9h3v8a2 2 0 0 1-2 2h-1M7.5 9h6M7.5 12.5h6M7.5 16h3.5"/>' },
   // Mål
   flagg: { label: 'Mål', svg: '<path d="M6 21V4"/><path d="M6 4.5h11l-2.2 4 2.2 4H6"/>' },
   koffert: { label: 'Koffert', svg: '<rect x="3.5" y="7" width="17" height="13" rx="2"/><path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2"/><path d="M3.5 12.5h17"/>' },
@@ -145,4 +151,9 @@ export function goalDot(key) {
 /** Vanens ikon i en fylt sirkel med vanens farge (brukes i lister). */
 export function habitDot(key, color, { small = false } = {}) {
   return `<span class="habit-dot${small ? ' habit-dot-sm' : ''}" style="background:${color}">${habitIcon(key, small ? 16 : 22, 2)}</span>`;
+}
+
+/** Ikonet til et abonnement i en fylt sirkel. Nøklene velges i js/subscriptions.js. */
+export function subscriptionDot(key, color) {
+  return `<span class="habit-dot" style="background:${color}">${svg((SHAPES[key] || SHAPES.mynt).svg, 22, 2)}</span>`;
 }

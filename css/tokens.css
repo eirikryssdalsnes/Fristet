@@ -47,6 +47,7 @@
   --habit-none: #6A8F7A;               /* det som ikke er en vane */
   --on-habit: #FFFFFF;
   --chart-track: #2C2C2E;
+  --day-passed: #636366;               /* trekk som er gjennomført, på månedslinjen */
   --bar-fill: #8FD4AB;
 
   /* Skrift */

@@ -1,5 +1,13 @@
 # Endringslogg
 
+## 0.11.0
+
+- Ny side i underlinjen: Abonnement. Viser hva alt du betaler fast, koster i måneden og året, hva som gjenstår denne måneden, og når hvert trekk kommer.
+- Du velger dato for trekk og hvor ofte: hver måned, hver 3. måned, hvert halvår eller hvert år. Trekket gjentas av seg selv.
+- Kjøp med samme beløp i samme butikk minst to måneder på rad foreslås når du legger inn et nytt.
+- Mål er tatt ut av underlinjen og ligger under Spart på Hjem.
+- Datamodell: ny tabell `subscriptions` (schemaVersion 6). Alt fra før er uendret.
+
 ## 0.10.0
 
 - Oversikt: bla mellom uker og måneder med pilene ved ringen, eller trykk på en søyle.

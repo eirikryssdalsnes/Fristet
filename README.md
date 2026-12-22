@@ -20,6 +20,7 @@ Regnestykkene og bankdelen (lesing av fil, gjenkjenning, like kjøp og telling) 
 TZ=Europe/Oslo node tests/math.test.mjs
 TZ=Europe/Oslo node tests/bank.test.mjs
 TZ=Europe/Oslo node tests/compare.test.mjs
+TZ=Europe/Oslo node tests/subscriptions.test.mjs
 ```
 
 Kjør dem før hver publisering.
@@ -58,7 +59,7 @@ Repoet er offentlig: ekte bankfiler skal aldri legges inn. `.gitignore` stopper 
 
 Alle data ligger i IndexedDB (`fristet`). Alle beløp er øre som heltall.
 
-Hver post i `habits`, `entries`, `goals`, `transactions` og `merchants` har:
+Hver post i `habits`, `entries`, `goals`, `transactions`, `merchants` og `subscriptions` har:
 
 | Felt | Type | |
 |---|---|---|
@@ -73,6 +74,7 @@ Tabeller:
 - `goals`: `name`, `target` (målbeløp i øre), `icon` (nøkkel i `GOAL_ICONS`), `completedAt` (fullført, eller `null`). Opprettet er `createdAt`. Feltet `icon` kom i schemaVersion 2.
 - `transactions`: `bookedOn` (`åååå-mm-dd`), `amount` (øre, alltid positivt), `direction` (`out`/`in`), `bankType`, `rawText`, `merchantId`, `isPurchase`, `unnecessary`, `reviewedAt` (`null` til uka er ferdig), `duplicateChecked`, `importId`. Kom i schemaVersion 5.
 - `merchants`: `key` (renset tekst, unik), `name`, `icon`, `suggest` (`auto`, `always`, `never`), `habitId`. Kom i schemaVersion 5.
+- `subscriptions`: `name`, `amount` (øre per trekk), `interval` (måneder mellom trekk: 1, 3, 6 eller 12), `firstOn` (`åååå-mm-dd`, datoen de andre trekkene regnes fra), `merchantId` (butikken forslaget kom fra, eller `null`). Ikonet velges ut fra navnet. Kom i schemaVersion 6.
 - `meta`: nøkkel/verdi med `schemaVersion`, `deviceId` og `lastImport` (tidspunkt og antall reserverte kjøp)
 
 `entries.transactionId` peker på banklinjen kjøpet kom fra, og er `null` for alt som er logget manuelt.
@@ -96,6 +98,7 @@ js/db.js           IndexedDB
 js/state.js        tilstand i minnet og handlinger
 js/receipts.js     import, uker og markering på kvitteringen
 js/compare.js      sammenligning av uker og måneder, og trend (rene funksjoner)
+js/subscriptions.js  neste trekk, summer og forslag (rene funksjoner)
 js/bank/           lesing av bankfil, butikker og regler (rene funksjoner)
 js/stats.js        summer per periode og uke
 js/format.js       tall og datoer (nb-NO)

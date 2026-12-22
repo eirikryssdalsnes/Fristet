@@ -1,2 +1,2 @@
 // Appversjon som vises under Innstillinger. Følger CHANGELOG.md.
-export const VERSION = '0.10.0';
+export const VERSION = '0.11.0';

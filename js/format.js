@@ -76,6 +76,7 @@ export function plural(n, one, many) {
 
 const dayMonth = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' });
 const dayMonthLong = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long' });
+const monthLong = new Intl.DateTimeFormat(LOCALE, { month: 'long' });
 const weekdayDate = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 const weekdayName = new Intl.DateTimeFormat(LOCALE, { weekday: 'long' });
 const time = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
@@ -109,6 +110,12 @@ export function shortDate(date) {
 
 export function longDate(date) {
   return dayMonthLong.format(date);
+}
+
+/** «Desember» */
+export function monthName(date) {
+  const s = monthLong.format(date);
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 /** «Mandag 15. desember» */
