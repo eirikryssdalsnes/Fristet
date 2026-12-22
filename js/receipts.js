@@ -33,6 +33,28 @@ export function defaultWeek() {
   return fresh.pop() ?? weekKeys().pop() ?? null;
 }
 
+/** Den første uka med nye kjøp i et tidsrom, for eksempel en måned. */
+export function firstNewWeek(start, end) {
+  return linesBetween(start, end).filter(t => isPurchase(t) && isNew(t)).map(weekKey).sort()[0];
+}
+
+function linesBetween(start, end) {
+  const [from, to] = [dateKey(start), dateKey(end)];
+  return state.transactions().filter(t => t.bookedOn >= from && t.bookedOn < to);
+}
+
+/** Hva som er hentet fra banken, til compare.js. null når ingenting er importert. */
+export function bankCoverage() {
+  const days = state.transactions().map(t => t.bookedOn).sort();
+  if (!days.length) return null;
+  const last = state.lastImport();
+  return {
+    from: parseDateKey(days[0]),
+    importedAt: last ? new Date(last.at) : parseDateKey(days[days.length - 1]),
+    lines: linesBetween
+  };
+}
+
 /** Antall kjøp som ikke er gått gjennom, i alle uker. */
 export const newCount = () => state.transactions().filter(t => isPurchase(t) && isNew(t)).length;
 
