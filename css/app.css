@@ -245,8 +245,8 @@ h1, h2, h3, p {
 
 .sparkline-wrap {
   position: relative;
-  height: 76px;
-  margin: 22px calc(var(--s-4) * -1) 0;
+  height: 96px;
+  margin: 10px calc(var(--s-4) * -1) 0;
 }
 
 .sparkline {

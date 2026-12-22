@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 0.11.2
+
+- Kurven på Hjem har brattere helninger.
+
 ## 0.11.1
 
 - Linjegrafen på Hjem er nå en myk kurve i stedet for en hakkete trapp, i både Spart og Brukt. Den bruker hele høyden, og punktet til slutt kuttes ikke lenger av skjermkanten.

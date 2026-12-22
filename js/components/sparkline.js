@@ -7,7 +7,7 @@
 
 const WIDTH = 390;
 const END_X = 374;  // punktet til slutt står på linje med kanten av kortene
-const HEIGHT = 76;
+const HEIGHT = 96;
 const PAD_Y = 10;
 const DAY = 86400000;
 const MAX_SPAN = 30 * DAY;
