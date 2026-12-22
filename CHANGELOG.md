@@ -1,5 +1,10 @@
 # Endringslogg
 
+## 0.12.0
+
+- Brukt viser nå månedens sum øverst («Brukt i desember»), og kurven følger måneden. Uka og totalen står under. Spart er uendret.
+- Brukt og Abonnement har fått en roligere, litt rødere farge i alt fra bakgrunn til ikoner og grafer.
+
 ## 0.11.2
 
 - Kurven på Hjem har brattere helninger.

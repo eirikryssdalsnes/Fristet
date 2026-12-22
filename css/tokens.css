@@ -37,7 +37,7 @@
   --overlay-strong: rgb(0 0 0 / 0.7);
   --shadow-float: 0 8px 24px rgb(0 0 0 / 0.5);
 
-  /* Vanefarger i lister og ringgraf: grønntoner her, oransje i Brukt (nederst i filen) */
+  /* Vanefarger i lister og ringgraf: grønntoner her, rødlige leirtoner i Brukt (nederst i filen) */
   --habit-1: #3F9A68;
   --habit-2: #2A7048;
   --habit-3: #6B9440;
@@ -88,19 +88,20 @@
   --fs-micro: 11px;
 }
 
-/* Brukt: samme skjermer i dempet oransje, så det er tydelig hva som logges. */
+/* Brukt og Abonnement: samme skjermer i en rolig, rødlig leirfarge. */
 :root[data-mode="spent"] {
-  --accent: #D08C67;
-  --accent-text: #E9AE8D;
-  --accent-soft: rgb(208 140 103 / 0.16);
-  --glow: #74432D;
-  --glow-fade: rgb(116 67 45 / 0);
-  --bar-fill: #E9AE8D;
-  --habit-1: #C9743F;
-  --habit-2: #914B2B;
-  --habit-3: #BC8433;
-  --habit-4: #B4553C;
-  --habit-5: #A86A4A;
-  --habit-6: #99702F;
-  --habit-none: #A97F69;
+  --accent: #C47D6B;
+  --accent-text: #E2AC9E;
+  --accent-soft: rgb(196 125 107 / 0.16);
+  --glow: #633830;
+  --glow-fade: rgb(99 56 48 / 0);
+  --bar-fill: #E2AC9E;
+  --danger: #F2695C;                   /* klarere rød, så «Slett» skiller seg fra aksenten */
+  --habit-1: #B2604E;
+  --habit-2: #7E4238;
+  --habit-3: #B27B62;
+  --habit-4: #9A4F58;
+  --habit-5: #8E6865;
+  --habit-6: #805749;
+  --habit-none: #997A72;
 }

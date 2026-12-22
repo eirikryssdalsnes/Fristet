@@ -4,7 +4,7 @@ import * as state from '../state.js';
 import * as stats from '../stats.js';
 import * as receipts from '../receipts.js';
 import { esc, reducedMotion } from '../dom.js';
-import { kr, krNumber, krParts, clock, dayHeading, plural, weekLabel, parseDateKey } from '../format.js';
+import { kr, krNumber, krParts, clock, dayHeading, plural, weekLabel, monthName, parseDateKey } from '../format.js';
 import { logHabit } from '../actions.js';
 import { icon, goalDot } from '../components/icons.js';
 import { sparkline } from '../components/sparkline.js';
@@ -24,13 +24,13 @@ let countFrame = 0;
 // Det som skiller Spart og Brukt på denne skjermen.
 const COPY = {
   saved: {
-    total: 'Spart totalt',
+    label: () => 'Spart totalt',
     noneThisWeek: 'Ingenting spart denne uka ennå',
     empty: 'Trykk på en vane når du lar være å kjøpe noe.'
   },
   spent: {
-    total: 'Brukt unødvendig',
-    noneThisWeek: 'Ingen unødvendige kjøp denne uka',
+    label: now => `Brukt i ${monthName(now).toLowerCase()}`,
+    noneThisWeek: 'Ingenting denne uka',
     empty: 'Trykk på en vane når du kjøpte noe du ikke trengte.'
   }
 };
@@ -41,20 +41,30 @@ function heroAmount(ore) {
   return `<span class="hero-kr">${kroner}</span><span class="hero-ore">${rest} kr</span>`;
 }
 
+/** Det som teller i det store tallet og kurven: alt i Spart, bare denne måneden i Brukt. */
+function heroEntries(entries, now) {
+  if (state.mode() === 'saved') return entries;
+  const [start, end] = stats.periodRange('maned', now);
+  return entries.filter(e => new Date(e.at) >= start && new Date(e.at) < end);
+}
+
 function hero(entries) {
-  const sum = stats.total(entries);
-  const [start, end] = stats.periodRange('uke');
+  const now = new Date();
+  const counted = heroEntries(entries, now);
+  const sum = stats.total(counted);
+  const [start, end] = stats.periodRange('uke', now);
   const week = stats.sumBetween(entries, start, end);
   const delta = week > 0
     ? `<span class="hero-delta-value">+${kr(week)}</span> denne uka`
     : copy().noneThisWeek;
+  const allTime = state.mode() === 'spent' && entries.length ? ` · ${kr(stats.total(entries))} totalt` : '';
   return `
     <div class="hero">
-      <span class="pill-label">${copy().total}</span>
+      <span class="pill-label">${copy().label(now)}</span>
       <p class="hero-amount" data-total="${sum}">${heroAmount(shownTotal ?? sum)}</p>
-      <p class="hero-delta">${delta}</p>
+      <p class="hero-delta">${delta}${allTime}</p>
     </div>
-    ${sparkline(entries, { pulse: Boolean(justLogged) })}`;
+    ${sparkline(counted, { pulse: Boolean(justLogged) })}`;
 }
 
 /** De vanene som brukes mest i visningen, og «Annet» for resten. Likt i Spart og Brukt. */
