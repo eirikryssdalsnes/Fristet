@@ -69,7 +69,7 @@ function actions(shown) {
     </div>`;
 }
 
-/** Veien inn til kvitteringen. Ligger alltid her, siden kvitteringen ikke har egen fane. */
+/** Veien inn til kvitteringen. Ligger bare i Brukt, siden kvitteringen viser faktiske utgifter. */
 function receiptCard() {
   const fresh = receipts.newCount();
   const status = fresh
@@ -181,8 +181,7 @@ export function render(el) {
     </div>
     ${hero(entries)}
     ${actions(shown)}
-    ${receiptCard()}
-    ${state.mode() === 'saved' ? nearestGoal() : ''}
+    ${state.mode() === 'saved' ? nearestGoal() : receiptCard()}
     ${recent(entries)}`;
 
   const amountEl = el.querySelector('.hero-amount');

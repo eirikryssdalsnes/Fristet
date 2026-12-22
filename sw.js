@@ -1,7 +1,7 @@
 // Service worker: gjør appen tilgjengelig offline.
 // Øk CACHE_VERSION ved hver publisering, ellers henter ikke iPhonen nye filer.
 
-const CACHE_VERSION = 19;
+const CACHE_VERSION = 20;
 const CACHE = `fristet-v${CACHE_VERSION}`;
 
 // Alle filer appen trenger for å starte uten nett.

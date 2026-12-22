@@ -123,6 +123,7 @@ function renderEmpty(el) {
 
 function bindCommon(el) {
   el.querySelector('[data-back]').addEventListener('click', () => {
+    state.setMode('spent'); // kortet inn hit ligger i Brukt
     if (history.length > 1) history.back();
     else location.hash = '#/';
   });

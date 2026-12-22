@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 0.9.2
+
+- Ukens kvittering ligger bare i Brukt, ikke i Spart.
+
 ## 0.9.1
 
 - Rettet: ikoner og ringgraf følger visningen. Spart har bare grønntoner, og Brukt har bare oransjetoner.
