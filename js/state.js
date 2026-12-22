@@ -12,6 +12,7 @@ const state = {
   goals: [],    // alle mål som ikke er slettet
   transactions: [], // banklinjer som ikke er slettet
   merchants: [],    // butikker som ikke er slettet
+  subscriptions: [], // faste trekk som ikke er slettet
   unmarked: [],     // slettede registreringer som hører til en banklinje, og kan gjenopprettes
   lastImport: null, // { at, reserved } fra forrige bankfil
   mode: 'saved' // hva skjermene viser: «saved» (Spart) eller «spent» (Brukt). Lagres ikke.
@@ -23,14 +24,15 @@ const alive = r => !r.deletedAt;
 const byOrder = (a, b) => a.order - b.order;
 
 export async function load() {
-  const [habits, entries, goals, transactions, merchants, lastImport] = await Promise.all([
-    ...['habits', 'entries', 'goals', 'transactions', 'merchants'].map(db.getAll), db.getMeta('lastImport')
+  const [habits, entries, goals, transactions, merchants, subscriptions, lastImport] = await Promise.all([
+    ...['habits', 'entries', 'goals', 'transactions', 'merchants', 'subscriptions'].map(db.getAll), db.getMeta('lastImport')
   ]);
   state.habits = habits.filter(alive).sort(byOrder);
   state.entries = entries.filter(alive).sort((a, b) => a.at.localeCompare(b.at));
   state.goals = goals.filter(alive).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   state.transactions = transactions.filter(alive);
   state.merchants = merchants.filter(alive);
+  state.subscriptions = subscriptions.filter(alive);
   state.unmarked = entries.filter(e => !alive(e) && e.transactionId);
   state.lastImport = lastImport ?? null;
   await syncGoals();
@@ -56,6 +58,8 @@ export const transactions = () => state.transactions;
 export const transaction = id => state.transactions.find(t => t.id === id);
 export const merchants = () => state.merchants;
 export const merchant = id => state.merchants.find(m => m.id === id);
+export const subscriptions = () => state.subscriptions;
+export const subscription = id => state.subscriptions.find(s => s.id === id);
 export const lastImport = () => state.lastImport;
 /** Registreringen som hører til en banklinje, også når den er slettet. */
 export const linkedEntry = id => [...state.entries, ...state.unmarked].find(e => e.transactionId === id);
@@ -196,6 +200,19 @@ export async function commit(changes) {
   };
 }
 
+// Abonnementer
+
+/** Lagrer et nytt abonnement (id = null) eller endrer et som finnes. */
+export function saveSubscription(id, fields) {
+  const record = id ? { ...subscription(id), ...fields } : db.build({ merchantId: null, ...fields });
+  return commit({ subscriptions: [record] });
+}
+
+/** Myk sletting. Returnerer en funksjon som angrer. */
+export function removeSubscription(id) {
+  return commit({ subscriptions: [{ ...subscription(id), deletedAt: new Date().toISOString() }] });
+}
+
 // Vaner
 
 export async function addHabit({ name, icon, amount }) {
@@ -277,6 +294,12 @@ export function habitColor(id) {
   if (!id) return 'var(--habit-none)';
   const i = state.habits.findIndex(h => h.id === id);
   return `var(--habit-${(Math.max(0, i) % 6) + 1})`;
+}
+
+/** Fargen et abonnement har i lista, etter rekkefølgen de ble lagt inn i. */
+export function subscriptionColor(id) {
+  const ordered = [...state.subscriptions].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return `var(--habit-${(Math.max(0, ordered.findIndex(s => s.id === id)) % 6) + 1})`;
 }
 
 /** Setter eller fjerner completedAt slik at det stemmer med fremdriften. */

@@ -10,9 +10,9 @@ const DB_NAME = 'fristet';
 
 // SCHEMA_VERSION er både IndexedDB-versjonen og schemaVersion i meta.
 // Øk den bare sammen med et nytt steg i MIGRATIONS.
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
-export const STORES = ['habits', 'entries', 'goals', 'transactions', 'merchants'];
+export const STORES = ['habits', 'entries', 'goals', 'transactions', 'merchants', 'subscriptions'];
 
 // Eksempelvanene som legges inn første gang appen åpnes.
 const SEED_HABITS = [
@@ -97,6 +97,11 @@ const MIGRATIONS = {
       if (cursor.value.transactionId === undefined) cursor.update({ ...cursor.value, transactionId: null });
       cursor.continue();
     };
+  },
+
+  // v6: abonnementer og andre faste trekk. Ny tabell, ingenting annet endres.
+  6(db) {
+    db.createObjectStore('subscriptions', { keyPath: 'id' });
   }
 };
 
