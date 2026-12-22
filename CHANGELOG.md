@@ -1,5 +1,11 @@
 # Endringslogg
 
+## 0.13.0
+
+- «Ukens kvittering» vises på Hjem i Brukt fra mandag, og bare til forrige uke er importert og klassifisert.
+- Ny side: Banktransaksjoner, med alle uker fra banken. Ligger under Historikk i Brukt.
+- Totalen er fjernet fra Hjem i Brukt. Der står bare måneden, med uka under.
+
 ## 0.12.0
 
 - Brukt viser nå månedens sum øverst («Brukt i desember»), og kurven følger måneden. Uka og totalen står under. Spart er uendret.

@@ -13,6 +13,7 @@ import * as weekView from './views/week.js';
 import * as goalsView from './views/goals.js';
 import * as receiptView from './views/receipt.js';
 import * as storesView from './views/stores.js';
+import * as transactionsView from './views/transactions.js';
 import * as subscriptionsView from './views/subscriptions.js';
 
 const TABS = [
@@ -32,6 +33,7 @@ const ROUTES = [
   { pattern: /^\/mal$/, tab: '/', view: goalsView },
   { pattern: /^\/abonnement$/, tab: '/abonnement', view: subscriptionsView, mode: 'spent' },
   { pattern: /^\/kvittering(?:\/(\d{4}-\d{2}-\d{2}))?$/, tab: null, view: receiptView, mode: 'spent' },
+  { pattern: /^\/transaksjoner$/, tab: '/oversikt', view: transactionsView, mode: 'spent' },
   { pattern: /^\/innstillinger$/, tab: '/', view: settings },
   { pattern: /^\/butikker$/, tab: '/', view: storesView }
 ];

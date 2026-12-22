@@ -2,6 +2,7 @@
 
 import * as state from '../state.js';
 import * as stats from '../stats.js';
+import { bankRow } from './transactions.js';
 import { kr, weekLabel, weekRange, dateKey } from '../format.js';
 import { weekBars } from '../components/bars.js';
 import { icon } from '../components/icons.js';
@@ -47,6 +48,7 @@ export function render(el) {
       <span class="topbar-space" aria-hidden="true"></span>
     </div>
     <div class="page-head" style="margin-top: var(--s-3)"><h1 class="page-title">Historikk</h1></div>
+    ${state.mode() === 'spent' ? bankRow() : ''}
     ${groups.map((g, i) => `
       <section class="${i ? 'section' : ''}">
         ${g.year !== thisYear ? `<div class="section-head"><h2 class="section-title">${g.year}</h2></div>` : ''}

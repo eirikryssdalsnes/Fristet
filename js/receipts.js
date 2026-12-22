@@ -9,8 +9,6 @@ import { decode, parseStatement } from './bank/parse.js';
 import { findDuplicate, identicalLines } from './bank/match.js';
 import { planImport, planFinish, planToggle, planMerchant, suggestion } from './bank/plan.js';
 
-const STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
-
 const now = () => new Date().toISOString();
 const isPurchase = t => t.isPurchase;
 const isNew = t => !t.reviewedAt;
@@ -55,13 +53,22 @@ export function bankCoverage() {
   };
 }
 
-/** Antall kjøp som ikke er gått gjennom, i alle uker. */
-export const newCount = () => state.transactions().filter(t => isPurchase(t) && isNew(t)).length;
-
-/** Er det mer enn sju dager siden forrige import, eller er ingenting importert? */
-export function importIsDue() {
+/** Er forrige uke ikke hentet ennå? Den er komplett først når det importeres etter søndag. */
+export function importIsDue(today = new Date()) {
   const last = state.lastImport();
-  return !last || Date.now() - new Date(last.at) > STALE_AFTER_MS;
+  return !last || new Date(last.at) < startOfWeek(today);
+}
+
+/**
+ * Det som gjenstår av kvitteringen for ukene som er over, eller null når alt er klassifisert.
+ * Kjøp fra uka som pågår, venter til mandag.
+ * @returns {{ count: number, key: string|null }|null}  count = 0 når uka må importeres først
+ */
+export function weekTask(today = new Date()) {
+  const monday = dateKey(startOfWeek(today));
+  const waiting = state.transactions().filter(t => isPurchase(t) && isNew(t) && t.bookedOn < monday);
+  if (waiting.length) return { count: waiting.length, key: waiting.map(weekKey).sort().pop() };
+  return importIsDue(today) ? { count: 0, key: null } : null;
 }
 
 /** Alt som skal vises på kvitteringen for en uke. */

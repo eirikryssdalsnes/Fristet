@@ -1437,6 +1437,12 @@ a.row:active {
   background: var(--card);
 }
 
+.bank-row {
+  margin-bottom: var(--s-4);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
 .week-switch {
   display: flex;
   align-items: center;

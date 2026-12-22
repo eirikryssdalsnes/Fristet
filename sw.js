@@ -1,7 +1,7 @@
 // Service worker: gjør appen tilgjengelig offline.
 // Øk CACHE_VERSION ved hver publisering, ellers henter ikke iPhonen nye filer.
 
-const CACHE_VERSION = 25;
+const CACHE_VERSION = 26;
 const CACHE = `fristet-v${CACHE_VERSION}`;
 
 // Alle filer appen trenger for å starte uten nett.
@@ -56,6 +56,7 @@ const ASSETS = [
   './js/views/receipt.js',
   './js/views/stores.js',
   './js/views/subscriptions.js',
+  './js/views/transactions.js',
   './icons/apple-touch-icon.png',
   './icons/favicon.svg',
   './icons/favicon-32.png',

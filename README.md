@@ -51,6 +51,7 @@ Transaksjonslisten lastes ned som CSV i nettbanken til Nordea og velges i appen.
 - `js/bank/parse.js` finner kolonnene på navn (`Bokføringsdato`, `Beløp`, `Tittel`, `Betalingstype`) og leser UTF-8 og Windows-1252.
 - Bare «Visa varekjøp …» og «Varekjøp» der penger går ut, er kjøp. Reserverte rader lagres ikke.
 - `js/bank/merchants.js` er ordlisten over butikker. Nye butikker legges til der.
+- Påminnelsen på Hjem (Brukt) kommer mandag og blir til forrige uke er importert og klassifisert. Alle uker ligger under Historikk → Banktransaksjoner.
 - Kjøp telles først når uka er ferdig. Da får hver markerte linje én registrering i `entries`.
 
 Repoet er offentlig: ekte bankfiler skal aldri legges inn. `.gitignore` stopper `*.csv` og `*.xlsx`, bortsett fra oppdiktede data i `tests/data/`.

@@ -4,7 +4,7 @@ import * as state from '../state.js';
 import * as stats from '../stats.js';
 import * as receipts from '../receipts.js';
 import { esc, reducedMotion } from '../dom.js';
-import { kr, krNumber, krParts, clock, dayHeading, plural, weekLabel, monthName, parseDateKey } from '../format.js';
+import { kr, krNumber, krParts, clock, dayHeading, weekLabel, monthName } from '../format.js';
 import { logHabit } from '../actions.js';
 import { icon, goalDot } from '../components/icons.js';
 import { sparkline } from '../components/sparkline.js';
@@ -30,7 +30,7 @@ const COPY = {
   },
   spent: {
     label: now => `Brukt i ${monthName(now).toLowerCase()}`,
-    noneThisWeek: 'Ingenting denne uka',
+    noneThisWeek: 'Ingen unødvendige kjøp denne uka',
     empty: 'Trykk på en vane når du kjøpte noe du ikke trengte.'
   }
 };
@@ -57,12 +57,11 @@ function hero(entries) {
   const delta = week > 0
     ? `<span class="hero-delta-value">+${kr(week)}</span> denne uka`
     : copy().noneThisWeek;
-  const allTime = state.mode() === 'spent' && entries.length ? ` · ${kr(stats.total(entries))} totalt` : '';
   return `
     <div class="hero">
       <span class="pill-label">${copy().label(now)}</span>
       <p class="hero-amount" data-total="${sum}">${heroAmount(shownTotal ?? sum)}</p>
-      <p class="hero-delta">${delta}${allTime}</p>
+      <p class="hero-delta">${delta}</p>
     </div>
     ${sparkline(counted, { pulse: Boolean(justLogged) })}`;
 }
@@ -79,16 +78,16 @@ function actions(shown) {
     </div>`;
 }
 
-/** Veien inn til kvitteringen. Ligger bare i Brukt, siden kvitteringen viser faktiske utgifter. */
+/** Påminnelsen om kvitteringen. Kommer hver mandag i Brukt, og blir til uka er klassifisert. */
 function receiptCard() {
-  const fresh = receipts.newCount();
-  const status = fresh
-    ? `${fresh} ${plural(fresh, 'nytt', 'nye')} kjøp`
-    : receipts.importIsDue()
-      ? 'Importer fra Nordea'
-      : `${weekLabel(parseDateKey(receipts.defaultWeek()))} er ferdig`;
+  const now = new Date();
+  const task = receipts.weekTask(now);
+  if (!task) return '';
+  const status = task.count
+    ? `${task.count} kjøp å gå gjennom`
+    : `Legg inn kjøpene fra ${weekLabel(stats.addDays(now, -7)).toLowerCase()}`;
   return `
-    <a class="row receipt-card" href="#/kvittering">
+    <a class="row receipt-card" href="#/kvittering${task.key ? `/${task.key}` : ''}">
       <span class="icon-dot icon-dot-accent">${icon('receipt', 22)}</span>
       <span class="row-main"><span class="row-title">Ukens kvittering</span><span class="row-sub">${status}</span></span>
       <span class="row-chevron">${icon('chevron', 20)}</span>
