@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 0.11.1
+
+- Linjegrafen på Hjem er nå en myk kurve i stedet for en hakkete trapp, i både Spart og Brukt. Den bruker hele høyden, og punktet til slutt kuttes ikke lenger av skjermkanten.
+
 ## 0.11.0
 
 - Ny side i underlinjen: Abonnement. Viser hva alt du betaler fast, koster i måneden og året, hva som gjenstår denne måneden, og når hvert trekk kommer.

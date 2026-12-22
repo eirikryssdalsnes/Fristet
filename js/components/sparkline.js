@@ -1,86 +1,76 @@
 // Linjegraf under totalsummen: hvordan totalen har vokst over tid.
 //
-// x-aksen er tid (siste 30 dager, eller kortere når appen er ny). Er historikken
-// kortere enn tre dager, fordeles trinnene jevnt i stedet, så linjen ikke blir
-// ett stup helt til høyre. Hver registrering er en kort stigning. y-aksen går til et «pent» tall over totalen
-// (100, 200, 500, 1 000 …), så hvert trykk synlig løfter linjen.
+// x-aksen er de siste 30 dagene, eller kortere når appen er ny. Totalen leses av noen få
+// ganger med lik avstand, og punktene bindes sammen med en myk kurve. Én stigning per
+// registrering ville blitt en hakkete trapp når det er mange. Er historikken kortere enn
+// tre dager, fordeles registreringene jevnt i stedet for etter klokkeslett.
 
 const WIDTH = 390;
+const END_X = 374;  // punktet til slutt står på linje med kanten av kortene
 const HEIGHT = 76;
 const PAD_Y = 10;
 const DAY = 86400000;
 const MAX_SPAN = 30 * DAY;
 const TIME_AXIS_FROM = 3 * DAY;
-const TIME_RAMP = 8; // bredden på en stigning i tidsvisningen, av 390
+const SEGMENTS = 10;
 
-/** Minste tall på formen 1, 2 eller 5 · 10^n som er minst like stort som v. */
-export function niceCeil(v) {
-  if (v <= 0) return 1;
-  const exp = Math.pow(10, Math.floor(Math.log10(v)));
-  for (const m of [1, 2, 5, 10]) {
-    if (m * exp >= v) return m * exp;
-  }
-  return 10 * exp;
-}
-
-/** Punktene i grafen som [x, verdi i øre], med trinn ved hver registrering. */
-export function stepPoints(entries, now = new Date()) {
+/** Punktene i grafen som [x, total i øre]. Første punkt er totalen da perioden startet. */
+export function linePoints(entries, now = new Date()) {
   const sorted = [...entries].sort((a, b) => a.at.localeCompare(b.at));
-  const first = sorted.length ? new Date(sorted[0].at).getTime() : now.getTime();
-  if (now - first < TIME_AXIS_FROM) return evenSteps(sorted);
-  const span = Math.min(MAX_SPAN, now - first);
-  const start = now - span;
+  if (!sorted.length) return [[0, 0], [END_X, 0]];
+  const totals = [0];
+  for (const e of sorted) totals.push(totals[totals.length - 1] + e.amount);
 
-  let value = 0;
-  for (const e of sorted) {
-    if (new Date(e.at).getTime() < start) value += e.amount;
-  }
-  const base = value;
-  // Bankkjøp ligger kl. 12, som kan være litt frem i tid samme dag.
-  const x = t => Math.min(WIDTH, ((t - start) / span) * WIDTH);
-  const points = [[0, value]];
-  for (const e of sorted) {
-    const t = new Date(e.at).getTime();
-    if (t < start) continue;
-    // Kort skrå stigning i stedet for et loddrett trinn. Ligger to registreringer tett,
-    // starter den der forrige sluttet, så linjen aldri går bakover.
-    const previousX = points[points.length - 1][0];
-    points.push([Math.max(previousX, x(t) - TIME_RAMP), value]);
-    value += e.amount;
-    points.push([x(t), value]);
-  }
-  points.push([WIDTH, value]);
-  return { points, base, top: base + niceCeil(value - base) };
+  const age = now - new Date(sorted[0].at);
+  const byTime = age >= TIME_AXIS_FROM;
+  const span = Math.min(MAX_SPAN, age);
+  const segments = Math.min(SEGMENTS, byTime ? Math.floor(age / DAY) : sorted.length);
+  // Hvor mange registreringer som er gjort når andelen f av perioden har gått.
+  const countAt = f => {
+    if (f === 1) return sorted.length; // bankkjøp ligger kl. 12, som kan være litt frem i tid
+    if (!byTime) return Math.round(f * sorted.length);
+    const until = now - span + f * span;
+    return sorted.filter(e => new Date(e.at) < until).length;
+  };
+  return Array.from({ length: segments + 1 }, (_, i) => [(i / segments) * END_X, totals[countAt(i / segments)]]);
 }
 
-/** Jevnt fordelte trinn, ett per registrering (brukes når appen er ny). */
-function evenSteps(sorted) {
-  const gap = WIDTH / (sorted.length + 1);
-  let value = 0;
-  const points = [[0, 0]];
-  sorted.forEach((e, i) => {
-    const x = gap * (i + 1);
-    points.push([x - gap * 0.45, value]);
-    value += e.amount;
-    points.push([x, value]);
+/**
+ * Myk kurve gjennom punktene (monoton kubisk interpolasjon). Kurven går aldri over eller
+ * under punktene den går mellom, så totalen ser aldri ut til å synke.
+ */
+export function smoothPath(points) {
+  const slopes = points.slice(1).map(([x, y], i) => (y - points[i][1]) / (x - points[i][0]));
+  const tangents = points.map((_, i) => {
+    const [before, after] = [slopes[i - 1], slopes[i]];
+    if (before === undefined) return after;
+    if (after === undefined) return before;
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
   });
-  points.push([WIDTH, value]);
-  return { points, base: 0, top: niceCeil(value) };
+  const n = v => v.toFixed(1);
+  return points.map(([x, y], i) => {
+    if (!i) return `M${n(x)} ${n(y)}`;
+    const [px, py] = points[i - 1];
+    const third = (x - px) / 3;
+    return `C${n(px + third)} ${n(py + tangents[i - 1] * third)} ${n(x - third)} ${n(y - tangents[i] * third)} ${n(x)} ${n(y)}`;
+  }).join('');
 }
 
 /** @param {boolean} pulse  gi siste punkt en kort markering (etter ny logging) */
 export function sparkline(entries, { pulse = false } = {}) {
-  const { points, base, top } = stepPoints(entries);
-  const y = v => HEIGHT - PAD_Y - ((v - base) / (top - base)) * (HEIGHT - 2 * PAD_Y);
-  const d = points.map(([px, v], i) => `${i ? 'L' : 'M'}${px.toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+  const values = linePoints(entries);
+  const base = values[0][1];
+  const rise = values[values.length - 1][1] - base;
+  // Uten økning i perioden ligger linjen flatt nederst.
+  const points = values.map(([x, v]) => [x, HEIGHT - PAD_Y - (rise ? (v - base) / rise : 0) * (HEIGHT - 2 * PAD_Y)]);
+  const [lx, ly] = points[points.length - 1];
   const empty = !entries.length;
-  const [lx, lv] = points[points.length - 1];
   // Punktet er HTML, så det forblir rundt selv om grafen strekkes i bredden.
   return `
     <div class="sparkline-wrap">
       <svg class="sparkline" viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="none" fill="none" aria-hidden="true">
-        <path class="${empty ? 'is-empty' : ''}" d="${d}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        <path class="${empty ? 'is-empty' : ''}" d="${smoothPath(points)}${empty ? `H${WIDTH}` : ''}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
       </svg>
-      ${empty ? '' : `<span class="sparkline-dot ${pulse ? 'is-new' : ''}" style="left: calc(${(lx / WIDTH * 100).toFixed(2)}% - 5px); top: ${(y(lv) - 5).toFixed(1)}px" aria-hidden="true"></span>`}
+      ${empty ? '' : `<span class="sparkline-dot ${pulse ? 'is-new' : ''}" style="left: calc(${(lx / WIDTH * 100).toFixed(2)}% - 5px); top: ${(ly - 5).toFixed(1)}px" aria-hidden="true"></span>`}
     </div>`;
 }

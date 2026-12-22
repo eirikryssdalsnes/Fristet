@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { shares, progressPct, isSpent, byHabit, mostUsed } from '../js/stats.js';
-import { niceCeil, stepPoints } from '../js/components/sparkline.js';
+import { linePoints, smoothPath } from '../js/components/sparkline.js';
 
 let failed = 0;
 function test(name, fn) {
@@ -34,13 +34,6 @@ test('fremdrift viser ikke 100 % før målet er nådd', () => {
   assert.equal(progressPct(0, 200000), 0);
 });
 
-test('niceCeil gir 1, 2 eller 5 ganger en tierpotens', () => {
-  assert.equal(niceCeil(87), 100);
-  assert.equal(niceCeil(120), 200);
-  assert.equal(niceCeil(4100), 5000);
-  assert.equal(niceCeil(5000), 5000);
-});
-
 test('bare registreringer med type «spent» er kjøp', () => {
   assert.equal(isSpent({ type: 'spent' }), true);
   assert.equal(isSpent({ type: 'saved' }), false);
@@ -66,18 +59,31 @@ test('de mest brukte vanene velges, i fast rekkefølge', () => {
   assert.equal(mostUsed(habits.slice(0, 2), [], 3).length, 2);
 });
 
-test('linjegrafen går aldri bakover i tid', () => {
-  const now = new Date('2026-12-18T12:00:00');
-  const entries = [20, 5, 4.99, 4.98, 1, 0.001].map(d => ({ amount: 4500, at: new Date(now - d * 86400000).toISOString() }));
-  const { points } = stepPoints(entries, now);
-  for (let k = 1; k < points.length; k++) assert.ok(points[k][0] >= points[k - 1][0], `punkt ${k}`);
+const NOW = new Date('2026-12-18T09:00:00');
+const ago = (days, amount = 4500) => ({ amount, at: new Date(NOW - days * 86400000).toISOString() });
+const later = { amount: 5900, at: new Date('2026-12-18T12:00:00').toISOString() }; // bankkjøp senere i dag
+
+test('linjegrafen går alltid fremover og oppover, og ender på totalen', () => {
+  for (const entries of [[ago(0)], [ago(1), ago(0.5), later], [20, 5, 4.99, 4.98, 1, 0.001].map(d => ago(d)), [ago(90), ago(40), ago(2), later]]) {
+    const points = linePoints(entries, NOW);
+    for (let k = 1; k < points.length; k++) {
+      assert.ok(points[k][0] > points[k - 1][0] && points[k][0] <= 390, `x ${k}`);
+      assert.ok(points[k][1] >= points[k - 1][1], `total ${k}`);
+    }
+    assert.equal(points[points.length - 1][1], entries.reduce((s, e) => s + e.amount, 0));
+  }
 });
 
-test('linjegrafen går ikke utenfor kanten når et bankkjøp ligger senere i dag', () => {
-  const now = new Date('2026-12-18T09:00:00');
-  const entries = [10, 0].map(d => ({ amount: 4500, at: new Date(new Date('2026-12-18T12:00:00') - d * 86400000).toISOString() }));
-  const { points } = stepPoints(entries, now);
-  for (let k = 1; k < points.length; k++) assert.ok(points[k][0] >= points[k - 1][0] && points[k][0] <= 390, `punkt ${k}`);
+test('linjegrafen starter på det som var logget før de siste 30 dagene', () => {
+  assert.equal(linePoints([ago(90), ago(40), ago(2)], NOW)[0][1], 9000);
+});
+
+test('kurven holder seg mellom punktene', () => {
+  const d = smoothPath([[0, 66], [30, 66], [60, 20], [90, 18], [120, 10]]);
+  const ys = d.match(/-?[\d.]+ -?[\d.]+/g).map(p => Number(p.split(' ')[1]));
+  assert.ok(!/NaN|Infinity/.test(d));
+  assert.ok(ys.every(y => y >= 10 && y <= 66), d);
+  assert.deepEqual(ys.slice(1, 4), [66, 66, 66]);
 });
 
 // icons.js er ren JavaScript uten DOM, så den kan også testes her.
