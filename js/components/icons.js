@@ -15,8 +15,6 @@ const UI = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   clock: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M12 8v4l3 2"/>',
   overview: '<path d="M12 4a8 8 0 1 0 8 8h-8Z"/><path d="M15 3.5A6.5 6.5 0 0 1 20.5 9H15Z"/>',
-  ring: '<path d="M12 4a8 8 0 1 1-7.4 5"/>',
-  bars: '<path d="M6 19v-6M12 19V6M18 19v-9"/>',
   backspace: '<path d="M9 6h10a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H9l-5.5-6Z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/>',
   import: '<path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
   receipt: '<path d="M6 3.5h12V20l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 20Z"/><path d="M9.5 8.5h5M9.5 12.5h5"/>',

@@ -1,5 +1,13 @@
 # Endringslogg
 
+## 0.10.0
+
+- Oversikt: bla mellom uker og måneder med pilene ved ringen, eller trykk på en søyle.
+- Nytt kort «Utvikling» viser perioden mot forrige uke eller måned, mot snittet, og trenden når det er en tydelig en.
+- En uke eller måned som ikke er over, sammenlignes bare til og med samme dag i de forrige.
+- Uker med kjøp som mangler eller ikke er gått gjennom, holdes utenfor sammenligningen.
+- Ring og søyler vises nå samtidig, så bryteren mellom dem er borte. «Uke for uke» er erstattet av søylene og lenken til Historikk.
+
 ## 0.9.2
 
 - Ukens kvittering ligger bare i Brukt, ikke i Spart.

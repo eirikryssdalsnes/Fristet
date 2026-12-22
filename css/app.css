@@ -544,17 +544,32 @@ a.row:active {
   color: var(--text);
 }
 
+.page-head .mode-switch {
+  margin: 0;
+}
+
 .topbar-space {
   width: var(--tap);
 }
 
 /* ---------- Oversikt ---------- */
 
+.ring-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  margin-top: var(--s-6);
+}
+
+.ring-row .round-btn:disabled {
+  opacity: 0.35;
+}
+
 .ring-wrap {
   position: relative;
-  width: 260px;
-  height: 260px;
-  margin: var(--s-6) auto var(--s-8);
+  flex: 0 1 240px;
+  aspect-ratio: 1;
 }
 
 .ring {
@@ -579,7 +594,7 @@ a.row:active {
 }
 
 .ring-sum {
-  font-size: 36px;
+  font-size: 34px;
   letter-spacing: -0.04em;
 }
 
@@ -588,43 +603,54 @@ a.row:active {
   color: var(--text-2);
 }
 
-.icon-toggle {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--r-pill);
+.development {
+  padding: var(--s-4) 0 var(--s-1);
+  border-radius: var(--r-card);
   background: var(--card);
 }
 
-.icon-toggle button {
+.period-chart {
+  position: relative;
+  margin: 0 var(--s-4);
+}
+
+/* Hele høyden over hver søyle kan trykkes */
+.bar-buttons {
+  position: absolute;
+  inset: 0;
   display: grid;
-  place-items: center;
-  width: 44px;
-  height: 38px;
-  border-radius: var(--r-pill);
-  color: var(--text-tab);
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 }
 
-.icon-toggle button[aria-pressed="true"] {
-  background: var(--card-3);
-  color: var(--text);
+.bar-buttons button {
+  border-radius: var(--r-inner);
 }
 
-.bars-head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s-1);
-  margin-top: var(--s-4);
+.trend-line {
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1 6;
 }
 
-/* Samme høyde som ringen, så siden ikke hopper ved bytte av visning */
-.bars-wrap {
-  display: flex;
-  align-items: flex-end;
-  height: 172px;
-  margin: var(--s-4) 0 var(--s-8);
+.compare {
+  list-style: none;
+  margin: var(--s-3) 0 0;
+  padding: 0;
+}
+
+.compare > li {
+  border-top: 0.5px solid var(--sep);
+}
+
+.compare .row-value {
+  color: var(--accent-text);
+}
+
+.compare-note {
+  font-size: var(--fs-small);
+  color: var(--text-2);
 }
 
 .period-bars {
@@ -643,6 +669,10 @@ a.row:active {
 
 .bar-value {
   fill: var(--text);
+  stroke: var(--card); /* kant i kortets farge, så tallet kan leses over en nabosøyle */
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
   font-size: 12px;
   font-family: var(--font-sans);
 }

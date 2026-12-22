@@ -15,10 +15,10 @@ export function addDays(date, days) {
 }
 
 export const PERIODS = [
-  { key: 'uke', label: 'Uke', center: 'Denne uka' },
-  { key: 'maned', label: 'Måned', center: 'Denne måneden' },
-  { key: 'ar', label: 'År', center: 'I år' },
-  { key: 'totalt', label: 'Totalt', center: 'Totalt' }
+  { key: 'uke', label: 'Uke' },
+  { key: 'maned', label: 'Måned' },
+  { key: 'ar', label: 'År' },
+  { key: 'totalt', label: 'Totalt' }
 ];
 
 /** Start og slutt [start, end) for en periode som inneholder now. */

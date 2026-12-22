@@ -19,6 +19,7 @@ Regnestykkene og bankdelen (lesing av fil, gjenkjenning, like kjøp og telling) 
 ```sh
 TZ=Europe/Oslo node tests/math.test.mjs
 TZ=Europe/Oslo node tests/bank.test.mjs
+TZ=Europe/Oslo node tests/compare.test.mjs
 ```
 
 Kjør dem før hver publisering.
@@ -94,6 +95,7 @@ js/app.js          oppstart og ruting
 js/db.js           IndexedDB
 js/state.js        tilstand i minnet og handlinger
 js/receipts.js     import, uker og markering på kvitteringen
+js/compare.js      sammenligning av uker og måneder, og trend (rene funksjoner)
 js/bank/           lesing av bankfil, butikker og regler (rene funksjoner)
 js/stats.js        summer per periode og uke
 js/format.js       tall og datoer (nb-NO)
