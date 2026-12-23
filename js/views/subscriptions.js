@@ -100,7 +100,6 @@ export function render(el) {
   const add = `<button class="round-btn" type="button" data-new aria-label="Nytt abonnement">${icon('plus', 22)}</button>`;
 
   el.innerHTML = `
-    <div class="glow" aria-hidden="true"></div>
     <div class="page-head"><h1 class="page-title">Abonnement</h1>${subscriptions.length ? add : ''}</div>
     ${subscriptions.length ? `
       ${hero(subscriptions)}

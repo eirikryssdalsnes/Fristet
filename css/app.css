@@ -81,6 +81,7 @@ h1, h2, h3, p {
 /* ---------- Layout ---------- */
 
 .app {
+  position: relative;
   min-height: 100dvh;
   max-width: 520px;
   margin: 0 auto;
@@ -96,15 +97,10 @@ h1, h2, h3, p {
     calc(env(safe-area-inset-left) + var(--s-4));
   outline: none;
   font-variant-numeric: tabular-nums;
-  animation: view-in var(--dur) var(--ease);
 }
 
 .view > * {
   position: relative;
-}
-
-@keyframes view-in {
-  from { opacity: 0; }
 }
 
 .topbar {
@@ -193,12 +189,35 @@ h1, h2, h3, p {
 
 /* ---------- Toppfelt på hjem ---------- */
 
+/* Begge fargene er tegnet ferdig. Bare gjennomsiktigheten endres, og det koster nesten ingenting. */
 .glow {
-  position: absolute !important;
+  position: absolute;
   inset: 0 0 auto 0;
   height: 540px;
-  background: radial-gradient(90% 70% at 20% 0%, var(--glow) 0%, var(--glow-fade) 70%);
   pointer-events: none;
+}
+
+.glow::before,
+.glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease);
+  will-change: opacity;
+}
+
+.glow::before {
+  background: radial-gradient(90% 70% at 20% 0%, var(--glow-saved) 0%, var(--glow-saved-fade) 70%);
+}
+
+.glow::after {
+  background: radial-gradient(90% 70% at 20% 0%, var(--glow-spent) 0%, var(--glow-spent-fade) 70%);
+}
+
+:root[data-glow][data-mode="saved"] .glow::before,
+:root[data-glow][data-mode="spent"] .glow::after {
+  opacity: 1;
 }
 
 .hero {
@@ -507,6 +526,69 @@ a.row:active {
   height: 28px;
 }
 
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Avatarvelgeren i registreringen */
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-3);
+  justify-items: center;
+}
+
+.avatar-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.avatar-option .avatar {
+  width: 60px;
+  height: 60px;
+  background: var(--card-2);
+  color: var(--text);
+}
+
+.avatar-option input:checked + .avatar {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent);
+}
+
+.avatar-option input:focus-visible + .avatar {
+  outline: 2px solid var(--text);
+  outline-offset: 5px;
+}
+
+.account-card p {
+  color: var(--text-2);
+  font-size: var(--fs-small);
+}
+
+.account-card .btn {
+  margin-top: var(--s-4);
+}
+
+.account-card .btn + .btn {
+  margin-top: var(--s-2);
+}
+
 .icon-dot {
   display: grid;
   place-items: center;
@@ -541,8 +623,6 @@ a.row:active {
   background: var(--bar);
   box-shadow: var(--shadow-float);
   transform: translateX(-50%);
-  -webkit-backdrop-filter: saturate(1.4) blur(16px);
-  backdrop-filter: saturate(1.4) blur(16px);
 }
 
 .tab {
@@ -559,10 +639,10 @@ a.row:active {
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
-.tab-notice {
+.tab-notice:not([hidden]) {
   position: absolute;
-  top: 8px;
-  right: 6px;
+  top: 5px;
+  right: 5px;
   width: 8px;
   height: 8px;
   border-radius: var(--r-pill);
@@ -701,20 +781,23 @@ a.row:active {
   letter-spacing: -0.04em;
 }
 
+.ring-sum.is-long {
+  font-size: 27px;
+}
+
 .ring-label {
   font-size: var(--fs-small);
   color: var(--text-2);
 }
 
 .development {
-  padding: var(--s-4) 0 var(--s-1);
+  padding: var(--s-4);
   border-radius: var(--r-card);
   background: var(--card);
 }
 
 .period-chart {
   position: relative;
-  margin: 0 var(--s-4);
 }
 
 /* Hele høyden over hver søyle kan trykkes */
@@ -734,26 +817,6 @@ a.row:active {
   stroke: var(--text);
   stroke-width: 2;
   stroke-linecap: round;
-  stroke-dasharray: 1 6;
-}
-
-.compare {
-  list-style: none;
-  margin: var(--s-3) 0 0;
-  padding: 0;
-}
-
-.compare > li {
-  border-top: 0.5px solid var(--sep);
-}
-
-.compare .row-value {
-  color: var(--accent-text);
-}
-
-.compare-note {
-  font-size: var(--fs-small);
-  color: var(--text-2);
 }
 
 .period-bars {
@@ -771,13 +834,20 @@ a.row:active {
 }
 
 .bar-value {
-  fill: var(--text);
-  stroke: var(--card); /* kant i kortets farge, så tallet kan leses over en nabosøyle */
-  stroke-width: 5px;
-  stroke-linejoin: round;
-  paint-order: stroke;
-  font-size: 12px;
-  font-family: var(--font-sans);
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font-size: var(--fs-caption);
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.bar-value.is-start {
+  transform: translate(0, -100%);
+}
+
+.bar-value.is-end {
+  transform: translate(-100%, -100%);
 }
 
 .bar-label.is-current {
@@ -869,15 +939,17 @@ a.row:active {
   font-size: 22px;
 }
 
-.chart-card .period-chart {
-  margin: 0;
-}
-
 .sheet-link {
   min-height: var(--tap);
   margin-bottom: var(--s-5);
   border-radius: var(--r-inner);
   background: var(--card-2);
+}
+
+.store-purchases ul {
+  list-style: none;
+  margin: 0 calc(var(--s-4) * -1);
+  padding: 0 0 6px;
 }
 
 /* ---------- Søk ---------- */

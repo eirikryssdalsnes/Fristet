@@ -1,12 +1,11 @@
-// Oversikt: velg uke, måned, år eller alt. Viser fordelingen, utviklingen og
-// hvordan perioden ligger an mot de forrige.
+// Oversikt: velg uke, måned, år eller alt. Viser fordelingen, og utviklingen med trend.
 
 import * as state from '../state.js';
 import * as stats from '../stats.js';
 import * as receipts from '../receipts.js';
-import { compare, canCompare, periodStart, shift } from '../compare.js';
+import { trendLine, canStep, periodStart, shift } from '../compare.js';
 import { esc } from '../dom.js';
-import { kr, krSigned, pct, plural, weekLabel, weekRange, shortDate, weekday } from '../format.js';
+import { kr, pct, plural, weekLabel, weekRange, shortDate } from '../format.js';
 import { habitDot, icon } from '../components/icons.js';
 import { ringChart, arcAt } from '../components/ring.js';
 import { periodBars } from '../components/period-bars.js';
@@ -14,7 +13,6 @@ import { segmented, bindSegmented } from '../components/segmented.js';
 import { modeSwitch, bindModeSwitch } from '../components/mode-switch.js';
 
 const PERIOD_KEY = 'fristet.period';
-const MAX_FRACTION = 10; // prosenten sier lite når forrige periode var nesten null
 const monthName = new Intl.DateTimeFormat('nb-NO', { month: 'long' });
 
 let period = readPeriod();
@@ -35,7 +33,6 @@ function savePeriod() {
 
 const isSpentMode = () => state.mode() === 'spent';
 const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
-const unit = n => (period === 'uke' ? plural(n, 'uke', 'uker') : plural(n, 'måned', 'måneder'));
 
 /** «uke 50», «november», eller «desember 2025» når det er et annet år. */
 function periodName(start) {
@@ -46,7 +43,7 @@ function periodName(start) {
 
 /** Tidsrommet som vises, med teksten i midten av ringen. */
 function view(entries, now = new Date()) {
-  if (canCompare(period)) {
+  if (canStep(period)) {
     const start = selected ?? periodStart(period, now);
     return {
       start,
@@ -68,7 +65,7 @@ function arrow(step, label, name, enabled) {
 
 const ringText = (top, sum, label) => `
   <span class="ring-top">${esc(top)}</span>
-  <span class="ring-sum">${kr(sum)}</span>
+  <span class="ring-sum ${kr(sum).length > 10 ? 'is-long' : ''}">${kr(sum)}</span>
   <span class="ring-label">${label}</span>`;
 
 /** Et trykk på en del av ringen lyser den opp og viser den i midten. Et nytt trykk, eller midten, nullstiller. */
@@ -93,10 +90,10 @@ function bindRing(container, rows) {
 
 function ring(rows, { start, title, label }, entries) {
   const sum = rows.reduce((s, r) => s + r.sum, 0);
-  const steps = canCompare(period);
+  const steps = canStep(period);
   const before = steps && entries.length > 0 && new Date(entries[0].at) < start;
   const after = steps && start < periodStart(period, new Date());
-  const name = unit(1);
+  const name = period === 'uke' ? 'uke' : 'måned';
   return `
     <div class="ring-row">
       ${steps ? arrow(-1, `Forrige ${name}`, 'back', before) : ''}
@@ -110,63 +107,9 @@ function ring(rows, { start, title, label }, entries) {
 
 // Utvikling
 
-function compareRow(title, sub, value, valueSub) {
-  return `
-    <li class="row">
-      <span class="row-main"><span class="row-title">${title}</span><span class="row-sub">${sub}</span></span>
-      <span class="row-end"><span class="row-value">${value}</span>${valueSub ? `<span class="row-sub">${valueSub}</span>` : ''}</span>
-    </li>`;
-}
-
-const diffText = diff => (diff === 0 ? 'Likt' : krSigned(diff));
-
-function fractionText({ diff, fraction }) {
-  if (!diff || fraction === null || Math.abs(fraction) > MAX_FRACTION) return '';
-  return `${diff < 0 ? '−' : '+'}${pct(Math.abs(fraction))}`;
-}
-
-function messageRow(text, link) {
-  return link
-    ? `<li><a class="row" href="${link}"><span class="row-main compare-note">${text}</span><span class="row-chevron">${icon('chevron', 18)}</span></a></li>`
-    : `<li class="row"><span class="row-main compare-note">${text}</span></li>`;
-}
-
-/** Hvorfor en periode ikke kan sammenlignes, og hva du kan gjøre med det. */
-function problemRow(reason, start) {
-  const name = capital(periodName(start));
-  if (reason === 'unreviewed') {
-    return messageRow(`${name} har kjøp du ikke har gått gjennom`, `#/kvittering/${receipts.firstNewWeek(start, shift(period, start, 1))}`);
-  }
-  if (reason === 'import' || reason === 'gap') return messageRow(`${name} mangler kjøp fra Nordea`, '#/kvittering');
-  if (isSpentMode() && receipts.bankCoverage()) return messageRow('Importer eldre kjøp for å sammenligne', '#/kvittering');
-  return messageRow(`Sammenligningen kommer når du har en hel ${unit(1)} å måle mot`);
-}
-
-function trendRow({ trend, trendReady, trendCount }) {
-  if (!trendReady) return '';
-  const sub = `Siste ${trendCount} hele ${unit(trendCount)}`;
-  if (!trend) return compareRow('Trend', sub, 'Ingen tydelig', '');
-  const perPeriod = Math.round(Math.abs(trend.slope) / 100) * 100;
-  return compareRow('Trend', sub, trend.slope < 0 ? 'Nedover' : 'Oppover', `ca. ${kr(perPeriod)} per ${unit(1)}`);
-}
-
-function compareRows(result) {
-  if (result.problem) return problemRow(result.problem, result.start);
-  const { previous, average, complete, lastDay } = result;
-  // En periode som ikke er over, måles til og med samme dag i den forrige.
-  const until = complete ? '' : ` til og med ${period === 'uke' ? weekday(lastDay) : `${lastDay.getDate()}.`}`;
-  const first = previous.problem
-    ? problemRow(previous.problem, previous.start)
-    : compareRow(`Mot ${periodName(previous.start)}`, `${kr(previous.sum)}${until}`, diffText(previous.diff), fractionText(previous));
-  const mean = average
-    ? compareRow('Mot snittet', `${kr(average.sum)} ${complete ? 'over' : 'til samme dag ·'} ${average.count} ${unit(average.count)}`, diffText(average.diff), fractionText(average))
-    : '';
-  return first + mean + trendRow(result);
-}
-
 /** Søylene. Den valgte perioden er uthevet, og vinduet flyttes bare når den ligger utenfor. */
 function chartBuckets(entries, start, now = new Date()) {
-  if (!canCompare(period)) return stats.series(entries, period, now);
+  if (!canStep(period)) return stats.series(entries, period, now);
   const recent = stats.series(entries, period, now);
   const buckets = start < recent[0].start ? stats.series(entries, period, start) : recent;
   return buckets.map(b => ({ ...b, current: b.start.getTime() === start.getTime() }));
@@ -174,15 +117,8 @@ function chartBuckets(entries, start, now = new Date()) {
 
 function development(entries, start) {
   const buckets = chartBuckets(entries, start);
-  const comparable = canCompare(period);
-  const result = comparable && compare(entries, period, start, { bank: isSpentMode() ? receipts.bankCoverage() : null });
-  let trend = null;
-  if (result?.trend) {
-    const at = buckets.findIndex(b => b.current);
-    const from = Math.max(0, at + result.trend.from);
-    const to = result.complete ? at : at - 1;
-    if (to > from) trend = { from, to, at: i => result.trend.at(i - at) };
-  }
+  const bank = isSpentMode() ? receipts.bankCoverage() : null;
+  const from = bank?.from ?? (entries.length ? new Date(entries[0].at) : null);
   return `
     <section class="section" aria-labelledby="development-title">
       <div class="section-head">
@@ -190,8 +126,7 @@ function development(entries, start) {
         <a class="link" href="#/historikk">Historikk</a>
       </div>
       <div class="development">
-        ${periodBars(buckets, period, { nameOf: comparable ? b => capital(periodName(b.start)) : null, trend })}
-        ${result ? `<ul class="compare">${compareRows(result)}</ul>` : ''}
+        ${periodBars(buckets, period, { nameOf: canStep(period) ? b => capital(periodName(b.start)) : null, trend: trendLine(buckets, { from, bank }) })}
       </div>
     </section>`;
 }

@@ -5,11 +5,20 @@ import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const TIMEOUT_MS = 20000;
 
-/** status er HTTP-koden, eller 0 når serveren ikke kunne nås. */
+/** status er HTTP-koden, eller 0 når serveren ikke kunne nås. code er Supabase sin feilkode. */
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code = null) {
     super(message);
     this.status = status;
+    this.code = code;
+  }
+}
+
+function errorCode(text) {
+  try {
+    return JSON.parse(text).error_code ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -30,7 +39,7 @@ async function call(path, { method = 'GET', token, body, headers = {} } = {}) {
       body: body && JSON.stringify(body)
     });
     const text = await response.text();
-    if (!response.ok) throw new ApiError(response.status, text.slice(0, 200));
+    if (!response.ok) throw new ApiError(response.status, text.slice(0, 200), errorCode(text));
     return text ? JSON.parse(text) : null;
   } catch (err) {
     if (err instanceof ApiError) throw err;
@@ -52,6 +61,12 @@ function toSession(answer) {
 
 export async function signIn(email, password) {
   return toSession(await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } }));
+}
+
+/** Oppretter en bruker. Returnerer null når e-posten må bekreftes før innlogging. */
+export async function signUp(email, password) {
+  const answer = await call('/auth/v1/signup', { method: 'POST', body: { email, password } });
+  return answer.access_token ? toSession(answer) : null;
 }
 
 export async function refresh(session) {

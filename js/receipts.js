@@ -3,7 +3,7 @@
 
 import * as db from './db.js';
 import * as state from './state.js';
-import { startOfWeek, addDays } from './stats.js';
+import { startOfWeek } from './stats.js';
 import { dateKey, parseDateKey } from './format.js';
 import { decode, parseStatement } from './bank/parse.js';
 import { findDuplicate, identicalLines } from './bank/match.js';
@@ -13,17 +13,34 @@ const now = () => new Date().toISOString();
 const isPurchase = t => t.isPurchase;
 const isNew = t => !t.reviewedAt;
 const nameOf = t => state.merchant(t.merchantId)?.name ?? t.rawText;
+const collator = new Intl.Collator('nb');
 // Fast rekkefølge også innenfor en dag, så en linje aldri flytter seg når den markeres.
 const byDay = (a, b) => a.bookedOn.localeCompare(b.bookedOn)
-  || nameOf(a).localeCompare(nameOf(b), 'nb') || a.amount - b.amount || a.id.localeCompare(b.id);
+  || collator.compare(nameOf(a), nameOf(b)) || a.amount - b.amount || a.id.localeCompare(b.id);
 
 /** Nøkkelen til uka en banklinje hører til: datoen for mandagen. */
-export const weekKey = transaction => dateKey(startOfWeek(parseDateKey(transaction.bookedOn)));
+export function weekKey({ bookedOn }) {
+  if (!weekOfDay.has(bookedOn)) weekOfDay.set(bookedOn, dateKey(startOfWeek(parseDateKey(bookedOn))));
+  return weekOfDay.get(bookedOn);
+}
+const weekOfDay = new Map(); // dato → uke, så hver dato bare regnes ut én gang
+
+/** Banklinjene per uke. */
+const linesByWeek = state.fromTransactions(list => {
+  const weeks = new Map();
+  for (const t of list) {
+    const key = weekKey(t);
+    if (!weeks.has(key)) weeks.set(key, []);
+    weeks.get(key).push(t);
+  }
+  return weeks;
+});
+
+const purchaseWeeks = state.fromTransactions(() =>
+  [...linesByWeek()].filter(([, lines]) => lines.some(isPurchase)).map(([key]) => key).sort());
 
 /** Ukene som har kjøp, eldste først. */
-export function weekKeys() {
-  return [...new Set(state.transactions().filter(isPurchase).map(weekKey))].sort();
-}
+export const weekKeys = () => [...purchaseWeeks()];
 
 /** Uka som åpnes først: den nyeste med nye kjøp, ellers den nyeste. */
 export function defaultWeek() {
@@ -73,8 +90,7 @@ export function weekTask(today = new Date()) {
 
 /** Alt som skal vises på kvitteringen for en uke. */
 export function week(key) {
-  const end = dateKey(addDays(parseDateKey(key), 7));
-  const all = state.transactions().filter(t => t.bookedOn >= key && t.bookedOn < end).sort(byDay);
+  const all = [...(linesByWeek().get(key) ?? [])].sort(byDay);
   const lines = all.filter(isPurchase);
   const marked = lines.filter(t => t.unnecessary);
   const sum = list => list.reduce((s, t) => s + t.amount, 0);

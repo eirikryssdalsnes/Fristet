@@ -13,6 +13,7 @@ const state = {
   goals: [],    // alle mål som ikke er slettet
   transactions: [], // banklinjer som ikke er slettet
   merchants: [],    // butikker som ikke er slettet
+  profile: [],       // brukerens profil, null eller én post
   subscriptions: [], // faste trekk som ikke er slettet
   unmarked: [],     // slettede registreringer som hører til en banklinje, og kan gjenopprettes
   lastImport: null, // { at, reserved } fra forrige bankfil
@@ -20,6 +21,29 @@ const state = {
 };
 
 const listeners = new Set();
+
+// Øker for hver endring, så avledede verdier bare regnes ut på nytt når noe er endret.
+let version = 0;
+
+/** Husker resultatet av compute til listen, eller noe annet i tilstanden, er endret. */
+function derived(store, compute) {
+  let key = [];
+  let value;
+  return () => {
+    const list = state[store];
+    const next = [version, list, list.length];
+    if (next.some((v, i) => v !== key[i])) {
+      key = next;
+      value = compute(list);
+    }
+    return value;
+  };
+}
+
+const byId = store => {
+  const index = derived(store, list => new Map(list.map(r => [r.id, r])));
+  return id => index().get(id);
+};
 
 const alive = r => !r.deletedAt;
 const byOrder = (a, b) => a.order - b.order;
@@ -50,13 +74,14 @@ function latestImport(own, transactions) {
   return at > (own?.at ?? '') ? { at, reserved: 0 } : own ?? null;
 }
 
-function fill([habits, entries, goals, transactions, merchants, subscriptions, lastImport]) {
+function fill([habits, entries, goals, transactions, merchants, subscriptions, profile, lastImport]) {
   state.habits = habits.filter(alive).sort(byOrder);
   state.entries = entries.filter(alive).sort((a, b) => a.at.localeCompare(b.at));
   state.goals = goals.filter(alive).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   state.transactions = transactions.filter(alive);
   state.merchants = merchants.filter(alive);
   state.subscriptions = subscriptions.filter(alive);
+  state.profile = profile.filter(alive);
   state.unmarked = entries.filter(e => !alive(e) && e.transactionId);
   state.lastImport = latestImport(lastImport, state.transactions);
 }
@@ -87,6 +112,7 @@ export function subscribe(fn) {
 }
 
 function emit() {
+  version += 1;
   listeners.forEach(fn => fn(state));
 }
 
@@ -94,23 +120,27 @@ function emit() {
 
 export const habits = () => state.habits.filter(h => !h.archived);
 export const archivedHabits = () => state.habits.filter(h => h.archived);
-export const habit = id => state.habits.find(h => h.id === id);
+export const habit = byId('habits');
 export const goals = () => state.goals;
 export const mode = () => state.mode;
 export const transactions = () => state.transactions;
-export const transaction = id => state.transactions.find(t => t.id === id);
+export const transaction = byId('transactions');
+/** Avledet verdi av banklinjene, som bare regnes ut på nytt etter en endring. */
+export const fromTransactions = compute => derived('transactions', compute);
 export const merchants = () => state.merchants;
-export const merchant = id => state.merchants.find(m => m.id === id);
+export const merchant = byId('merchants');
 export const subscriptions = () => state.subscriptions;
 export const subscription = id => state.subscriptions.find(s => s.id === id);
+/** { firstName, lastName, birthDate, avatar } eller null. Visningene bruker sync.account(). */
+export const profile = () => state.profile[0] ?? null;
 export const lastImport = () => state.lastImport;
 /** Registreringen som hører til en banklinje, også når den er slettet. */
 export const linkedEntry = id => [...state.entries, ...state.unmarked].find(e => e.transactionId === id);
 
 /** Sparingene. Kjøp er aldri med her, så totalsum og mål holdes rene. */
-export const entries = () => state.entries.filter(e => !isSpent(e));
+export const entries = derived('entries', list => list.filter(e => !isSpent(e)));
 /** De unødvendige kjøpene. */
-export const purchases = () => state.entries.filter(isSpent);
+export const purchases = derived('entries', list => list.filter(isSpent));
 /** Både sparing og kjøp. */
 export const allEntries = () => state.entries;
 /** Registreringene som hører til visningen som er valgt. */
@@ -250,7 +280,7 @@ export async function commit(changes) {
 // Abonnementer
 
 /** Abonnementene der banken trekker mer enn det som er lagt inn. */
-export const raisedSubscriptions = () => priceChanges(state.subscriptions, state.transactions, merchant);
+export const raisedSubscriptions = derived('subscriptions', list => priceChanges(list, state.transactions, merchant));
 
 /** Lagrer et nytt abonnement (id = null) eller endrer et som finnes. */
 export function saveSubscription(id, fields) {
@@ -261,6 +291,14 @@ export function saveSubscription(id, fields) {
 /** Myk sletting. Returnerer en funksjon som angrer. */
 export function removeSubscription(id) {
   return commit({ subscriptions: [{ ...subscription(id), deletedAt: new Date().toISOString() }] });
+}
+
+// Profil
+
+/** Lagrer hele eller deler av profilen. Alle enheter bruker samme id, så det bare finnes én. */
+export function saveProfile(fields) {
+  const before = profile() ?? { ...db.build({}), id: db.PROFILE_ID };
+  return commit({ profile: [{ ...before, ...fields }] });
 }
 
 // Vaner

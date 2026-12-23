@@ -14,7 +14,7 @@
   --card-3: #3A3A3C;
   --glass: rgb(255 255 255 / 0.13);   /* runde knapper og piller på bakgrunnen */
   --glass-strong: rgb(255 255 255 / 0.18);
-  --bar: rgb(36 36 38 / 0.92);        /* svevende fanelinje */
+  --bar: #242426;                     /* svevende fanelinje */
 
   /* Tekst */
   --text: #FFFFFF;
@@ -29,8 +29,10 @@
   --accent-text: #8FD4AB;
   --accent-soft: rgb(111 181 140 / 0.16);
   --on-accent: #000000;
-  --glow: #2E6B49;                     /* grønn glød bak totalsummen */
-  --glow-fade: rgb(46 107 73 / 0);
+  --glow-saved: #2E6B49;               /* gløden bak totalsummen i Spart */
+  --glow-saved-fade: rgb(46 107 73 / 0);
+  --glow-spent: #633830;               /* og i Brukt og Abonnement */
+  --glow-spent-fade: rgb(99 56 48 / 0);
 
   --danger: #E0786C;
   --overlay: rgb(0 0 0 / 0.6);
@@ -89,27 +91,11 @@
   --fs-micro: 11px;
 }
 
-/* Fargene som følger visningen, er registrert som farger. Da toner de over når den byttes. */
-@property --accent { syntax: "<color>"; inherits: true; initial-value: #6FB58C; }
-@property --accent-text { syntax: "<color>"; inherits: true; initial-value: #8FD4AB; }
-@property --accent-soft { syntax: "<color>"; inherits: true; initial-value: rgb(111 181 140 / 0.16); }
-@property --glow { syntax: "<color>"; inherits: true; initial-value: #2E6B49; }
-@property --glow-fade { syntax: "<color>"; inherits: true; initial-value: rgb(46 107 73 / 0); }
-@property --bar-fill { syntax: "<color>"; inherits: true; initial-value: #8FD4AB; }
-
-:root {
-  transition-property: --accent, --accent-text, --accent-soft, --glow, --glow-fade, --bar-fill;
-  transition-duration: var(--dur-slow);
-  transition-timing-function: var(--ease);
-}
-
 /* Brukt og Abonnement: samme skjermer i en rolig, rødlig leirfarge. */
 :root[data-mode="spent"] {
   --accent: #C47D6B;
   --accent-text: #E2AC9E;
   --accent-soft: rgb(196 125 107 / 0.16);
-  --glow: #633830;
-  --glow-fade: rgb(99 56 48 / 0);
   --bar-fill: #E2AC9E;
   --danger: #F2695C;                   /* klarere rød, så «Slett» skiller seg fra aksenten */
   --habit-1: #B2604E;

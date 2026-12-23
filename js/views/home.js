@@ -3,10 +3,12 @@
 import * as state from '../state.js';
 import * as stats from '../stats.js';
 import * as receipts from '../receipts.js';
+import * as sync from '../sync/sync.js';
 import { esc, reducedMotion } from '../dom.js';
 import { kr, krNumber, krParts, clock, dayHeading, weekLabel, monthName } from '../format.js';
 import { logHabit } from '../actions.js';
 import { icon, goalDot } from '../components/icons.js';
+import { avatar } from '../components/avatar.js';
 import { sparkline, bindSparkline } from '../components/sparkline.js';
 import { habitButton, bindHabitButton } from '../components/habit-button.js';
 import { entryRow, bindEntryRows } from '../components/entry-editor.js';
@@ -25,16 +27,20 @@ let countFrame = 0;
 const COPY = {
   saved: {
     label: () => 'Spart totalt',
-    noneThisWeek: 'Ingenting spart denne uka ennå',
-    empty: 'Trykk på en vane når du lar være å kjøpe noe.'
+    noneThisWeek: 'Ingenting spart denne uka ennå'
   },
   spent: {
     label: now => `Brukt i ${monthName(now).toLowerCase()}`,
-    noneThisWeek: 'Ingen unødvendige kjøp denne uka',
-    empty: 'Trykk på en vane når du kjøpte noe du ikke trengte.'
+    noneThisWeek: 'Ingen unødvendige kjøp denne uka'
   }
 };
 const copy = () => COPY[state.mode()];
+
+/** Avataren din når du har en bruker, ellers innstillingsikonet. */
+function settingsButton() {
+  const profile = sync.account()?.profile;
+  return `<a class="round-btn" href="#/innstillinger" aria-label="Innstillinger">${profile ? avatar(profile, 26) : icon('settings', 20)}</a>`;
+}
 
 function heroAmount(ore) {
   const { kroner, ore: rest } = krParts(ore);
@@ -143,6 +149,17 @@ function whenLabel(entry) {
   return entry.transactionId ? prefix : `${prefix} · ${clock(date)}`;
 }
 
+/** I Brukt ligger kjøpene bak et trykk, så siden ikke blir en ny nettbank. */
+function recentLink() {
+  return `
+    <a class="row receipt-card" href="#/siste">
+      <span class="icon-dot icon-dot-accent">${icon('clock', 22)}</span>
+      <span class="row-main"><span class="row-title">Siste kjøp</span></span>
+      <span class="row-chevron">${icon('chevron', 20)}</span>
+    </a>`;
+}
+
+/** De siste sparingene. */
 function recent(entries) {
   const latest = entries.slice(-RECENT_COUNT).reverse();
   return `
@@ -154,7 +171,7 @@ function recent(entries) {
       <ul class="list">
         ${latest.length
           ? latest.map(e => entryRow(e, whenLabel(e))).join('')
-          : `<li class="empty">${copy().empty}</li>`}
+          : `<li class="empty">Trykk på en vane når du lar være å kjøpe noe.</li>`}
       </ul>
     </section>`;
 }
@@ -211,16 +228,14 @@ export function render(el) {
   }
 
   el.innerHTML = `
-    <div class="glow" aria-hidden="true"></div>
     <div class="topbar">
-      <a class="round-btn" href="#/innstillinger" aria-label="Innstillinger">${icon('settings', 20)}</a>
+      ${settingsButton()}
       ${modeSwitch()}
       <a class="round-btn" href="#/historikk" aria-label="Historikk">${icon('clock', 20)}</a>
     </div>
     ${hero(entries)}
     ${actions(shown)}
-    ${state.mode() === 'saved' ? nearestGoal() : receiptCard()}
-    ${recent(entries)}`;
+    ${mode === 'saved' ? nearestGoal() + recent(entries) : receiptCard() + recentLink()}`;
 
   const amountEl = el.querySelector('.hero-amount');
   const target = Number(amountEl.dataset.total);

@@ -25,7 +25,6 @@ function topbar(key) {
   const arrow = (target, label, name) =>
     `<button class="week-arrow" type="button" ${target ? `data-week="${target}"` : 'disabled'} aria-label="${label}">${icon(name, 18, 2.2)}</button>`;
   return `
-    <div class="glow" aria-hidden="true"></div>
     <div class="topbar">
       <button class="round-btn" type="button" data-back aria-label="Tilbake">${icon('back', 22)}</button>
       ${key ? `

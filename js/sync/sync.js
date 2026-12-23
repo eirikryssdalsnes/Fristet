@@ -26,6 +26,15 @@ const status = { phase: 'idle', email: null, syncedAt: null, waiting: 0 };
 
 export const getStatus = () => ({ ...status, signedIn: Boolean(session) });
 
+/**
+ * Brukeren på denne enheten, eller null når ingen er logget inn.
+ * expired: økten er utløpt, så brukeren må logge inn på nytt.
+ */
+export function account() {
+  const expired = status.phase === 'expired';
+  return session || expired ? { profile: state.profile(), email: status.email, expired } : null;
+}
+
 export function subscribe(fn) {
   listeners.add(fn);
 }
@@ -160,14 +169,38 @@ export async function belongsToOther(userId) {
 /** Sjekker e-post og passord. Selve koblingen skjer i connect. Kaster ApiError. */
 export const authenticate = (email, password) => api.signIn(email, password);
 
-/** Kobler enheten til brukeren: alt lokalt legges i kø, og alt i databasen hentes. */
-export async function connect(next) {
+/**
+ * Oppretter en bruker. Returnerer økten, eller null når e-posten må bekreftes først. Da
+ * ligger profilen klar på enheten til brukeren logger inn. Kaster ApiError.
+ */
+export async function register(email, password, profile) {
+  const next = await api.signUp(email, password);
+  if (!next) await db.setMeta('pendingProfile', { email: email.toLowerCase(), profile });
+  return next;
+}
+
+/** Profilen fra registreringen, når den venter på denne brukeren. */
+async function takePendingProfile(email) {
+  const pending = await db.getMeta('pendingProfile');
+  if (pending?.email !== email.toLowerCase()) return null;
+  await db.setMeta('pendingProfile', null);
+  return pending.profile;
+}
+
+/**
+ * Kobler enheten til brukeren: alt lokalt legges i kø, og alt i databasen hentes.
+ * @param {object | null} profile  fra registreringen, null ved vanlig innlogging
+ */
+export async function connect(next, profile = null) {
   if (running) await running;
   await exclusive(async () => {
     await db.enqueueAll(next.userId);
     await db.setMeta('expired', false);
     await saveSession(next);
   });
+  await state.reload(); // profilen til en tidligere bruker er tatt bort
+  const own = profile ?? await takePendingProfile(next.email);
+  if (own) await state.saveProfile(own);
   setStatus({ phase: 'syncing', email: next.email, syncedAt: null });
   return sync();
 }
@@ -181,8 +214,8 @@ export async function signOut() {
   if (old) api.signOut(old).catch(() => {}); // uten nett utløper økten av seg selv
 }
 
-/** Kalles én gang ved oppstart. */
-export async function start() {
+/** Leser økten, så den første skjermen vet hvem som er logget inn. */
+export async function restore() {
   session = (await db.getMeta('session')) ?? null;
   const expired = !session && Boolean(await db.getMeta('expired'));
   setStatus({
@@ -190,6 +223,10 @@ export async function start() {
     email: session?.email ?? null,
     syncedAt: (await db.getMeta('syncedAt')) ?? null
   });
+}
+
+/** Kalles én gang, etter restore. */
+export function start() {
   db.onLocalChange(() => { if (session) schedule(DELAY_MS); });
   window.addEventListener('online', sync);
   // Send det som venter før iOS fryser appen, og hent nytt når den åpnes igjen.

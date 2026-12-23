@@ -5,12 +5,14 @@ import * as state from './state.js';
 import * as sync from './sync/sync.js';
 import { logHabit } from './actions.js';
 import { icon } from './components/icons.js';
+import { reducedMotion } from './dom.js';
 import { showToast } from './components/toast.js';
 import * as home from './views/home.js';
 import * as settings from './views/settings.js';
 import * as overviewView from './views/overview.js';
 import * as historyView from './views/history.js';
 import * as weekView from './views/week.js';
+import * as recentView from './views/recent.js';
 import * as goalsView from './views/goals.js';
 import * as receiptView from './views/receipt.js';
 import * as storesView from './views/stores.js';
@@ -21,29 +23,32 @@ import * as subscriptionsView from './views/subscriptions.js';
 const TABS = [
   { path: '/', label: 'Hjem', icon: 'home' },
   { path: '/oversikt', label: 'Oversikt', icon: 'overview' },
-  { path: '/abonnement', label: 'Abonnement', icon: 'repeat' }
+  { path: '/abonnement', label: 'Abonnement', icon: 'repeat', notice: 'Prisøkning' }
 ];
 
 // Rute → visning. Mønsteret matches mot location.hash uten «#».
 // hasMode: skjermen kan vise både Spart og Brukt, og får fargene til den som er valgt.
 // mode: skjermen har alltid fargene til denne visningen. tab: null skjuler fanelinjen.
+// glow: skjermen har fargegløden øverst. Den ligger fast i index.html, så den kan tone over.
 const ROUTES = [
-  { pattern: /^\/?$/, tab: '/', view: home, hasMode: true },
+  { pattern: /^\/?$/, tab: '/', view: home, hasMode: true, glow: true },
   { pattern: /^\/oversikt$/, tab: '/oversikt', view: overviewView, hasMode: true },
   { pattern: /^\/historikk$/, tab: '/oversikt', view: historyView, hasMode: true },
   { pattern: /^\/uke\/(\d{4}-\d{2}-\d{2})$/, tab: '/oversikt', view: weekView, hasMode: true },
+  { pattern: /^\/siste$/, tab: '/', view: recentView, mode: 'spent' },
   { pattern: /^\/mal$/, tab: '/', view: goalsView },
-  { pattern: /^\/abonnement$/, tab: '/abonnement', view: subscriptionsView, mode: 'spent' },
-  { pattern: /^\/kvittering(?:\/(\d{4}-\d{2}-\d{2}))?$/, tab: null, view: receiptView, mode: 'spent' },
+  { pattern: /^\/abonnement$/, tab: '/abonnement', view: subscriptionsView, mode: 'spent', glow: true },
+  { pattern: /^\/kvittering(?:\/(\d{4}-\d{2}-\d{2}))?$/, tab: null, view: receiptView, mode: 'spent', glow: true },
   { pattern: /^\/transaksjoner$/, tab: '/oversikt', view: transactionsView, mode: 'spent' },
   { pattern: /^\/innstillinger$/, tab: '/', view: settings },
   { pattern: /^\/butikker$/, tab: '/', view: storesView },
-  { pattern: /^\/butikk\/([0-9a-f-]{36})(?:\/(\d{4}))?$/, tab: null, view: merchantView, mode: 'spent' }
+  { pattern: /^\/butikk\/([0-9a-f-]{36})(?:\/(\d{4}))?$/, tab: null, view: merchantView, mode: 'spent', glow: true }
 ];
 
 const viewEl = document.getElementById('view');
 const tabbarEl = document.getElementById('tabbar');
 let current = null;
+const VIEW_IN_MS = 120;
 
 function resolve() {
   const path = location.hash.replace(/^#/, '') || '/';
@@ -54,13 +59,21 @@ function resolve() {
   return { route: ROUTES[0], params: [] };
 }
 
-function renderTabbar(activeTab) {
-  tabbarEl.hidden = activeTab === null;
-  const notices = { '/abonnement': state.raisedSubscriptions().length ? 'Prisøkning' : '' };
+function buildTabbar() {
   tabbarEl.innerHTML = TABS.map(t => `
-    <a class="tab" href="#${t.path}" ${t.path === activeTab ? 'aria-current="page"' : ''}>
-      ${icon(t.icon, 20)}<span>${t.label}</span>${notices[t.path] ? `<span class="tab-notice"><span class="visually-hidden">${notices[t.path]}</span></span>` : ''}
+    <a class="tab" href="#${t.path}">
+      ${icon(t.icon, 20)}<span>${t.label}</span>
+      ${t.notice ? `<span class="tab-notice" hidden><span class="visually-hidden">${t.notice}</span></span>` : ''}
     </a>`).join('');
+}
+
+function updateTabbar(activeTab) {
+  tabbarEl.hidden = activeTab === null;
+  tabbarEl.querySelectorAll('.tab').forEach((tab, i) => {
+    if (TABS[i].path === activeTab) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  });
+  tabbarEl.querySelector('.tab-notice').hidden = !state.raisedSubscriptions().length;
 }
 
 /** Tegner gjeldende visning. full=true ved navigasjon (nullstiller scroll). */
@@ -70,14 +83,13 @@ function render(full = false) {
   if (changed && current?.route.view.destroy) current.route.view.destroy();
   current = { route, params };
   document.documentElement.dataset.mode = route.mode ?? (route.hasMode ? state.mode() : 'saved');
-  renderTabbar(route.tab);
-  if (changed || full) {
-    viewEl.style.animation = 'none';
-    void viewEl.offsetWidth; // start inngangsanimasjonen på nytt
-    viewEl.style.animation = '';
-    window.scrollTo(0, 0);
-  }
+  document.documentElement.toggleAttribute('data-glow', Boolean(route.glow));
+  updateTabbar(route.tab);
   route.view.render(viewEl, params, { changed });
+  if (changed || full) {
+    window.scrollTo(0, 0);
+    if (!reducedMotion()) viewEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: VIEW_IN_MS, easing: 'ease-out' });
+  }
 }
 
 /** ?logg=<vane-id> logger vanen direkte (for iOS-snarveier). */
@@ -122,14 +134,14 @@ function registerServiceWorker() {
   navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker:', err));
 }
 
-async function startSync() {
+function startSync() {
   let phase = null;
   sync.subscribe(status => {
     if (status.phase === 'expired' && phase !== 'expired') showToast('Du er logget ut. Logg inn igjen under Innstillinger.');
     phase = status.phase;
     if (current.route.view === settings) render();
   });
-  await sync.start();
+  sync.start();
 }
 
 async function start() {
@@ -138,7 +150,9 @@ async function start() {
 
   await db.open();
   await state.load();
+  await sync.restore();
 
+  buildTabbar();
   state.subscribe(() => render());
   window.addEventListener('hashchange', () => render(true));
   render(true);
@@ -146,7 +160,7 @@ async function start() {
   resetModeOnReturn();
 
   registerServiceWorker();
-  startSync().catch(err => console.error(err)); // appen virker uansett
+  startSync();
 }
 
 start().catch(err => {

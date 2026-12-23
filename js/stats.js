@@ -37,8 +37,16 @@ export function periodRange(key, now = new Date()) {
   }
 }
 
+// Tidspunktene leses mange ganger når noe tegnes, så de tolkes bare én gang per registrering.
+const times = new WeakMap();
+
+function timeOf(entry) {
+  if (!times.has(entry)) times.set(entry, Date.parse(entry.at));
+  return times.get(entry);
+}
+
 function inRange(entry, start, end) {
-  const t = new Date(entry.at);
+  const t = timeOf(entry);
   return t >= start && t < end;
 }
 

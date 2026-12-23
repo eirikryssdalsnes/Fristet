@@ -15,7 +15,10 @@ const DB_NAME = 'fristet';
 // Øk den bare sammen med et nytt steg i MIGRATIONS.
 export const SCHEMA_VERSION = 8;
 
-export const STORES = ['habits', 'entries', 'goals', 'transactions', 'merchants', 'subscriptions'];
+export const STORES = ['habits', 'entries', 'goals', 'transactions', 'merchants', 'subscriptions', 'profile'];
+
+/** Profilen er én post per bruker, så id-en er den samme på alle enheter. */
+export const PROFILE_ID = '00000000-0000-4000-8000-000000000001';
 
 // Eksempelvanene som legges inn første gang appen åpnes.
 const SEED_HABITS = [
@@ -112,8 +115,10 @@ const MIGRATIONS = {
     db.createObjectStore('outbox', { keyPath: 'key' });
   },
 
-  // v8: abonnementer husker en pris fra banken du har sagt nei til å oppdatere til.
+  // v8: ny tabell for brukerens profil, og abonnementer husker en pris fra banken du har
+  // sagt nei til å oppdatere til.
   8(db, tx) {
+    db.createObjectStore('profile', { keyPath: 'id' });
     tx.objectStore('subscriptions').openCursor().onsuccess = event => {
       const cursor = event.target.result;
       if (!cursor) return;
@@ -358,16 +363,25 @@ export async function markSent(changes) {
   await done(tx);
 }
 
-/** Gjør klar for en ny innlogging: alt lokalt legges i kø, og alt i databasen hentes på nytt. */
+/**
+ * Gjør klar for en ny innlogging: alt lokalt legges i kø, og alt i databasen hentes på nytt.
+ * Var enheten koblet til en annen bruker, fjernes kopien av den profilen, så den ikke
+ * havner hos denne. Profilen ligger fortsatt i databasen til den den hører til.
+ */
 export async function enqueueAll(userId) {
   const db = await open();
   const tx = db.transaction([...STORES, 'outbox', 'meta'], 'readwrite');
-  for (const store of STORES) {
-    tx.objectStore(store).getAllKeys().onsuccess = event => {
-      for (const id of event.target.result) tx.objectStore('outbox').put(outboxRow(store, id));
-    };
-  }
-  for (const [key, value] of Object.entries({ syncUser: userId, syncCursor: 0, joining: true })) {
+  tx.objectStore('meta').get('syncUser').onsuccess = event => {
+    const owner = event.target.result?.value;
+    if (owner && owner !== userId) tx.objectStore('profile').clear();
+    for (const store of STORES) {
+      tx.objectStore(store).getAllKeys().onsuccess = keys => {
+        for (const id of keys.target.result) tx.objectStore('outbox').put(outboxRow(store, id));
+      };
+    }
+    tx.objectStore('meta').put({ key: 'syncUser', value: userId });
+  };
+  for (const [key, value] of Object.entries({ syncCursor: 0, joining: true })) {
     tx.objectStore('meta').put({ key, value });
   }
   await done(tx);

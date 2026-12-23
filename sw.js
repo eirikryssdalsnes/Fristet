@@ -45,7 +45,9 @@ const ASSETS = [
   './js/components/duplicate-dialog.js',
   './js/components/merchant-sheet.js',
   './js/components/subscription-editor.js',
-  './js/components/login-sheet.js',
+  './js/components/account-sheets.js',
+  './js/components/avatar.js',
+  './js/components/entry-days.js',
   './js/views/home.js',
   './js/views/settings.js',
   './js/views/history.js',
@@ -64,6 +66,7 @@ const ASSETS = [
   './js/views/receipt.js',
   './js/views/stores.js',
   './js/views/merchant.js',
+  './js/views/recent.js',
   './js/views/subscriptions.js',
   './js/views/transactions.js',
   './icons/apple-touch-icon.png',
@@ -74,10 +77,15 @@ const ASSETS = [
   './icons/icon-maskable-512.png'
 ];
 
+// Åpnes én gang. Uten dette leter nettleseren gjennom alle cachene for hver fil.
+let opened = null;
+const cache = () => (opened ??= caches.open(CACHE));
+const fromCache = (request, options) => cache().then(c => c.match(request, options));
+
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE)
-      .then(cache => cache.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' }))))
+    cache()
+      .then(c => c.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -99,19 +107,19 @@ self.addEventListener('fetch', event => {
   // Sidevisninger (også med ?logg=...) får alltid appskallet fra cachen.
   if (request.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html').then(cached => cached || fetch(request))
+      fromCache('./index.html').then(cached => cached || fetch(request))
     );
     return;
   }
 
   // Øvrige filer: cache først, nett som reserve.
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then(cached => {
+    fromCache(request, { ignoreSearch: true }).then(cached => {
       if (cached) return cached;
       return fetch(request).then(response => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open(CACHE).then(cache => cache.put(request, copy));
+          cache().then(c => c.put(request, copy));
         }
         return response;
       });
