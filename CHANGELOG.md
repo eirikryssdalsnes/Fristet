@@ -10,7 +10,12 @@
 - Ny side for hver butikk: sum i året, antall kjøp, snitt, søyler per måned og alle kjøpene. Åpnes fra Butikker, fra et søk, eller ved å holde inne en linje på kvitteringen.
 - Abonnement sier fra når banken trekker mer enn det som er lagt inn. Appen tier når det er tvetydig.
 - Søk i banktransaksjonene på butikk eller beløp.
-- Datamodell: `subscriptions` har fått `keptAmount` (schemaVersion 8). Alt fra før er uendret.
+- Registrering i appen: avatar (tegning eller eget bilde), navn, fødselsdato, e-post og passord. Avataren står øverst på Hjem. «Synkronisering» i Innstillinger er erstattet av brukeren din.
+- Oversikt: trenden er en linje i grafen når det er minst tre hele perioder. Radene mot forrige periode, snittet og trend er fjernet.
+- Hjem i Brukt viser ikke lenger kjøpene. De ligger bak «Siste kjøp».
+- Rettet: beløpet over søylen ble tegnet ujevnt på iPhone.
+- Raskere: mindre arbeid når skjermene tegnes, lettere rulling, og alle filene hentes samtidig ved oppstart.
+- Datamodell: ny tabell `profile`, og `subscriptions` har fått `keptAmount` (schemaVersion 8). Alt fra før er uendret.
 
 ## 0.14.0
 

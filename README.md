@@ -22,6 +22,7 @@ TZ=Europe/Oslo node tests/bank.test.mjs
 TZ=Europe/Oslo node tests/compare.test.mjs
 TZ=Europe/Oslo node tests/subscriptions.test.mjs
 TZ=Europe/Oslo node tests/purchases.test.mjs
+node tests/files.test.mjs
 ```
 
 Kjør dem før hver publisering.
@@ -31,7 +32,7 @@ Kjør dem før hver publisering.
 GitHub Pages serverer `main`-grenen fra rotmappen. Før hver publisering:
 
 1. Øk `CACHE_VERSION` i `sw.js`, ellers henter ikke iPhonen de nye filene.
-2. Legg nye filer inn i `ASSETS` i `sw.js`.
+2. Legg nye filer inn i `ASSETS` i `sw.js` og blant `modulepreload` i `index.html`. `tests/files.test.mjs` sier fra hvis noe mangler.
 3. Oppdater `CHANGELOG.md`.
 4. Kjør testene.
 
@@ -83,6 +84,7 @@ Tabeller:
 - `transactions`: `bookedOn` (`åååå-mm-dd`), `amount` (øre, alltid positivt), `direction` (`out`/`in`), `bankType`, `rawText`, `merchantId`, `isPurchase`, `unnecessary`, `reviewedAt` (`null` til uka er ferdig), `duplicateChecked`, `importId`. Kom i schemaVersion 5.
 - `merchants`: `key` (renset tekst, unik), `name`, `icon`, `suggest` (`auto`, `always`, `never`), `habitId`. Kom i schemaVersion 5.
 - `subscriptions`: `name`, `amount` (øre per trekk), `interval` (måneder mellom trekk: 1, 3, 6 eller 12), `firstOn` (`åååå-mm-dd`, datoen de andre trekkene regnes fra), `merchantId` (butikken forslaget kom fra, eller `null`). `keptAmount` (øre, prisen fra banken du har valgt å ikke oppdatere til, eller `null`, kom i schemaVersion 8). Ikonet velges ut fra navnet. Kom i schemaVersion 6.
+- `profile`: `firstName`, `lastName`, `birthDate` (`åååå-mm-dd`), `avatar` (nøkkel i `AVATARS`, eller et lite JPEG-bilde som data-URL). Én post per bruker, med samme `id` på alle enheter. Kom i schemaVersion 8.
 - `meta`: nøkkel/verdi med `schemaVersion`, `deviceId` og `lastImport` (tidspunkt og antall reserverte kjøp)
 
 `entries.transactionId` peker på banklinjen kjøpet kom fra, og er `null` for alt som er logget manuelt.
@@ -102,7 +104,9 @@ Appen leser og skriver alltid lokalt. Hver endring noteres i tabellen `outbox` i
 - Tilgangsreglene (RLS) gjør at en bruker bare når sine egne rader. Ingen rader kan slettes fra appen.
 - Nøkkelen i `js/sync/config.js` er offentlig. Databasepassordet og secret key skal aldri i repoet.
 - SQL-en ligger i `supabase/schema.sql`.
-- Nye brukere opprettes i Supabase under Authentication → Users → Add user, med «Auto Confirm User» på. Registrering fra appen er stengt.
+- Nye brukere registrerer seg i appen. Det krever at «Allow new users to sign up» er på i Supabase under Authentication → Sign In / Providers.
+- Er «Confirm email» på, må brukeren bekrefte e-posten før innlogging. Supabase sin egen e-posttjeneste sender bare til medlemmer av prosjektet, så for andre trengs egen SMTP, eller at bekreftelsen er av.
+- Glemt passord er ikke bygget. Passordet settes på nytt i Supabase til e-post er på plass.
 - `lastImport` og økten synkroniseres ikke.
 
 ## Filstruktur
@@ -115,7 +119,7 @@ js/app.js          oppstart og ruting
 js/db.js           IndexedDB
 js/state.js        tilstand i minnet og handlinger
 js/receipts.js     import, uker og markering på kvitteringen
-js/compare.js      sammenligning av uker og måneder, og trend (rene funksjoner)
+js/compare.js      steg mellom uker og måneder, og trendlinjen (rene funksjoner)
 js/price-change.js   prisøkning på abonnementer (rene funksjoner)
 js/purchases.js      kjøp per butikk og søk (rene funksjoner)
 js/subscriptions.js  neste trekk, summer og forslag (rene funksjoner)
