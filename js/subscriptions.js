@@ -16,8 +16,8 @@ const MIN_GAP_DAYS = 26;
 const MAX_GAP_DAYS = 35;
 const DAY_MS = 86400000;
 
-/** Trekk nummer n. Trekkes det den 31., brukes siste dag i måneder som er kortere. */
-function occurrence(subscription, n) {
+/** Trekk nummer n, der negative tall er trekk før det første. Trekkes det den 31., brukes siste dag i måneder som er kortere. */
+export function occurrence(subscription, n) {
   const first = parseDateKey(subscription.firstOn);
   const month = first.getMonth() + n * subscription.interval;
   const lastDay = new Date(first.getFullYear(), month + 1, 0).getDate();

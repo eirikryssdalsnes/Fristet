@@ -5,6 +5,7 @@
 
 import * as db from './db.js';
 import { isSpent } from './stats.js';
+import { priceChanges } from './price-change.js';
 
 const state = {
   habits: [],   // alle vaner som ikke er slettet, også arkiverte
@@ -248,9 +249,12 @@ export async function commit(changes) {
 
 // Abonnementer
 
+/** Abonnementene der banken trekker mer enn det som er lagt inn. */
+export const raisedSubscriptions = () => priceChanges(state.subscriptions, state.transactions, merchant);
+
 /** Lagrer et nytt abonnement (id = null) eller endrer et som finnes. */
 export function saveSubscription(id, fields) {
-  const record = id ? { ...subscription(id), ...fields } : db.build({ merchantId: null, ...fields });
+  const record = id ? { ...subscription(id), ...fields } : db.build({ merchantId: null, keptAmount: null, ...fields });
   return commit({ subscriptions: [record] });
 }
 

@@ -13,7 +13,7 @@ const DB_NAME = 'fristet';
 
 // SCHEMA_VERSION er både IndexedDB-versjonen og schemaVersion i meta.
 // Øk den bare sammen med et nytt steg i MIGRATIONS.
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export const STORES = ['habits', 'entries', 'goals', 'transactions', 'merchants', 'subscriptions'];
 
@@ -110,6 +110,16 @@ const MIGRATIONS = {
   // v7: kø for endringer som ikke er synkronisert. Ingen eksisterende data endres.
   7(db) {
     db.createObjectStore('outbox', { keyPath: 'key' });
+  },
+
+  // v8: abonnementer husker en pris fra banken du har sagt nei til å oppdatere til.
+  8(db, tx) {
+    tx.objectStore('subscriptions').openCursor().onsuccess = event => {
+      const cursor = event.target.result;
+      if (!cursor) return;
+      if (cursor.value.keptAmount === undefined) cursor.update({ ...cursor.value, keptAmount: null });
+      cursor.continue();
+    };
   }
 };
 

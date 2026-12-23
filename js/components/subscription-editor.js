@@ -65,7 +65,8 @@ function form(subscription, date, found) {
     </form>`;
 }
 
-async function remove(subscription) {
+/** Sletter et abonnement, med «Angre». */
+export async function removeSubscription(subscription) {
   try {
     const undo = await state.removeSubscription(subscription.id);
     showToast(`${subscription.name} er slettet`, {
@@ -120,7 +121,7 @@ export function openSubscriptionEditor(subscription = null) {
         }
       });
 
-      el.querySelector('[data-delete]')?.addEventListener('click', () => { close(); remove(subscription); });
+      el.querySelector('[data-delete]')?.addEventListener('click', () => { close(); removeSubscription(subscription); });
     }
   });
 }
