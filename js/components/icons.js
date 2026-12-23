@@ -4,7 +4,6 @@ const DOT = (x, y) => `<circle cx="${x}" cy="${y}" r="1.3" fill="currentColor" s
 
 const UI = {
   home: '<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19Z"/>',
-  goal: '<path d="M6 21V4"/><path d="M6 4.5h11l-2.2 4 2.2 4H6"/>',
   settings: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -25,8 +24,8 @@ const UI = {
   copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>'
 };
 
-// Bibliotek med motiver. Vaner og mål velger hver sin delmengde (se nøklene under).
-// Nøkkelen lagres på vanen eller målet, så eksisterende nøkler må aldri endres.
+// Bibliotek med motiver for vaner, kategorier og abonnementer.
+// Nøkkelen lagres på vanen, så eksisterende nøkler må aldri endres.
 const SHAPES = {
   // Mat og drikke
   kaffe: { label: 'Kaffe', svg: '<path d="M6.5 7.5h11"/><path d="M8 4.5h8l1 3H7Z"/><path d="M7.5 7.5l1.1 12.2a1.5 1.5 0 0 0 1.5 1.3h3.8a1.5 1.5 0 0 0 1.5-1.3l1.1-12.2"/><path d="M8.2 12.5h7.6"/>' },
@@ -51,9 +50,6 @@ const SHAPES = {
   buss: { label: 'Buss', svg: '<rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14"/><path d="M8 18v2.5M16 18v2.5"/>' + '__D(8.5,14.5)__D(15.5,14.5)' },
   bensin: { label: 'Bensin', svg: '<path d="M4.5 21V5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M4.5 10h9"/><path d="M13.5 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>' },
   parkering: { label: 'Parkering', svg: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/>' },
-  fly: { label: 'Reise', svg: '<path d="M12 3c1 0 1.5 1 1.5 2.5V9l7 4v2l-7-2v4l2 1.5V20L12 19l-3.5 1v-1.5l2-1.5v-4l-7 2v-2l7-4V5.5C10.5 4 11 3 12 3Z"/>' },
-  sykkel: { label: 'Sykkel', svg: '<circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16 9 9h6l3.5 7"/><path d="M9 9l3 7h-6.5"/><path d="M15 9l-1.5-3H11"/>' },
-  bat: { label: 'Båt', svg: '<path d="M3 16h18l-2.5 4.5h-13Z"/><path d="M12 3v13"/><path d="M12 4.5l6 9h-6"/>' },
   // Shopping og fritid
   vogn: { label: 'Dagligvarer', svg: '<path d="M3 4h2.2l2.3 11h10l2-8H5.9"/><path d="M9 19.5h.01M16.5 19.5h.01"/>' },
   apotek: { label: 'Apotek', svg: '<path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5Z"/>' },
@@ -79,28 +75,11 @@ const SHAPES = {
   sky: { label: 'Skylagring', svg: '<path d="M7 18.5a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9.6a4.5 4.5 0 0 1-.5 8.9Z"/>' },
   avis: { label: 'Avis', svg: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2Z"/><path d="M17 9h3v8a2 2 0 0 1-2 2h-1M7.5 9h6M7.5 12.5h6M7.5 16h3.5"/>' },
   // Mål
-  flagg: { label: 'Mål', svg: '<path d="M6 21V4"/><path d="M6 4.5h11l-2.2 4 2.2 4H6"/>' },
   koffert: { label: 'Koffert', svg: '<rect x="3.5" y="7" width="17" height="13" rx="2"/><path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2"/><path d="M3.5 12.5h17"/>' },
-  ferie: { label: 'Ferie', svg: '<path d="M4 11a8 8 0 0 1 16 0Z"/><path d="M12 11v9"/><path d="M8 20h8"/>' },
-  fjell: { label: 'Tur', svg: '<path d="M3 20 9.5 8l4 7 2-3.5L21 20Z"/>' },
-  telt: { label: 'Camping', svg: '<path d="M3 20 12 5l9 15Z"/><path d="M9 20l3-5.5 3 5.5"/>' },
-  sno: { label: 'Vintertur', svg: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>' },
-  ball: { label: 'Fotball', svg: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5l3 2.2-1.1 3.6h-3.8L9 10.7Z"/><path d="M12 3.5v5M15 10.7l4.8-1.5M13.9 14.3l2.9 4M10.1 14.3l-2.9 4M9 10.7 4.2 9.2"/>' },
   hus: { label: 'Bolig', svg: '<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>' },
-  sofa: { label: 'Møbler', svg: '<path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 12a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3Z"/><path d="M5 17v2M19 17v2"/>' },
-  hodetelefoner: { label: 'Hodetelefoner', svg: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>' },
   mobil: { label: 'Mobil', svg: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>' },
-  laptop: { label: 'PC', svg: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/>' },
-  kamera: { label: 'Kamera', svg: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/>' },
-  klokke: { label: 'Klokke', svg: '<rect x="6.5" y="6.5" width="11" height="11" rx="3"/><path d="M9 6.5 9.5 3h5l.5 3.5M9 17.5l.5 3.5h5l.5-3.5"/><path d="M12 10v2.5l1.5 1"/>' },
-  gitar: { label: 'Gitar', svg: '<path d="M14.5 9.5 20 4M18 2.5l3.5 3.5"/><path d="M11.5 7.5a3.5 3.5 0 0 0-3.4 2.6A4 4 0 0 0 4.5 14c0 3.3 2.2 5.5 5.5 5.5a4 4 0 0 0 3.9-3.6 3.5 3.5 0 0 0 2.6-3.4Z"/><circle cx="10.5" cy="13.5" r="1.5"/>' },
-  diamant: { label: 'Smykke', svg: '<path d="M7 4h10l4 5-9 11L3 9Z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/>' },
-  gave: { label: 'Gave', svg: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11"/><path d="M12 9c-1.5-3.5-5-4-5-2s3 2 5 2c2 0 5 0 5-2s-3.5-1.5-5 2"/>' },
-  hjerte: { label: 'Hjerte', svg: '<path d="M12 20s-7.5-4.5-7.5-10A4 4 0 0 1 12 7.5 4 4 0 0 1 19.5 10C19.5 15.5 12 20 12 20Z"/>' },
-  pote: { label: 'Kjæledyr', svg: '<path d="M8 16.5c0-2.5 2-4.5 4-4.5s4 2 4 4.5a2.5 2.5 0 0 1-4 2 2.5 2.5 0 0 1-4-2Z"/><circle cx="7.5" cy="9.5" r="1.7"/><circle cx="11" cy="6.5" r="1.7"/><circle cx="15" cy="6.8" r="1.7"/><circle cx="17.5" cy="10.2" r="1.7"/>' },
   skole: { label: 'Utdanning', svg: '<path d="M2.5 9 12 4.5 21.5 9 12 13.5Z"/><path d="M6.5 11v4.5c2.5 2 8.5 2 11 0V11"/><path d="M21.5 9v5"/>' },
   skjold: { label: 'Buffer', svg: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6Z"/><path d="M9 12l2 2 4-4"/>' },
-  vekst: { label: 'Investering', svg: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>' }
 };
 
 // Små fylte prikker (terningøyne, knapper) skrives som __D(x,y) over for å holde lista lesbar.
@@ -120,13 +99,6 @@ export const HABIT_ICONS = pick([
   'frisor', 'sigarett', 'snus', 'mynt'
 ]);
 
-// Ikoner som kan velges for et sparemål.
-export const GOAL_ICONS = pick([
-  'flagg', 'fly', 'koffert', 'ferie', 'fjell', 'telt', 'sno', 'ball', 'billett', 'musikk', 'hus', 'sofa',
-  'bil', 'sykkel', 'bat', 'hodetelefoner', 'mobil', 'laptop', 'kamera', 'spill', 'klokke', 'gitar', 'diamant',
-  'klaer', 'gave', 'hjerte', 'pote', 'skole', 'skjold', 'vekst'
-]);
-
 function svg(paths, size, weight) {
   return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${weight}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 }
@@ -140,22 +112,12 @@ export function habitIcon(key, size = 26, weight = 1.9) {
   return svg(def.svg, size, weight);
 }
 
-export function goalIcon(key, size = 22, weight = 2) {
-  const def = GOAL_ICONS[key] || GOAL_ICONS.flagg;
-  return svg(def.svg, size, weight);
-}
-
-/** Målets ikon i en grønn sirkel. */
-export function goalDot(key) {
-  return `<span class="goal-dot">${goalIcon(key, 22, 2)}</span>`;
-}
-
 /** Vanens ikon i en fylt sirkel med vanens farge (brukes i lister). */
 export function habitDot(key, color, { small = false } = {}) {
   return `<span class="habit-dot${small ? ' habit-dot-sm' : ''}" style="background:${color}">${habitIcon(key, small ? 16 : 22, 2)}</span>`;
 }
 
-/** Ikonet til et abonnement i en fylt sirkel. Nøklene velges i js/subscriptions.js. */
-export function subscriptionDot(key, color) {
+/** Et motiv i en fylt sirkel, for kategorier og abonnementer. */
+export function shapeDot(key, color) {
   return `<span class="habit-dot" style="background:${color}">${svg((SHAPES[key] || SHAPES.mynt).svg, 22, 2)}</span>`;
 }

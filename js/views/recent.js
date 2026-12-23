@@ -1,4 +1,4 @@
-// Siste kjøp: de nyeste unødvendige kjøpene. Åpnes fra Hjem i Brukt.
+// Siste kjøp: de nyeste unødvendige kjøpene. Åpnes fra Oversikt i Brukt.
 
 import * as state from '../state.js';
 import { icon } from '../components/icons.js';
@@ -11,7 +11,7 @@ export function render(el) {
   const latest = state.purchases().slice(-COUNT).reverse();
   el.innerHTML = `
     <div class="topbar">
-      <a class="round-btn" href="#/" aria-label="Tilbake til hjem">${icon('back', 22)}</a>
+      <a class="round-btn" href="#/" aria-label="Tilbake til Oversikt">${icon('back', 22)}</a>
       ${latest.length ? '<a class="link" href="#/historikk">Se alle</a>' : ''}
     </div>
     <div class="page-head" style="margin: var(--s-3) 0 0"><h1 class="page-title">Siste kjøp</h1></div>

@@ -7,6 +7,7 @@ import { krSigned, krInput, parseKr, dateKey, parseDateKey } from '../format.js'
 import { HABIT_ICONS, habitDot, habitIcon } from './icons.js';
 import { iconPicker, revealSelectedIcon } from './icon-picker.js';
 import { segmented, bindSegmented } from './segmented.js';
+import { picker, bindPickers } from './picker.js';
 import { openSheet } from './sheet.js';
 import { showToast } from './toast.js';
 import { swipeBack, bindSwipe } from './swipe.js';
@@ -23,7 +24,7 @@ export function entryName(entry) {
   return state.habit(entry.habitId)?.name ?? 'Ukjent vane';
 }
 
-/** «08:05» til <input type="time">, i lokal tid. */
+/** «08:05», i lokal tid. */
 function timeKey(date) {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
@@ -64,14 +65,8 @@ export function openEntryEditor(entry) {
       <form novalidate>
         <div class="field">${segmented('type', TYPES, type, 'Type')}</div>
         <div class="field-row">
-          <label class="field">
-            <span class="field-label">Dato</span>
-            <input class="input" name="date" type="date" value="${dateKey(at)}" max="${dateKey(new Date())}" required>
-          </label>
-          <label class="field">
-            <span class="field-label">Tid</span>
-            <input class="input" name="time" type="time" value="${timeKey(at)}" required>
-          </label>
+          ${picker({ kind: 'date', name: 'date', label: 'Dato', value: dateKey(at), min: '2020-01-01', max: dateKey(new Date()) })}
+          ${picker({ kind: 'time', name: 'time', label: 'Tid', value: timeKey(at) })}
         </div>
         <label class="field">
           <span class="field-label">Beløp</span>
@@ -94,6 +89,7 @@ export function openEntryEditor(entry) {
       if (!entry.habitId) revealSelectedIcon(el);
       const form = el.querySelector('form');
       const error = el.querySelector('[data-error]');
+      bindPickers(el);
       bindSegmented(el, 'type', value => { type = value; });
       form.addEventListener('submit', async e => {
         e.preventDefault();

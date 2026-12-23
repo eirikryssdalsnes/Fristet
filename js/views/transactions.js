@@ -119,7 +119,7 @@ export function render(el, params, { changed } = {}) {
   const query = history.state?.query ?? '';
   el.innerHTML = `
     <div class="topbar">
-      <a class="round-btn" href="#/historikk" aria-label="Tilbake til historikk">${icon('back', 22)}</a>
+      <button class="round-btn" type="button" data-back aria-label="Tilbake">${icon('back', 22)}</button>
       ${hasWeeks ? `<button class="round-btn" type="button" data-import aria-label="Importer fra Nordea">${icon('import', 20)}</button>` : ''}
     </div>
     <div class="page-head" style="margin-top: var(--s-3)"><h1 class="page-title">Banktransaksjoner</h1></div>
@@ -134,6 +134,10 @@ export function render(el, params, { changed } = {}) {
         <p>Last ned transaksjonene som CSV i nettbanken og velg filen her.</p>
         <button class="btn" type="button" data-import>Importer fra Nordea</button>
       </div>`}`;
+  el.querySelector('[data-back]').addEventListener('click', () => {
+    if (history.length > 1) history.back();
+    else location.hash = '#/historikk';
+  });
   el.querySelector('[data-import]').addEventListener('click', pickBankFile);
   if (!hasWeeks) return;
   drawResults(el, query);

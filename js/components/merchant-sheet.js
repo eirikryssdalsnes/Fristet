@@ -1,9 +1,11 @@
-// Ark for en butikk: navn, om den skal markeres, og hvilken vane den hører til.
+// Ark for en butikk: navn, om den skal markeres, og hvilken kategori og vane den hører til.
 
 import * as state from '../state.js';
 import * as receipts from '../receipts.js';
 import { esc } from '../dom.js';
 import { icon } from './icons.js';
+import { CATEGORIES } from '../categories.js';
+import { picker, bindPickers } from './picker.js';
 import { segmented, bindSegmented } from './segmented.js';
 import { openSheet } from './sheet.js';
 
@@ -16,13 +18,15 @@ export const SUGGESTIONS = [
 function habitOptions(selected) {
   const habits = state.habits();
   const chosen = selected && !habits.some(h => h.id === selected) ? state.habit(selected) : null;
-  return [...habits, ...(chosen ? [chosen] : [])].map(h =>
-    `<option value="${h.id}" ${h.id === selected ? 'selected' : ''}>${esc(h.name)}</option>`).join('');
+  return [{ value: '', label: 'Ingen' }, ...[...habits, ...(chosen ? [chosen] : [])].map(h => ({ value: h.id, label: h.name }))];
 }
+
+const categoryOptions = Object.entries(CATEGORIES).map(([value, { label }]) => ({ value, label }));
 
 /** @param {boolean} options.link  vis lenken til butikkens kjøp (ikke når arket åpnes derfra) */
 export function openMerchantSheet(merchant, { link = true } = {}) {
   let suggest = merchant.suggest;
+  const category = state.merchantCategory(merchant.id);
   openSheet({
     title: merchant.name,
     body: `
@@ -37,13 +41,8 @@ export function openMerchantSheet(merchant, { link = true } = {}) {
           <span class="field-label">Marker som unødvendig</span>
           ${segmented('suggest', SUGGESTIONS, suggest, 'Marker som unødvendig')}
         </div>
-        <label class="field">
-          <span class="field-label">Vane</span>
-          <span class="input-select">
-            <select class="input" name="habit"><option value="">Ingen</option>${habitOptions(merchant.habitId)}</select>
-            ${icon('down', 20)}
-          </span>
-        </label>
+        ${picker({ kind: 'choice', name: 'category', label: 'Kategori', value: category, options: categoryOptions })}
+        ${picker({ kind: 'choice', name: 'habit', label: 'Vane', value: merchant.habitId ?? '', options: habitOptions(merchant.habitId) })}
         <p class="field-error" data-error></p>
         <div class="sheet-actions"><button class="btn btn-block" type="submit">Lagre</button></div>
       </form>`,
@@ -51,13 +50,21 @@ export function openMerchantSheet(merchant, { link = true } = {}) {
       const form = el.querySelector('form');
       const error = el.querySelector('[data-error]');
       el.querySelector('.sheet-link')?.addEventListener('click', () => close());
+      bindPickers(el);
       bindSegmented(el, 'suggest', value => { suggest = value; });
       form.addEventListener('submit', async e => {
         e.preventDefault();
         const name = form.elements.namedItem('name').value.trim();
         if (!name) { error.textContent = 'Gi butikken et navn.'; return; }
         try {
-          await receipts.updateMerchant(merchant, { name, suggest, habitId: form.elements.namedItem('habit').value || null });
+          const chosen = form.elements.namedItem('category').value;
+          await receipts.updateMerchant(merchant, {
+            name,
+            suggest,
+            habitId: form.elements.namedItem('habit').value || null,
+            // Et urørt valg lagres ikke, så butikken følger ordlisten videre.
+            category: chosen === category ? merchant.category ?? null : chosen
+          });
           close();
         } catch {
           error.textContent = 'Kunne ikke lagre. Prøv igjen.';

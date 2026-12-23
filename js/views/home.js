@@ -1,13 +1,13 @@
-// Hjem: totalsum med linjegraf, vaneknapper, nærmeste mål og siste registreringer.
+// Oversikt, den første skjermen: totalsum med linjegraf, vaneknapper og siste registreringer.
 
 import * as state from '../state.js';
 import * as stats from '../stats.js';
 import * as receipts from '../receipts.js';
 import * as sync from '../sync/sync.js';
 import { esc, reducedMotion } from '../dom.js';
-import { kr, krNumber, krParts, clock, dayHeading, weekLabel, monthName } from '../format.js';
+import { kr, krParts, clock, dayHeading, weekLabel, monthName } from '../format.js';
 import { logHabit } from '../actions.js';
-import { icon, goalDot } from '../components/icons.js';
+import { icon } from '../components/icons.js';
 import { avatar } from '../components/avatar.js';
 import { sparkline, bindSparkline } from '../components/sparkline.js';
 import { habitButton, bindHabitButton } from '../components/habit-button.js';
@@ -98,41 +98,6 @@ function receiptCard() {
       <span class="row-main"><span class="row-title">Ukens kvittering</span><span class="row-sub">${status}</span></span>
       <span class="row-chevron">${icon('chevron', 20)}</span>
     </a>`;
-}
-
-/** Uten et aktivt mål er dette veien til målene. */
-function goalsLink() {
-  return `
-    <a class="row receipt-card" href="#/mal">
-      ${goalDot('flagg')}
-      <span class="row-main"><span class="row-title">Mål</span><span class="row-sub">${state.goals().length ? 'Alle er nådd' : 'Sett et mål for sparingen'}</span></span>
-      <span class="row-chevron">${icon('chevron', 20)}</span>
-    </a>`;
-}
-
-/** Det aktive målet som er nærmest å bli nådd, som et lite kort. */
-function nearestGoal() {
-  const open = state.goals()
-    .filter(g => !g.completedAt)
-    .map(g => ({ goal: g, progress: state.goalProgress(g) }))
-    .sort((a, b) => b.progress / b.goal.target - a.progress / a.goal.target);
-  if (!open.length) return goalsLink();
-  const { goal, progress } = open[0];
-  const percent = stats.progressPct(progress, goal.target);
-  return `
-    <section class="section" aria-labelledby="goal-title">
-      <div class="section-head">
-        <h2 class="section-title" id="goal-title">Nærmeste mål</h2>
-        <a class="link" href="#/mal">Alle mål</a>
-      </div>
-      <a class="goal" href="#/mal">
-        <span class="goal-head">${goalDot(goal.icon)}<span class="goal-name">${esc(goal.name)}</span></span>
-        <span class="goal-amount"><strong>${krNumber(progress)}</strong> av ${kr(goal.target)}</span>
-        <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"
-          aria-label="${esc(goal.name)}"><span class="progress-fill" style="width:${Math.min(100, (progress / goal.target) * 100).toFixed(1)}%"></span></span>
-        <span class="goal-meta"><span>${percent}&nbsp;%</span><span>${kr(Math.max(0, goal.target - progress))} igjen</span></span>
-      </a>
-    </section>`;
 }
 
 /** «I dag», «I går» eller «Mandag 14. desember». */
@@ -235,7 +200,7 @@ export function render(el) {
     </div>
     ${hero(entries)}
     ${actions(shown)}
-    ${mode === 'saved' ? nearestGoal() + recent(entries) : receiptCard() + recentLink()}`;
+    ${mode === 'saved' ? recent(entries) : receiptCard() + recentLink()}`;
 
   const amountEl = el.querySelector('.hero-amount');
   const target = Number(amountEl.dataset.total);

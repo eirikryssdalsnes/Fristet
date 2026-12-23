@@ -2,7 +2,7 @@
 // Ingen avhengigheter. Filene som testes bruker bare ren JavaScript.
 
 import assert from 'node:assert/strict';
-import { shares, progressPct, isSpent, byHabit, mostUsed } from '../js/stats.js';
+import { shares, isSpent, groupBy, mostUsed } from '../js/stats.js';
 import { linePoints, smoothPath, curveY, dayStops } from '../js/components/sparkline.js';
 import { arcAt } from '../js/components/ring.js';
 
@@ -28,13 +28,6 @@ test('andeler summerer alltid til 100', () => {
   }
 });
 
-test('fremdrift viser ikke 100 % før målet er nådd', () => {
-  assert.equal(progressPct(199900, 200000), 99);
-  assert.equal(progressPct(200000, 200000), 100);
-  assert.equal(progressPct(300000, 200000), 100);
-  assert.equal(progressPct(0, 200000), 0);
-});
-
 test('bare registreringer med type «spent» er kjøp', () => {
   assert.equal(isSpent({ type: 'spent' }), true);
   assert.equal(isSpent({ type: 'saved' }), false);
@@ -43,10 +36,10 @@ test('bare registreringer med type «spent» er kjøp', () => {
 
 test('kjøp uten vane samles i én gruppe', () => {
   const at = '2026-12-18T12:00:00.000Z';
-  const rows = byHabit([
+  const rows = groupBy([
     { habitId: null, amount: 24950, at }, { habitId: 'a', amount: 4500, at }, { habitId: null, amount: 1000, at }
-  ], new Date(0), new Date(8.64e15));
-  assert.deepEqual(rows, [{ habitId: null, sum: 25950, count: 2 }, { habitId: 'a', sum: 4500, count: 1 }]);
+  ], new Date(0), new Date(8.64e15), e => e.habitId);
+  assert.deepEqual(rows, [{ key: null, sum: 25950, count: 2 }, { key: 'a', sum: 4500, count: 1 }]);
 });
 
 test('de mest brukte vanene velges, i fast rekkefølge', () => {
@@ -121,13 +114,10 @@ test('trykk på ringen treffer riktig del', () => {
 });
 
 // icons.js er ren JavaScript uten DOM, så den kan også testes her.
-const { HABIT_ICONS, GOAL_ICONS } = await import('../js/components/icons.js');
+const { HABIT_ICONS } = await import('../js/components/icons.js');
 test('ikonnøkler som allerede er lagret, finnes fortsatt', () => {
   for (const key of ['kaffe', 'sparkesykkel', 'brus', 'godteri', 'ol', 'mat', 'bil', 'shopping', 'strommetjeneste', 'mynt']) {
     assert.ok(HABIT_ICONS[key], `vaneikon ${key}`);
-  }
-  for (const key of ['flagg', 'fly', 'ferie', 'ball', 'sykkel', 'bil', 'hus', 'hodetelefoner', 'mobil', 'gave']) {
-    assert.ok(GOAL_ICONS[key], `målikon ${key}`);
   }
 });
 

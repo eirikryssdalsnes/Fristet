@@ -3,9 +3,10 @@
 import * as state from '../state.js';
 import { esc } from '../dom.js';
 import { kr, krNumber, krParts, dateKey, parseDateKey, shortDate, longDate, monthName } from '../format.js';
-import { icon, subscriptionDot } from '../components/icons.js';
+import { icon, shapeDot } from '../components/icons.js';
 import { openSubscriptionEditor, removeSubscription } from '../components/subscription-editor.js';
 import { swipeBack, bindSwipe } from '../components/swipe.js';
+import { suggestionList, bindSuggestions } from '../components/subscription-suggestions.js';
 import { showToast } from '../components/toast.js';
 import { INTERVALS, byNextDraw, iconFor, monthDraws, monthTotal, yearTotal } from '../subscriptions.js';
 
@@ -86,7 +87,7 @@ function row({ subscription, next }) {
     <li class="swipe" data-swipe-subscription="${id}">
       ${swipeBack('Slett')}
       <button class="row" type="button" data-subscription="${id}">
-        ${subscriptionDot(iconFor(name), state.subscriptionColor(id))}
+        ${shapeDot(iconFor(name), state.subscriptionColor(id))}
         <span class="row-main"><span class="row-title">${esc(name)}</span><span class="row-sub">${shortDate(parseDateKey(next))}${often}</span></span>
         <span class="row-value">${kr(amount)}</span>
       </button>
@@ -96,6 +97,7 @@ function row({ subscription, next }) {
 export function render(el) {
   const subscriptions = state.subscriptions();
   const raised = state.raisedSubscriptions();
+  const suggested = state.suggestedSubscriptions();
   const now = new Date();
   const add = `<button class="round-btn" type="button" data-new aria-label="Nytt abonnement">${icon('plus', 22)}</button>`;
 
@@ -109,11 +111,13 @@ export function render(el) {
       <div class="card-pad empty">
         <p>Legg inn alt du betaler fast, som leie, strøm og Spotify.</p>
         <button class="btn" type="button" data-new>Nytt abonnement</button>
-      </div>`}`;
+      </div>`}
+    ${suggestionList(suggested)}`;
 
   el.querySelector('[data-new]').addEventListener('click', () => openSubscriptionEditor());
   el.querySelectorAll('[data-subscription]').forEach(b =>
     b.addEventListener('click', () => openSubscriptionEditor(state.subscription(b.dataset.subscription))));
   bindSwipe(el, item => removeSubscription(state.subscription(item.dataset.swipeSubscription)));
   bindRaises(el, raised);
+  bindSuggestions(el, suggested);
 }

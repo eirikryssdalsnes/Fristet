@@ -187,7 +187,7 @@ h1, h2, h3, p {
   color: var(--text-2);
 }
 
-/* ---------- Toppfelt på hjem ---------- */
+/* ---------- Toppfeltet i Oversikt ---------- */
 
 /* Begge fargene er tegnet ferdig. Bare gjennomsiktigheten endres, og det koster nesten ingenting. */
 .glow {
@@ -702,7 +702,11 @@ a.row:active {
   background: var(--glass);
 }
 
-/* Lysere tekst enn ellers, siden bryteren ligger oppå gløden på Hjem */
+.mode-switch.has-total {
+  width: 214px;
+}
+
+/* Lysere tekst enn ellers, siden bryteren ligger oppå gløden i Oversikt */
 .mode-switch .segmented button {
   color: var(--text-soft);
 }
@@ -723,7 +727,7 @@ a.row:active {
   width: var(--tap);
 }
 
-/* ---------- Oversikt ---------- */
+/* ---------- Analyse ---------- */
 
 .ring-row {
   display: flex;
@@ -977,96 +981,6 @@ a.row:active {
   margin-bottom: var(--s-4);
 }
 
-/* ---------- Mål ---------- */
-
-.goal-list {
-  display: grid;
-  gap: var(--s-3);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.goal {
-  display: grid;
-  gap: var(--s-2);
-  width: 100%;
-  padding: var(--s-5);
-  border-radius: var(--r-card);
-  background: var(--card);
-  text-align: left;
-  transition: transform var(--dur-fast) var(--ease);
-}
-
-.goal:active {
-  transform: scale(0.985);
-}
-
-.goal-head {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  margin-bottom: var(--s-1);
-}
-
-.goal-dot {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-pill);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
-.goal-name {
-  font-size: var(--fs-row);
-}
-
-.goal-amount {
-  font-size: var(--fs-small);
-  color: var(--text-2);
-}
-
-.goal-amount strong {
-  font-size: 28px;
-  letter-spacing: -0.03em;
-  color: var(--text);
-}
-
-.progress {
-  display: block;
-  height: 6px;
-  margin: var(--s-1) 0;
-  border-radius: 3px;
-  background: var(--card-2);
-  overflow: hidden;
-}
-
-.progress-fill {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--accent);
-  transition: width var(--dur-slow) var(--ease);
-}
-
-.goal-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--s-3);
-  font-size: var(--fs-caption);
-  color: var(--text-2);
-}
-
-.goal-done {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-1);
-  color: var(--accent-text);
-}
-
 /* ---------- Abonnement ---------- */
 
 .month-card {
@@ -1171,34 +1085,9 @@ a.row:active {
   color: var(--text-2);
 }
 
-.suggestions {
-  list-style: none;
-  margin: 0 0 var(--s-5);
-  padding: var(--s-1) var(--s-1) var(--s-1) var(--s-4);
-  border-radius: var(--r-inner);
-  background: var(--card-2);
-}
-
-.suggestions li {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  min-height: 58px;
-}
-
-.suggestions li + li {
-  border-top: 0.5px solid var(--sep);
-}
-
-.suggestions .row-sub {
-  color: var(--text-2-fill);
-}
-
-.suggestion-pick {
-  min-width: var(--tap);
-  min-height: var(--tap);
-  padding: 0 var(--s-3);
-  color: var(--accent-text);
+.suggestion {
+  gap: var(--s-2);
+  padding-right: var(--s-2);
 }
 
 .choice {
@@ -1335,18 +1224,6 @@ a.row:active {
   gap: var(--s-3);
 }
 
-/* Datovelgerne på iOS trenger litt hjelp for å fylle feltet og stå til venstre */
-.input[type="date"],
-.input[type="time"] {
-  display: flex;
-  align-items: center;
-  text-align: left;
-}
-
-.input::-webkit-date-and-time-value {
-  text-align: left;
-}
-
 .field-label {
   grid-column: 1 / -1;
   padding: 0;
@@ -1458,18 +1335,6 @@ a.row:active {
   gap: var(--s-3);
 }
 
-/* Datovelgerne på iOS trenger litt hjelp for å fylle feltet og stå til venstre */
-.input[type="date"],
-.input[type="time"] {
-  display: flex;
-  align-items: center;
-  text-align: left;
-}
-
-.input::-webkit-date-and-time-value {
-  text-align: left;
-}
-
 .field-label {
   display: block;
   margin: 0 0 var(--s-2) var(--s-1);
@@ -1519,17 +1384,96 @@ a.row:active {
   font-size: var(--fs-body);
 }
 
-.input-select {
-  position: relative;
-  display: block;
+/* Hjulvelgeren, se js/components/picker.js */
+.picker-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  text-align: left;
+  white-space: nowrap;
 }
 
-.input-select .icon {
-  position: absolute;
-  right: var(--s-4);
-  top: 16px;
+.picker-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picker-button span:empty::before {
+  content: attr(data-placeholder);
   color: var(--text-2-fill);
-  pointer-events: none;
+}
+
+.picker-button .icon {
+  flex: none;
+  color: var(--text-2-fill);
+}
+
+.picker-button[aria-expanded="true"] {
+  outline: 2px solid var(--accent);
+}
+
+.wheels {
+  position: relative;
+  display: grid;
+  margin: calc(var(--s-2) * -1) 0 var(--s-4);
+  padding: 0 var(--s-2);
+  border-radius: var(--r-inner);
+  background: var(--card-2);
+}
+
+.wheels-date {
+  grid-template-columns: 1fr 1.8fr 1.2fr;
+}
+
+.wheels-time {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* Raden som er valgt */
+.wheels::before {
+  content: "";
+  position: absolute;
+  top: 80px;
+  left: var(--s-2);
+  right: var(--s-2);
+  height: 40px;
+  border-radius: 10px;
+  background: var(--card-3);
+}
+
+.wheel {
+  position: relative;
+  height: 200px;
+  padding: 80px 0;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  text-align: center;
+  outline-offset: -2px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, var(--bg) 35%, var(--bg) 65%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, var(--bg) 35%, var(--bg) 65%, transparent);
+}
+
+.wheel::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel-item {
+  height: 40px;
+  overflow: hidden;
+  scroll-snap-align: center;
+  line-height: 40px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2-fill);
+}
+
+.wheel-item.is-chosen {
+  color: var(--text);
 }
 
 .field-error {
@@ -1616,6 +1560,16 @@ a.row:active {
   margin: calc(var(--s-2) * -1) 0 var(--s-5);
   font-size: var(--fs-small);
   color: var(--text-2);
+}
+
+.sheet-list {
+  list-style: none;
+  margin: 0 calc(var(--s-5) * -1);
+  padding: 0;
+}
+
+.sheet-list .row {
+  padding: 10px var(--s-5);
 }
 
 .sheet-split {

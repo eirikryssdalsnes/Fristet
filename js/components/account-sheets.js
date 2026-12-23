@@ -5,6 +5,7 @@ import * as sync from '../sync/sync.js';
 import { esc } from '../dom.js';
 import { dateKey, parseDateKey } from '../format.js';
 import { AVATARS, avatarPicker, bindAvatarPicker } from './avatar.js';
+import { picker, bindPickers } from './picker.js';
 import { openSheet } from './sheet.js';
 import { showToast } from './toast.js';
 
@@ -46,10 +47,10 @@ const profileFields = profile => `
       <input class="input" name="lastName" type="text" maxlength="60" autocomplete="family-name" value="${esc(profile?.lastName)}">
     </label>
   </div>
-  <label class="field">
-    <span class="field-label">Fødselsdato</span>
-    <input class="input" name="birthDate" type="date" min="${OLDEST}" max="${dateKey(new Date())}" autocomplete="bday" value="${esc(profile?.birthDate)}">
-  </label>`;
+  ${picker({
+    kind: 'date', name: 'birthDate', label: 'Fødselsdato', value: profile?.birthDate ?? '',
+    min: OLDEST, max: dateKey(new Date()), start: '2000-01-01', placeholder: 'Velg dato'
+  })}`;
 
 const loginFields = passwordType => `
   <label class="field">
@@ -82,6 +83,7 @@ function bindForm(el, submit) {
   const button = form.querySelector('[type="submit"]');
   const error = form.querySelector('[data-error]');
   const field = name => form.elements.namedItem(name);
+  bindPickers(form);
   form.addEventListener('input', () => { error.textContent = ''; });
   form.addEventListener('submit', async e => {
     e.preventDefault();

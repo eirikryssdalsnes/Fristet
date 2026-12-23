@@ -5,19 +5,22 @@
 
 import * as db from './db.js';
 import { isSpent } from './stats.js';
+import { findSubscriptions } from './subscription-finder.js';
 import { priceChanges } from './price-change.js';
+import { allSpending } from './spending.js';
+import { categoryForIcon, guessCategory } from './categories.js';
 
 const state = {
   habits: [],   // alle vaner som ikke er slettet, også arkiverte
   entries: [],  // alle registreringer som ikke er slettet, både sparing og kjøp
-  goals: [],    // alle mål som ikke er slettet
   transactions: [], // banklinjer som ikke er slettet
   merchants: [],    // butikker som ikke er slettet
   profile: [],       // brukerens profil, null eller én post
   subscriptions: [], // faste trekk som ikke er slettet
   unmarked: [],     // slettede registreringer som hører til en banklinje, og kan gjenopprettes
   lastImport: null, // { at, reserved } fra forrige bankfil
-  mode: 'saved' // hva skjermene viser: «saved» (Spart) eller «spent» (Brukt). Lagres ikke.
+  // Hva skjermene viser: «saved» (Spart), «spent» (Brukt) eller, bare i Analyse, «total» (Totalt). Lagres ikke.
+  mode: 'saved'
 };
 
 const listeners = new Set();
@@ -74,10 +77,9 @@ function latestImport(own, transactions) {
   return at > (own?.at ?? '') ? { at, reserved: 0 } : own ?? null;
 }
 
-function fill([habits, entries, goals, transactions, merchants, subscriptions, profile, lastImport]) {
+function fill([habits, entries, , transactions, merchants, subscriptions, profile, lastImport]) {
   state.habits = habits.filter(alive).sort(byOrder);
   state.entries = entries.filter(alive).sort((a, b) => a.at.localeCompare(b.at));
-  state.goals = goals.filter(alive).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   state.transactions = transactions.filter(alive);
   state.merchants = merchants.filter(alive);
   state.subscriptions = subscriptions.filter(alive);
@@ -88,7 +90,6 @@ function fill([habits, entries, goals, transactions, merchants, subscriptions, p
 
 export async function load() {
   fill(await read());
-  await syncGoals();
 }
 
 /** Leser alt på nytt etter synkronisering. Venter til endringer som pågår, er lagret. */
@@ -102,7 +103,6 @@ export async function reload() {
     }
     await new Promise(resolve => setTimeout(resolve, 50));
   }
-  await tracked(syncGoals);
   emit();
 }
 
@@ -121,7 +121,6 @@ function emit() {
 export const habits = () => state.habits.filter(h => !h.archived);
 export const archivedHabits = () => state.habits.filter(h => h.archived);
 export const habit = byId('habits');
-export const goals = () => state.goals;
 export const mode = () => state.mode;
 export const transactions = () => state.transactions;
 export const transaction = byId('transactions');
@@ -137,7 +136,7 @@ export const lastImport = () => state.lastImport;
 /** Registreringen som hører til en banklinje, også når den er slettet. */
 export const linkedEntry = id => [...state.entries, ...state.unmarked].find(e => e.transactionId === id);
 
-/** Sparingene. Kjøp er aldri med her, så totalsum og mål holdes rene. */
+/** Sparingene. Kjøp er aldri med her, så totalsummen holdes ren. */
 export const entries = derived('entries', list => list.filter(e => !isSpent(e)));
 /** De unødvendige kjøpene. */
 export const purchases = derived('entries', list => list.filter(isSpent));
@@ -146,7 +145,38 @@ export const allEntries = () => state.entries;
 /** Registreringene som hører til visningen som er valgt. */
 export const modeEntries = () => (state.mode === 'spent' ? purchases() : entries());
 
-/** Bytter mellom Spart og Brukt. */
+/** Alt som er brukt, se spending.js. */
+export const spending = derived('transactions', list => allSpending(list, purchases(), merchant));
+
+/** Bankens tekst for hver butikk, fra det første kjøpet. */
+const rawTextOf = derived('transactions', list => {
+  const texts = new Map();
+  for (const t of list) if (t.merchantId && !texts.has(t.merchantId)) texts.set(t.merchantId, t.rawText);
+  return texts;
+});
+
+const merchantCategories = derived('merchants', list => new Map(list.map(m =>
+  [m.id, m.category ?? guessCategory(m, rawTextOf().get(m.id) ?? m.name)])));
+
+export const merchantCategory = id => merchantCategories().get(id) ?? 'annet';
+
+function lineCategory(t) {
+  return t.isPurchase ? merchantCategory(t.merchantId) : 'regninger';
+}
+
+/** Kategorien til en registrering eller en post fra spending(). */
+export function categoryOf(item) {
+  const entry = item.entry ?? item;
+  const line = item.transaction ?? (entry.transactionId && transaction(entry.transactionId));
+  return line ? lineCategory(line) : categoryForIcon(habit(entry.habitId)?.icon ?? entry.icon);
+}
+
+/** Totalt finnes bare i Analyse. Andre skjermer viser Brukt i stedet. */
+export function leaveTotal() {
+  if (state.mode === 'total') state.mode = 'spent';
+}
+
+/** Bytter mellom Spart, Brukt og Totalt. */
 export function setMode(mode) {
   if (state.mode === mode) return;
   state.mode = mode;
@@ -180,7 +210,7 @@ export function logEntry({ habitId = null, amount, type = 'saved', note = null, 
   const entry = db.build({ habitId, amount, type, at: new Date().toISOString(), note, icon, transactionId: null });
   return optimistic(
     () => { state.entries.push(entry); },
-    async () => { await db.insert('entries', entry); await syncGoals(); return entry; },
+    async () => { await db.insert('entries', entry); return entry; },
     () => { state.entries = state.entries.filter(e => e.id !== entry.id); }
   );
 }
@@ -193,7 +223,7 @@ export function updateEntry(id, patch) {
       replaceIn(state.entries, { ...before, ...patch });
       state.entries.sort((a, b) => a.at.localeCompare(b.at));
     },
-    async () => { const saved = await db.update('entries', id, patch); replaceIn(state.entries, saved); await syncGoals(); return saved; },
+    async () => { const saved = await db.update('entries', id, patch); replaceIn(state.entries, saved); return saved; },
     () => { replaceIn(state.entries, before); }
   );
 }
@@ -203,7 +233,7 @@ export function removeEntry(id) {
   if (!before) return Promise.resolve();
   return optimistic(
     () => { state.entries = state.entries.filter(e => e.id !== id); },
-    async () => { await db.softDelete('entries', id); await syncGoals(); },
+    async () => { await db.softDelete('entries', id); },
     () => { state.entries.push(before); state.entries.sort((a, b) => a.at.localeCompare(b.at)); }
   );
 }
@@ -214,7 +244,6 @@ export function restoreEntry(id) {
     const saved = await db.restore('entries', id);
     state.entries.push(saved);
     state.entries.sort((a, b) => a.at.localeCompare(b.at));
-    await syncGoals();
     emit();
   });
 }
@@ -282,9 +311,17 @@ export async function commit(changes) {
 /** Abonnementene der banken trekker mer enn det som er lagt inn. */
 export const raisedSubscriptions = derived('subscriptions', list => priceChanges(list, state.transactions, merchant));
 
+/** Forslag til abonnementer fra banktransaksjonene. */
+export const suggestedSubscriptions = derived('subscriptions', list => findSubscriptions(state.transactions, list, merchant));
+
+/** Forslaget kommer ikke igjen. Returnerer en funksjon som angrer. */
+export function rejectSubscription(lineId) {
+  return commit({ transactions: [{ ...transaction(lineId), notSubscription: true }] });
+}
+
 /** Lagrer et nytt abonnement (id = null) eller endrer et som finnes. */
 export function saveSubscription(id, fields) {
-  const record = id ? { ...subscription(id), ...fields } : db.build({ merchantId: null, keptAmount: null, ...fields });
+  const record = id ? { ...subscription(id), ...fields } : db.build({ merchantId: null, bankText: null, keptAmount: null, ...fields });
   return commit({ subscriptions: [record] });
 }
 
@@ -345,51 +382,7 @@ export function archiveHabit(id, archived = true) {
   return updateHabit(id, { archived });
 }
 
-// Mål
-
-/** Spart beløp som teller mot et mål: alt som er logget etter at målet ble opprettet. */
-export function goalProgress(goal) {
-  return entries().reduce((sum, e) => (e.at >= goal.createdAt ? sum + e.amount : sum), 0);
-}
-
-export function addGoal({ name, target, icon = 'flagg' }) {
-  return tracked(async () => {
-    const record = db.build({ name, target, icon, completedAt: null });
-    await db.insert('goals', record);
-    state.goals.push(record);
-    await syncGoals();
-    emit();
-    return record;
-  });
-}
-
-export function updateGoal(id, patch) {
-  return tracked(async () => {
-    const saved = await db.update('goals', id, patch);
-    replaceIn(state.goals, saved);
-    await syncGoals();
-    emit();
-    return saved;
-  });
-}
-
-export function removeGoal(id) {
-  return tracked(async () => {
-    await db.softDelete('goals', id);
-    state.goals = state.goals.filter(g => g.id !== id);
-    emit();
-  });
-}
-
-export function restoreGoal(id) {
-  return tracked(async () => {
-    const saved = await db.restore('goals', id);
-    state.goals.push(saved);
-    state.goals.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    await syncGoals();
-    emit();
-  });
-}
+// Farger
 
 /** Fargen en vane har i grafer, fast etter plassering i vanelista. Det som ikke er en vane, har sin egen. */
 export function habitColor(id) {
@@ -402,20 +395,4 @@ export function habitColor(id) {
 export function subscriptionColor(id) {
   const ordered = [...state.subscriptions].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   return `var(--habit-${(Math.max(0, ordered.findIndex(s => s.id === id)) % 6) + 1})`;
-}
-
-/** Setter eller fjerner completedAt slik at det stemmer med fremdriften. */
-async function syncGoals() {
-  let changed = false;
-  for (const goal of state.goals) {
-    const reached = goalProgress(goal) >= goal.target;
-    if (reached && !goal.completedAt) {
-      replaceIn(state.goals, await db.update('goals', goal.id, { completedAt: new Date().toISOString() }));
-      changed = true;
-    } else if (!reached && goal.completedAt) {
-      replaceIn(state.goals, await db.update('goals', goal.id, { completedAt: null }));
-      changed = true;
-    }
-  }
-  if (changed) emit();
 }

@@ -1,4 +1,4 @@
-// Søylegraf for Oversikt og butikksiden: én søyle per uke eller måned, med etikett under
+// Søylegraf for Analyse og butikksiden: én søyle per uke eller måned, med etikett under
 // og trenden som en linje. Beløpet over den valgte søylen er HTML, fordi iOS tegner
 // tekst i SVG ujevnt når den skaleres.
 

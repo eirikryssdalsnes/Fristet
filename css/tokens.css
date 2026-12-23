@@ -105,4 +105,28 @@
   --habit-5: #8E6865;
   --habit-6: #805749;
   --habit-none: #997A72;
+  --category-1: #BA6E5B;               /* kategoriene, størst først. Naboer i ringen er ulikt lyse. */
+  --category-2: #7E4238;
+  --category-3: #9C7363;
+  --category-4: #94495A;
+  --category-5: #AF7F68;
+  --category-6: #68493F;
+  --category-7: #A85643;
+  --category-8: #866260;
+}
+
+/* Totalt i Analyse: en nøytral, kald grå. */
+:root[data-mode="total"] {
+  --accent: #8EA2B4;
+  --accent-text: #C3D0DB;
+  --accent-soft: rgb(142 162 180 / 0.16);
+  --bar-fill: #C3D0DB;
+  --category-1: #7089A0;
+  --category-2: #44566A;
+  --category-3: #8D8069;
+  --category-4: #4D747B;
+  --category-5: #8291A0;
+  --category-6: #5D574C;
+  --category-7: #587087;
+  --category-8: #384550;
 }

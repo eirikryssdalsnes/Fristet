@@ -1,4 +1,4 @@
-// Arket bak «Annet»: vanene som ikke får plass på Hjem, og et skjema for noe som ikke er en vane.
+// Arket bak «Annet»: vanene som ikke får plass i Oversikt, og et skjema for noe som ikke er en vane.
 
 import * as state from '../state.js';
 import { parseKr } from '../format.js';
@@ -17,7 +17,7 @@ function habitSection(habits) {
 }
 
 /**
- * @param {object[]} habits  vanene som ikke vises på Hjem
+ * @param {object[]} habits  vanene som ikke vises i Oversikt
  * @param {(habit: object, amount: number) => void} onLogHabit
  */
 export function openOtherSheet(habits, onLogHabit) {

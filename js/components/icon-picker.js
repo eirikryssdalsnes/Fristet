@@ -1,9 +1,9 @@
-// Ikonvelger for vaner og mål: et rutenett med runde valg i et eget rullefelt.
+// Ikonvelger for vaner: et rutenett med runde valg i et eget rullefelt.
 
 import { esc } from '../dom.js';
 
 /**
- * @param {Record<string, {label: string}>} icons  HABIT_ICONS eller GOAL_ICONS
+ * @param {Record<string, {label: string}>} icons  HABIT_ICONS
  * @param {(key: string) => string} render          tegner ett ikon
  * @param {string} selected                         nøkkelen som er valgt
  */

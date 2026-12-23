@@ -43,7 +43,7 @@ export function render(el) {
 
   el.innerHTML = `
     <div class="topbar">
-      <a class="round-btn" href="#/oversikt" aria-label="Tilbake til oversikt">${icon('back', 22)}</a>
+      <a class="round-btn" href="#/analyse" aria-label="Tilbake til Analyse">${icon('back', 22)}</a>
       ${modeSwitch()}
       <span class="topbar-space" aria-hidden="true"></span>
     </div>

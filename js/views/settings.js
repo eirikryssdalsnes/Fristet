@@ -139,7 +139,7 @@ export function render(el, params, { changed } = {}) {
 
   el.innerHTML = `
     <div class="topbar">
-      <a class="round-btn" href="#/" aria-label="Tilbake til hjem">${icon('back', 22)}</a>
+      <a class="round-btn" href="#/" aria-label="Tilbake til Oversikt">${icon('back', 22)}</a>
     </div>
     <div class="page-head" style="margin-top: var(--s-3)"><h1 class="page-title">Innstillinger</h1></div>
 
@@ -156,7 +156,7 @@ export function render(el, params, { changed } = {}) {
           </button>
         </li>
       </ul>
-      <p class="hint list-hint">Hjem viser de tre du logger oftest. Resten ligger under «Annet».</p>
+      <p class="hint list-hint">Oversikt viser de tre du logger oftest. Resten ligger under «Annet».</p>
     </section>
 
     ${archived.length ? `

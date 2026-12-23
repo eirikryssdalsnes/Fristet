@@ -1,4 +1,4 @@
-// Rund knapp for en vane. Brukes på Hjem og i arket bak «Annet».
+// Rund knapp for en vane. Brukes i Oversikt og i arket bak «Annet».
 
 import * as state from '../state.js';
 import { esc } from '../dom.js';

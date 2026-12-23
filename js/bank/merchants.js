@@ -3,6 +3,8 @@
 // pattern  matches mot bankens tekst med store bokstaver og enkle mellomrom
 // name     navnet på kvitteringen. Mangler det, brukes bankens tekst i renset form
 // icon     nøkkel i HABIT_ICONS
+// category nøkkel i CATEGORIES (js/categories.js), når ikonet ikke gir riktig kategori
+// subscription  true når det bare selges som abonnement, se subscription-finder.js
 // mark     true når kjøpet skal markeres som unødvendig på forhånd
 //
 // Første treff gjelder. Er det usikkert hva et sted er, skal det stå umarkert.
@@ -30,11 +32,36 @@ export const MERCHANTS = [
   { pattern: /\bWOLT\b/, name: 'Wolt', icon: 'mat', mark: true },
 
   // Kiosk
-  { pattern: /NARVESEN/, name: 'Narvesen', icon: 'kaffe', mark: true },
-  { pattern: /7.?ELEVEN/, name: '7-Eleven', icon: 'kaffe', mark: true },
-  { pattern: /DELI ?DE ?LUCA/, name: 'Deli de Luca', icon: 'kaffe', mark: true },
+  { pattern: /NARVESEN/, name: 'Narvesen', icon: 'kaffe', category: 'kiosk', mark: true },
+  { pattern: /7.?ELEVEN/, name: '7-Eleven', icon: 'kaffe', category: 'kiosk', mark: true },
+  { pattern: /DELI ?DE ?LUCA/, name: 'Deli de Luca', icon: 'kaffe', category: 'kiosk', mark: true },
+
+  { pattern: /\bBK \d/, name: 'Burger King', icon: 'burger', mark: true },
+  { pattern: /^MCD\b/, name: "McDonald's", icon: 'burger', mark: true },
+  { pattern: /DIGG PIZZ/, name: 'Digg Pizza', icon: 'pizza', mark: true },
+  { pattern: /GYROS HOUSE/, name: 'Gyros House', icon: 'mat', mark: true },
+  { pattern: /^BURGEREN\b/, name: 'Burgeren', icon: 'burger', mark: true },
+  { pattern: /BIG BITE/, name: 'Big Bite', icon: 'mat', mark: true },
+  { pattern: /TEXBURGER/, name: 'Texburger', icon: 'burger', mark: true },
+  { pattern: /KAMMIS GRILL/, name: 'Kammis Grill', icon: 'mat', mark: true },
+  { pattern: /MEDITERRANEAN GRILL/, name: 'Mediterranean Grill', icon: 'mat', mark: true },
+  { pattern: /FALAFEL/, name: 'Falafel & Juice', icon: 'mat', mark: true },
+  { pattern: /LA TAQUERIA/, name: 'La Taqueria', icon: 'mat', mark: true },
+  { pattern: /TASTE OF GREE/, name: 'Taste of Greece', icon: 'mat', mark: true },
+
+  // Kaffe og juice
+  { pattern: /ESPRESSO HOUSE/, name: 'Espresso House', icon: 'kaffe', mark: true },
+  { pattern: /WILL\.?I\.?JUICE/, name: 'Will.i.Juice', icon: 'smoothie', mark: true },
 
   // Bar og pengespill
+  { pattern: /^REBEL\b/, name: 'Rebel', icon: 'ol', mark: true },
+  { pattern: /^LILLE$/, name: 'Lille', icon: 'ol', mark: true },
+  { pattern: /^LEGEND\b/, name: 'Legend', icon: 'ol', mark: true },
+  { pattern: /SELVBETJENT OLVOGN/, name: 'Ølvogn', icon: 'ol', mark: true },
+  { pattern: /BEACH BAR/, name: 'Beach Bar', icon: 'cocktail', mark: true },
+  { pattern: /BEER PALACE/, name: 'Beer Palace', icon: 'ol', mark: true },
+  { pattern: /NEKTAR VINBAR/, name: 'Nektar Vinbar', icon: 'vin', mark: true },
+  { pattern: /BYENS TAK/, name: 'Byens Tak', icon: 'cocktail', mark: true },
   { pattern: /FROGNER SPORTSB/, name: 'Frogner Sportsbar', icon: 'ol', mark: true },
   { pattern: /PARKSALONGEN/, name: 'Parksalongen', icon: 'cocktail', mark: true },
   { pattern: /^MAGDA\b/, name: 'Magda', icon: 'ol', mark: true },
@@ -53,7 +80,11 @@ export const MERCHANTS = [
   { pattern: /\bJOKER\b/, name: 'Joker', icon: 'vogn', mark: false },
   { pattern: /BUNNPRIS/, name: 'Bunnpris', icon: 'vogn', mark: false },
   { pattern: /\bODA\b/, name: 'Oda', icon: 'vogn', mark: false },
-  { pattern: /^KOLONIALEN\b/, name: 'Kolonialen', icon: 'vogn', mark: false },
+  { pattern: /^KOLONIALEN\b/, name: 'Kolonialen', icon: 'vogn', category: 'kaffe', mark: false },
+  { pattern: /\bEUROSPAR\b/, name: 'Eurospar', icon: 'vogn', mark: false },
+  { pattern: /\bLIDL\b/, name: 'Lidl', icon: 'vogn', mark: false },
+  { pattern: /\bSTUDENAC\b/, name: 'Studenac', icon: 'vogn', mark: false },
+  { pattern: /LERØY MAT/, name: 'Lerøy Mat', icon: 'vogn', mark: false },
   { pattern: /VINMONOPOL/, name: 'Vinmonopolet', icon: 'vin', mark: false },
 
   // Apotek og helse
@@ -68,7 +99,52 @@ export const MERCHANTS = [
   { pattern: /\bENTUR\b/, name: 'Entur', icon: 'buss', mark: false },
   { pattern: /\bFLYTOGET\b/, name: 'Flytoget', icon: 'buss', mark: false },
 
+  // Reise
+  { pattern: /BOOKING\.COM/, name: 'Booking.com', icon: 'shopping', category: 'reise', mark: false },
+  { pattern: /\bKLM\b/, name: 'KLM', icon: 'shopping', category: 'reise', mark: false },
+  { pattern: /\bSAS\b/, name: 'SAS', icon: 'shopping', category: 'reise', mark: false },
+  { pattern: /NORWEGIAN/, name: 'Norwegian', icon: 'shopping', category: 'reise', mark: false },
+  { pattern: /WIDERØE/, name: 'Widerøe', icon: 'shopping', category: 'reise', mark: false },
+  { pattern: /DUTY.?FREE|TRAVEL RETAIL/, icon: 'shopping', category: 'reise', mark: false },
+  { pattern: /AIRBNB/, name: 'Airbnb', icon: 'shopping', category: 'reise', mark: false },
+
+  // Tjenester som selges som abonnement
+  { pattern: /SPOTIFY/, name: 'Spotify', icon: 'musikk', subscription: true, mark: false },
+  { pattern: /\bTIDAL\b/, name: 'Tidal', icon: 'musikk', subscription: true, mark: false },
+  { pattern: /NETFLIX/, name: 'Netflix', icon: 'strommetjeneste', subscription: true, mark: false },
+  { pattern: /HBO ?MAX|\bHBO\b/, name: 'HBO Max', icon: 'strommetjeneste', subscription: true, mark: false },
+  { pattern: /VIAPLAY/, name: 'Viaplay', icon: 'strommetjeneste', subscription: true, mark: false },
+  { pattern: /DISNEY ?(\+|PLUS)/, name: 'Disney+', icon: 'strommetjeneste', subscription: true, mark: false },
+  { pattern: /TV ?2 ?PLAY/, name: 'TV 2 Play', icon: 'strommetjeneste', subscription: true, mark: false },
+  { pattern: /YOUTUBE ?PREMIUM|YOUTUBEPREMIUM/, name: 'YouTube Premium', icon: 'strommetjeneste', subscription: true, mark: false },
+  { pattern: /STORYTEL/, name: 'Storytel', icon: 'bok', category: 'underholdning', subscription: true, mark: false },
+  { pattern: /OPENAI|CHATGPT/, name: 'ChatGPT', icon: 'apper', subscription: true, mark: false },
+  { pattern: /ANTHROPIC|CLAUDE\.AI/, name: 'Claude', icon: 'apper', subscription: true, mark: false },
+  { pattern: /\bADOBE\b/, name: 'Adobe', icon: 'apper', subscription: true, mark: false },
+  { pattern: /DROPBOX/, name: 'Dropbox', icon: 'apper', subscription: true, mark: false },
+  { pattern: /GOOGLE ?\*? ?(GOOGLE )?ONE\b/, name: 'Google One', icon: 'apper', subscription: true, mark: false },
+  { pattern: /MICROSOFT ?365/, name: 'Microsoft 365', icon: 'apper', subscription: true, mark: false },
+  { pattern: /\bTELENOR\b/, name: 'Telenor', icon: 'apper', category: 'regninger', subscription: true, mark: false },
+  { pattern: /\bTELIA\b/, name: 'Telia', icon: 'apper', category: 'regninger', subscription: true, mark: false },
+  { pattern: /TALKMORE/, name: 'Talkmore', icon: 'apper', category: 'regninger', subscription: true, mark: false },
+  { pattern: /CHILIMOBIL/, name: 'Chilimobil', icon: 'apper', category: 'regninger', subscription: true, mark: false },
+  { pattern: /\bTIBBER\b/, name: 'Tibber', icon: 'apper', category: 'regninger', subscription: true, mark: false },
+  { pattern: /AFTENPOSTEN/, name: 'Aftenposten', icon: 'bok', category: 'underholdning', subscription: true, mark: false },
+  { pattern: /BERGENS TIDENDE/, name: 'Bergens Tidende', icon: 'bok', category: 'underholdning', subscription: true, mark: false },
+
+  // Trening, netthandel og klær
+  { pattern: /^SATS\b/, name: 'SATS', icon: 'trening', mark: false },
+  { pattern: /GOLFKLUBB/, icon: 'trening', mark: false },
+  { pattern: /FITNESS|TRENINGSSENTER/, icon: 'trening', mark: false },
+  { pattern: /DOMENESHOP/, name: 'Domeneshop', icon: 'apper', category: 'regninger', mark: false },
+  { pattern: /\bTEMU\b/, name: 'Temu', icon: 'pakke', mark: false },
+  { pattern: /POSTNORD/, name: 'PostNord', icon: 'pakke', mark: false },
+  { pattern: /EUROSKO|LILLE VINKEL/, icon: 'sko', mark: false },
+  { pattern: /MONSIEUR SCABAL|CARE OF CARL|NORRØNA|DRESSMANN|\bH ?& ?M\b|\bZARA\b|\bCUBUS\b/, icon: 'klaer', mark: false },
+  { pattern: /ELKJØP|\bPOWER\b|KOMPLETT|\bIKEA\b|CLAS OHL|\bNILLE\b|NORMAL|\bXXL\b/, icon: 'shopping', category: 'shopping', mark: false },
+
   // Bensinstasjoner
+  { pattern: /^ST1\b/, name: 'St1', icon: 'bensin', mark: false },
   { pattern: /\bSTATOIL\b/, name: 'Statoil', icon: 'bensin', mark: false },
   { pattern: /CIRCLE ?K\b/, name: 'Circle K', icon: 'bensin', mark: false },
   { pattern: /\bUNO.?X\b/, name: 'Uno-X', icon: 'bensin', mark: false },
@@ -76,7 +152,8 @@ export const MERCHANTS = [
 
   // Skole, kantine og steder som er usikre
   { pattern: /STUDENTKAFE/, name: 'Studentkafe', icon: 'lunsj', mark: false },
-  { pattern: /NORGES HANDELSH/, name: 'NHH', icon: 'bok', mark: false },
+  { pattern: /COMPASS GROUP/, name: 'Kantine', icon: 'lunsj', mark: false },
+  { pattern: /NORGES HANDELS/, name: 'NHH', icon: 'bok', mark: false },
   { pattern: /^RITZ\b/, name: 'Ritz', icon: 'mat', mark: false },
   { pattern: /^CAYA\b/, name: 'Caya', icon: 'mat', mark: false },
 
@@ -87,7 +164,16 @@ export const MERCHANTS = [
   { pattern: /\bPIZZA\b/, icon: 'pizza', mark: true },
   { pattern: /\bKEBAB\b/, icon: 'mat', mark: true },
   { pattern: /\b(PUB|SPORTSBAR)\b/, icon: 'ol', mark: true },
-  { pattern: /TAXI/, icon: 'bil', mark: true }
+  { pattern: /TAXI/, icon: 'bil', mark: true },
+  { pattern: /\b(CAFE|CAFÉ|KAFE|KAFÉ|COFFEE|KAFFE|BAKERI|KONDITORI|BAKERY)\b/, icon: 'kaffe', mark: false },
+  { pattern: /\b(BAR|VINBAR|BRYGGERI|NATTKLUBB)\b/, icon: 'ol', mark: false },
+  { pattern: /RESTAURANT|\bSUSHI\b|BISTRO|\bGRILL\b|\bRAMEN\b|TRATTORIA/, icon: 'mat', mark: false },
+  { pattern: /\bKANTINE/, icon: 'lunsj', mark: false },
+  { pattern: /\bHOTELL?\b|\bHOSTEL\b/, icon: 'shopping', category: 'reise', mark: false },
+  { pattern: /PARKERING|\bEASYPARK\b|\bAPCOA\b/, icon: 'parkering', mark: false },
+  { pattern: /FRISØR|BARBER/, icon: 'frisor', mark: false },
+  { pattern: /TANNLEGE|LEGEVAKT|LEGESENTER/, icon: 'apotek', mark: false },
+  { pattern: /BOKHANDEL|\bAKADEMIKA\b|\bNORLI\b|\bARK\b/, icon: 'bok', mark: false }
 ];
 
 /** Ikon for butikker som ikke er i ordlisten. */

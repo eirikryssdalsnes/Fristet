@@ -3,7 +3,9 @@
 // Alle navn, datoer og beløp er oppdiktet.
 
 import assert from 'node:assert/strict';
-import { nextDraw, yearTotal, monthTotal, monthDraws, byNextDraw, findMonthly, iconFor } from '../js/subscriptions.js';
+import { nextDraw, yearTotal, monthTotal, monthDraws, byNextDraw, iconFor } from '../js/subscriptions.js';
+import { findSubscriptions } from '../js/subscription-finder.js';
+import { recognize } from '../js/bank/recognize.js';
 
 let failed = 0;
 function test(name, fn) {
@@ -63,28 +65,49 @@ test('sortert etter neste trekk', () => {
     [['Sky', '2026-12-24'], ['Leie', '2027-01-01'], ['Avis', '2027-02-14']]);
 });
 
-const buy = (merchantId, bookedOn, amount) => ({ merchantId, bookedOn, amount, isPurchase: true });
-const merchantOf = id => ({ id, name: id });
+let nextId = 0;
+const buy = (merchantId, bookedOn, amount, more = {}) => ({
+  id: String(nextId++), merchantId, bookedOn, amount, isPurchase: true, direction: 'out',
+  bankType: 'Visa varekjøp/uttak', rawText: merchantId.toUpperCase(), ...more
+});
+const giro = (rawText, bookedOn, amount) => buy('', bookedOn, amount, { merchantId: null, isPurchase: false, bankType: 'Avtalegiro', rawText });
+const merchantOf = id => (id ? { id, name: id, icon: recognize(id).icon, category: null } : undefined);
+const find = (list, subscriptions = []) => findSubscriptions(list, subscriptions, merchantOf).map(f => `${f.name} ${f.amount} ${f.reason}`);
+const monthly = (name, amount, count) => Array.from({ length: count }, (_, i) => buy(name, `2026-${12 - i}-05`, amount));
 
-test('foreslår likt beløp med en måned mellom', () => {
-  const found = findMonthly([buy('Musikk', '2026-10-28', 13900), buy('Musikk', '2026-11-27', 13900), buy('Rema', '2026-12-20', 21000)], [], merchantOf);
-  assert.deepEqual(found, [{ merchantId: 'Musikk', name: 'Musikk', amount: 13900, months: 2, lastOn: '2026-11-27' }]);
+test('foreslår likt beløp tre måneder på rad, og to for det som ofte er abonnement', () => {
+  assert.deepEqual(find(monthly('Boksen', 19900, 3)), ['Boksen 19900 monthly']);
+  assert.deepEqual(find(monthly('Boksen', 19900, 2)), []);
+  assert.deepEqual(find(monthly('Fjell Fitness', 39900, 2)), ['Fjell Fitness 39900 monthly']);
 });
 
-test('foreslår ikke butikker du handler i ellers, enkeltkjøp eller det som har stoppet', () => {
-  const list = [
-    buy('Kiosk', '2026-11-10', 4500), buy('Kiosk', '2026-11-20', 4500), buy('Kiosk', '2026-12-10', 4500),
-    buy('En gang', '2026-12-01', 9900),
-    buy('Stoppet', '2026-08-01', 9900), buy('Stoppet', '2026-09-01', 9900),
-    buy('Nytt beløp', '2026-11-05', 9900), buy('Nytt beløp', '2026-12-05', 10900)
-  ];
-  assert.deepEqual(findMonthly(list, [], merchantOf), []);
+test('foreslår kjente tjenester og AvtaleGiro etter ett trekk', () => {
+  assert.deepEqual(find([buy('Spotify', '2026-12-05', 13900)]), ['Spotify 13900 service']);
+  assert.deepEqual(find([giro('UTLEIER AS', '2026-12-01', 500000)]), ['Utleier As 500000 giro']);
+  assert.deepEqual(find([giro('NORDNET BANK', '2026-12-01', 50000)]), []); // sparing
 });
 
-test('foreslår ikke det som alt er lagt inn, også når navnet er endret', () => {
-  const list = [buy('Musikk', '2026-11-28', 13900), buy('Musikk', '2026-12-28', 13900)];
-  assert.equal(findMonthly(list, [{ name: 'musikk' }], merchantOf).length, 0);
-  assert.equal(findMonthly(list, [{ name: 'Noe annet', merchantId: 'Musikk' }], merchantOf).length, 0);
+test('foreslår aldri mat, kiosk og uteliv, selv med likt beløp hver måned', () => {
+  for (const name of ['Rema 1000', 'Studentkafe', 'Kolonialen', 'Statoil', 'Narvesen', 'Magda', 'Flamme Burger']) {
+    assert.deepEqual(find(monthly(name, 5900, 6)), [], name);
+  }
+});
+
+test('foreslår ikke vanlige kjøp, privatpersoner eller det som har stoppet', () => {
+  assert.deepEqual(find([buy('Boksen', '2026-10-05', 9900), buy('Boksen', '2026-11-05', 9900), buy('Boksen', '2026-11-20', 9900), buy('Boksen', '2026-12-05', 9900)]), []);
+  assert.deepEqual(find([buy('Boksen', '2026-10-05', 9900), buy('Boksen', '2026-11-05', 9900), buy('Boksen', '2026-12-05', 10900)]), []);
+  assert.deepEqual(find(monthly('Kari Nordmann', 50000, 4)), []);
+  assert.deepEqual(find([buy('Spotify', '2026-10-05', 13900), buy('Rema 1000', '2026-12-20', 5000)]), []);
+  assert.deepEqual(find([buy('Spotify', '2026-12-05', 13900), buy('Spotify', '2026-12-09', 13900)]), []);
+});
+
+test('foreslår ikke det du har avvist eller alt lagt inn, også under et annet navn', () => {
+  const spotify = [buy('Spotify', '2026-12-05', 13900)];
+  assert.deepEqual(find([{ ...spotify[0], notSubscription: true }]), []);
+  assert.deepEqual(find(spotify, [sub('Spotify Familie', 1, '2026-01-20')]), []);
+  assert.deepEqual(find(spotify, [{ ...sub('Musikk', 1, '2026-01-20'), merchantId: 'Spotify' }]), []);
+  assert.deepEqual(find([giro('UTLEIER AS', '2026-12-01', 500000)], [sub('Leie', 500000, '2026-01-01')]), []);
+  assert.deepEqual(find([giro('UTLEIER  AS', '2026-12-01', 510000)], [{ ...sub('Leie', 500000, '2026-01-15'), bankText: 'UTLEIER AS' }]), []);
 });
 
 test('ikon ut fra navn', () => {

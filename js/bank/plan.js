@@ -44,7 +44,7 @@ export function planImport({ rows, transactions, merchants, build, importId }) {
   const merchantFor = rawText => {
     const { key, name, icon } = recognize(rawText);
     if (!byKey.has(key)) {
-      const merchant = build({ key, name, icon, suggest: 'auto', habitId: null });
+      const merchant = build({ key, name, icon, suggest: 'auto', habitId: null, category: null });
       byKey.set(key, merchant);
       added.merchants.push(merchant);
     }
@@ -59,6 +59,7 @@ export function planImport({ rows, transactions, merchants, build, importId }) {
       unnecessary: merchant ? suggestion(merchant, row.rawText, transactions) : false,
       reviewedAt: null,
       duplicateChecked: false,
+      notSubscription: false,
       importId
     }));
   }

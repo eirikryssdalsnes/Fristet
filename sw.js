@@ -1,7 +1,7 @@
 // Service worker: gjør appen tilgjengelig offline.
 // Øk CACHE_VERSION ved hver publisering, ellers henter ikke iPhonen nye filer.
 
-const CACHE_VERSION = 29;
+const CACHE_VERSION = 30;
 const CACHE = `fristet-v${CACHE_VERSION}`;
 
 // Alle filer appen trenger for å starte uten nett.
@@ -20,6 +20,7 @@ const ASSETS = [
   './js/receipts.js',
   './js/compare.js',
   './js/subscriptions.js',
+  './js/subscription-finder.js',
   './js/price-change.js',
   './js/purchases.js',
   './js/bank/parse.js',
@@ -32,11 +33,15 @@ const ASSETS = [
   './js/sync/sync.js',
   './js/sync/push.js',
   './js/stats.js',
+  './js/spending.js',
+  './js/categories.js',
   './js/version.js',
   './js/components/icons.js',
   './js/components/habit-editor.js',
   './js/components/segmented.js',
   './js/components/sheet.js',
+  './js/components/picker.js',
+  './js/components/category-sheet.js',
   './js/components/icon-picker.js',
   './js/components/toast.js',
   './js/components/drag.js',
@@ -46,6 +51,7 @@ const ASSETS = [
   './js/components/duplicate-dialog.js',
   './js/components/merchant-sheet.js',
   './js/components/subscription-editor.js',
+  './js/components/subscription-suggestions.js',
   './js/components/account-sheets.js',
   './js/components/avatar.js',
   './js/components/entry-days.js',
@@ -53,7 +59,6 @@ const ASSETS = [
   './js/views/settings.js',
   './js/views/history.js',
   './js/views/week.js',
-  './js/views/goals.js',
   './js/components/ring.js',
   './js/components/bars.js',
   './js/components/period-bars.js',
@@ -63,7 +68,7 @@ const ASSETS = [
   './js/components/mode-switch.js',
   './js/components/habit-button.js',
   './js/components/other-sheet.js',
-  './js/views/overview.js',
+  './js/views/analysis.js',
   './js/views/receipt.js',
   './js/views/stores.js',
   './js/views/merchant.js',

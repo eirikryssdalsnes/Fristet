@@ -133,7 +133,7 @@ export function clock(date) {
   return time.format(date);
 }
 
-/** Dato til <input type="date">: «2026-12-18» i lokal tid. */
+/** Dato som «2026-12-18» i lokal tid. */
 export function dateKey(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');

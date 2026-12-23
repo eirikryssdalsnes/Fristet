@@ -63,7 +63,9 @@ export function recognize(rawText) {
     key: name.toLowerCase(),
     name,
     icon: known?.icon ?? UNKNOWN_ICON,
+    category: known?.category ?? null,
     mark: known?.mark ?? false,
+    subscription: known?.subscription ?? false,
     person: !known && looksLikePerson(name)
   };
 }

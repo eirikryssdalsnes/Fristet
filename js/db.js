@@ -13,8 +13,9 @@ const DB_NAME = 'fristet';
 
 // SCHEMA_VERSION er både IndexedDB-versjonen og schemaVersion i meta.
 // Øk den bare sammen med et nytt steg i MIGRATIONS.
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
+// goals er sparemål fra tidligere versjoner. Appen bruker dem ikke, men dataene beholdes.
 export const STORES = ['habits', 'entries', 'goals', 'transactions', 'merchants', 'subscriptions', 'profile'];
 
 /** Profilen er én post per bruker, så id-en er den samme på alle enheter. */
@@ -125,6 +126,24 @@ const MIGRATIONS = {
       if (cursor.value.keptAmount === undefined) cursor.update({ ...cursor.value, keptAmount: null });
       cursor.continue();
     };
+  },
+
+  // v9: butikker kan ha en kategori du har valgt selv (null: appen velger). Banklinjer husker
+  // at du har sagt at de ikke er abonnementer, og abonnementer husker bankens tekst.
+  9(db, tx) {
+    const fields = {
+      merchants: { category: null },
+      transactions: { notSubscription: false },
+      subscriptions: { bankText: null }
+    };
+    for (const [store, added] of Object.entries(fields)) {
+      tx.objectStore(store).openCursor().onsuccess = event => {
+        const cursor = event.target.result;
+        if (!cursor) return;
+        cursor.update({ ...added, ...cursor.value });
+        cursor.continue();
+      };
+    }
   }
 };
 

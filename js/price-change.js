@@ -15,18 +15,21 @@ const MIN_CURRENCY_INCREASE = 1.05; // beløp med øre er ofte valuta, og svinge
 
 const words = text => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
 
+/** Samme tekst fra banken, uansett mellomrom. */
+export const sameText = (a, b) => words(a) === words(b);
+
 /** Samme navn, eller det ene inneholder det andre som hele ord: «Spotify» og «Spotify Familie». */
-function sameName(a, b) {
+export function sameName(a, b) {
   const [x, y] = [words(a), words(b)];
   if (x === y) return x.trim() !== '';
   const [short, long] = x.length < y.length ? [x, y] : [y, x];
   return short.trim().length >= 3 && long.includes(short);
 }
 
-const daysBetween = (a, b) => Math.round(Math.abs(parseDateKey(a) - parseDateKey(b)) / DAY_MS);
+export const daysBetween = (a, b) => Math.round(Math.abs(parseDateKey(a) - parseDateKey(b)) / DAY_MS);
 
 /** Nummeret på trekket en dato hører til, eller null når den ikke er nær noe trekk. */
-function drawNumber(subscription, bookedOn) {
+export function drawNumber(subscription, bookedOn) {
   const [first, date] = [parseDateKey(subscription.firstOn), parseDateKey(bookedOn)];
   const months = (date.getFullYear() - first.getFullYear()) * 12 + date.getMonth() - first.getMonth();
   const near = Math.round(months / subscription.interval);
@@ -40,7 +43,8 @@ function drawsFor(subscription, transactions, merchantOf) {
   const draws = new Map();
   for (const t of transactions) {
     if (!isFixedPayment(t)) continue;
-    const linked = subscription.merchantId && t.merchantId === subscription.merchantId;
+    const linked = (subscription.merchantId && t.merchantId === subscription.merchantId)
+      || (subscription.bankText && sameText(subscription.bankText, t.rawText));
     if (!linked && !sameName(subscription.name, merchantOf(t.merchantId)?.name ?? t.rawText)) continue;
     const n = drawNumber(subscription, t.bookedOn);
     if (n !== null) draws.set(n, [...(draws.get(n) ?? []), t]);

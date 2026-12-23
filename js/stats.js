@@ -67,15 +67,16 @@ export function between(entries, start, end) {
   return entries.filter(e => inRange(e, start, end));
 }
 
-/** Sum og antall per vane i et tidsrom, sortert etter sum (størst først). */
-export function byHabit(entries, start, end) {
+/** Sum og antall per gruppe i et tidsrom, sortert etter sum (størst først). keyOf gir gruppen. */
+export function groupBy(entries, start, end, keyOf) {
   const map = new Map();
   for (const e of entries) {
     if (!inRange(e, start, end)) continue;
-    const row = map.get(e.habitId) || { habitId: e.habitId, sum: 0, count: 0 };
+    const key = keyOf(e);
+    const row = map.get(key) || { key, sum: 0, count: 0 };
     row.sum += e.amount;
     row.count += 1;
-    map.set(e.habitId, row);
+    map.set(key, row);
   }
   return [...map.values()].sort((a, b) => b.sum - a.sum);
 }
@@ -163,10 +164,4 @@ export function shares(values) {
     missing -= 1;
   }
   return result;
-}
-
-/** Fremdrift i hele prosent, rundet ned, så et mål aldri viser 100 % før det er nådd. */
-export function progressPct(progress, target) {
-  if (target <= 0) return 0;
-  return Math.min(100, Math.max(0, Math.floor((progress / target) * 100)));
 }

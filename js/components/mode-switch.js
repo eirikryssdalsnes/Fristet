@@ -1,4 +1,4 @@
-// Bytter mellom Spart og Brukt. Valget gjelder Hjem, Oversikt og Historikk.
+// Bytter mellom Spart og Brukt, og i Analyse også Totalt.
 
 import * as state from '../state.js';
 import { segmented, bindSegmented } from './segmented.js';
@@ -7,9 +7,11 @@ const MODES = [
   { key: 'saved', label: 'Spart' },
   { key: 'spent', label: 'Brukt' }
 ];
+const TOTAL = { key: 'total', label: 'Totalt' };
 
-export function modeSwitch() {
-  return `<div class="mode-switch">${segmented('mode', MODES, state.mode(), 'Vis')}</div>`;
+export function modeSwitch({ total = false } = {}) {
+  return `
+    <div class="mode-switch ${total ? 'has-total' : ''}">${segmented('mode', total ? [...MODES, TOTAL] : MODES, state.mode(), 'Vis')}</div>`;
 }
 
 export function bindModeSwitch(root) {

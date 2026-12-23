@@ -2,27 +2,11 @@
 
 import * as state from '../state.js';
 import { esc } from '../dom.js';
-import { kr, krInput, parseKr, dateKey, parseDateKey } from '../format.js';
-import { INTERVALS, findMonthly, nextDraw } from '../subscriptions.js';
+import { krInput, parseKr, dateKey, parseDateKey } from '../format.js';
+import { INTERVALS, nextDraw } from '../subscriptions.js';
+import { picker, bindPickers } from './picker.js';
 import { openSheet } from './sheet.js';
 import { showToast } from './toast.js';
-
-const COUNT_WORDS = ['', '', 'to', 'tre', 'fire', 'fem', 'seks'];
-const MAX_SUGGESTIONS = 3;
-
-function suggestionRows(found) {
-  if (!found.length) return '';
-  return `
-    <p class="field-label">Funnet i kjøpene dine</p>
-    <ul class="suggestions">
-      ${found.map((f, i) => `
-        <li>
-          <span class="row-main"><span class="row-title">${esc(f.name)}</span>
-            <span class="row-sub">${kr(f.amount)}, ${COUNT_WORDS[f.months] ?? f.months} måneder på rad</span></span>
-          <button class="suggestion-pick" type="button" data-pick="${i}" aria-label="Velg ${esc(f.name)}">Velg</button>
-        </li>`).join('')}
-    </ul>`;
-}
 
 function intervalChoice(selected) {
   return `
@@ -38,29 +22,31 @@ function intervalChoice(selected) {
     </fieldset>`;
 }
 
-function form(subscription, date, found) {
+/** Datoene man kan velge: fra året før til to år frem. */
+function dateRange(date) {
+  const year = Number(date.slice(0, 4));
+  return { min: `${year - 1}-01-01`, max: `${year + 2}-12-31` };
+}
+
+function form(values, date, isNew) {
   return `
     <form novalidate>
-      ${suggestionRows(found)}
       <label class="field">
         <span class="field-label">Navn</span>
-        <input class="input" name="name" type="text" maxlength="40" autocomplete="off" value="${esc(subscription?.name || '')}">
+        <input class="input" name="name" type="text" maxlength="40" autocomplete="off" value="${esc(values?.name || '')}">
       </label>
       <div class="field-row">
         <label class="field">
           <span class="field-label">Beløp</span>
-          <input class="input" name="amount" type="text" inputmode="decimal" autocomplete="off" value="${subscription ? krInput(subscription.amount) : ''}">
+          <input class="input" name="amount" type="text" inputmode="decimal" autocomplete="off" value="${values ? krInput(values.amount) : ''}">
         </label>
-        <label class="field">
-          <span class="field-label">Dato for trekk</span>
-          <input class="input" name="date" type="date" value="${date}">
-        </label>
+        ${picker({ kind: 'date', name: 'date', label: 'Dato for trekk', value: date, ...dateRange(date) })}
       </div>
-      ${intervalChoice(subscription?.interval ?? 1)}
+      ${intervalChoice(values?.interval ?? 1)}
       <p class="field-error" data-error role="alert"></p>
       <div class="sheet-actions">
         <button class="btn btn-block" type="submit">Lagre</button>
-        ${subscription ? '<button class="btn btn-block btn-danger" type="button" data-delete>Slett</button>' : ''}
+        ${isNew ? '' : '<button class="btn btn-block btn-danger" type="button" data-delete>Slett</button>'}
       </div>
     </form>`;
 }
@@ -78,28 +64,22 @@ export async function removeSubscription(subscription) {
   }
 }
 
-export function openSubscriptionEditor(subscription = null) {
-  const shownDate = subscription ? nextDraw(subscription) : dateKey(new Date());
-  const found = subscription ? []
-    : findMonthly(state.transactions(), state.subscriptions(), state.merchant).slice(0, MAX_SUGGESTIONS);
+/**
+ * @param {object | null} subscription  null for et nytt
+ * @param {object | null} suggestion    fra subscription-finder.js, fyller ut et nytt på forhånd
+ */
+export function openSubscriptionEditor(subscription = null, suggestion = null) {
+  const shownDate = subscription ? nextDraw(subscription)
+    : suggestion ? nextDraw({ firstOn: suggestion.lastOn, interval: 1 }) : dateKey(new Date());
 
   openSheet({
     title: subscription ? 'Endre abonnement' : 'Nytt abonnement',
-    body: form(subscription, shownDate, found),
+    body: form(subscription ?? suggestion, shownDate, !subscription),
     onMount(el, close) {
       const formEl = el.querySelector('form');
       const field = name => formEl.elements.namedItem(name);
       const error = el.querySelector('[data-error]');
-      let picked = null;
-
-      el.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
-        picked = found[Number(b.dataset.pick)];
-        field('name').value = picked.name;
-        field('amount').value = krInput(picked.amount);
-        field('date').value = nextDraw({ firstOn: picked.lastOn, interval: 1 });
-        field('interval').value = '1';
-        error.textContent = '';
-      }));
+      bindPickers(el);
 
       formEl.addEventListener('submit', async e => {
         e.preventDefault();
@@ -112,7 +92,7 @@ export function openSubscriptionEditor(subscription = null) {
         const fields = { name, amount, interval: Number(field('interval').value) };
         // Er datoen urørt, beholdes den første. Ellers ville et trekk den 31. blitt den 28. for godt.
         if (!subscription || date !== shownDate) fields.firstOn = date;
-        if (picked) fields.merchantId = picked.merchantId;
+        if (suggestion) Object.assign(fields, { merchantId: suggestion.merchantId, bankText: suggestion.bankText });
         try {
           await state.saveSubscription(subscription?.id ?? null, fields);
           close();
