@@ -40,10 +40,13 @@ export function askDuplicate({ transaction, bankName, entry, entryName }) {
   return new Promise(resolve => {
     const finish = answer => {
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('hashchange', cancel);
       el.remove();
       previousFocus?.focus?.({ preventScroll: true });
       resolve(answer);
     };
+    const cancel = () => finish(null);
+    window.addEventListener('hashchange', cancel);
     const buttons = [...el.querySelectorAll('button')];
     function onKey(e) {
       if (e.key === 'Escape') finish(null);

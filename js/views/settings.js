@@ -1,6 +1,7 @@
 // Innstillinger: vaner (legg til, endre, sorter, arkiver), bruker og lagring.
 
 import * as state from '../state.js';
+import { backButton } from '../components/back-button.js';
 import { esc } from '../dom.js';
 import { kr, int, plural, clock, shortDate, dateKey } from '../format.js';
 import { VERSION } from '../version.js';
@@ -139,7 +140,7 @@ export function render(el, params, { changed } = {}) {
 
   el.innerHTML = `
     <div class="topbar">
-      <a class="round-btn" href="#/" aria-label="Tilbake til Oversikt">${icon('back', 22)}</a>
+      ${backButton('#/')}
     </div>
     <div class="page-head" style="margin-top: var(--s-3)"><h1 class="page-title">Innstillinger</h1></div>
 
@@ -174,7 +175,7 @@ export function render(el, params, { changed } = {}) {
             <span class="icon-dot">${icon('store', 22)}</span>
             <span class="row-main">
               <span class="row-title">Butikker</span>
-              <span class="row-sub">Hva som markeres som unødvendig</span>
+              <span class="row-sub">Kategori, og hva som markeres</span>
             </span>
             <span class="row-chevron">${icon('chevron', 18)}</span>
           </a>

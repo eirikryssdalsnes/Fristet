@@ -2,11 +2,14 @@
 
 import * as state from '../state.js';
 import * as receipts from '../receipts.js';
+import { backButton } from '../components/back-button.js';
 import { purchasesAt, yearsOf, yearSummary } from '../purchases.js';
+import { replace, remember, recall } from '../nav.js';
 import { esc } from '../dom.js';
-import { kr, krParts, dayHeading, monthName, parseDateKey } from '../format.js';
+import { kr, dayHeading, monthName, parseDateKey } from '../format.js';
 import { habitIcon, icon } from '../components/icons.js';
 import { trendLine } from '../compare.js';
+import { heroAmount } from '../components/hero-amount.js';
 import { periodBars } from '../components/period-bars.js';
 import { openMerchantSheet } from '../components/merchant-sheet.js';
 
@@ -27,12 +30,11 @@ function yearSwitch(id, years, year) {
 }
 
 function hero(merchant, year, { sum, count, average }) {
-  const { kroner, ore } = krParts(sum);
   return `
     <div class="hero">
       <span class="icon-dot icon-dot-accent">${habitIcon(merchant.icon, 22, 2)}</span>
       <h1 class="store-name">${esc(merchant.name)}</h1>
-      <p class="hero-amount"><span class="hero-kr">${kroner}</span><span class="hero-ore">${ore} kr</span></p>
+      <p class="hero-amount">${heroAmount(sum)}</p>
       <p class="hero-delta">Brukt i ${year}</p>
     </div>
     <dl class="figures">
@@ -69,7 +71,7 @@ function row(t) {
 }
 
 export function render(el, [id, yearParam], { changed } = {}) {
-  if (changed) { month = null; listOpen = false; }
+  if (changed) { month = null; listOpen = Boolean(recall('listOpen')); }
   const merchant = state.merchant(id);
   const purchases = purchasesAt(id, state.transactions());
   const years = yearsOf(purchases);
@@ -79,7 +81,7 @@ export function render(el, [id, yearParam], { changed } = {}) {
 
   el.innerHTML = `
     <div class="topbar">
-      <button class="round-btn" type="button" data-back aria-label="Tilbake">${icon('back', 22)}</button>
+      ${backButton('#/butikker')}
       ${yearSwitch(id, years, year)}
       ${merchant ? `<button class="round-btn" type="button" data-settings aria-label="Innstillinger for butikken">${icon('settings', 20)}</button>` : ''}
     </div>
@@ -93,15 +95,11 @@ export function render(el, [id, yearParam], { changed } = {}) {
         <ul>${purchases.filter(t => t.bookedOn.startsWith(String(year))).map(row).join('')}</ul>
       </details>` : `<p class="empty">${merchant ? `Ingen kjøp hos ${esc(merchant.name)}.` : 'Fant ikke butikken.'}</p>`}`;
 
-  el.querySelector('[data-back]').addEventListener('click', () => {
-    if (history.length > 1) history.back();
-    else location.hash = '#/butikker';
-  });
-  el.querySelector('.store-purchases')?.addEventListener('toggle', e => { listOpen = e.target.open; });
+  el.querySelector('.store-purchases')?.addEventListener('toggle', e => { listOpen = e.target.open; remember({ listOpen }); });
   el.querySelector('[data-settings]')?.addEventListener('click', () => openMerchantSheet(merchant, { link: false }));
   // Bytte av år erstatter siden i historikken, så «Tilbake» går dit du kom fra.
   el.querySelectorAll('[data-year]').forEach(b =>
-    b.addEventListener('click', () => location.replace(`#/butikk/${b.dataset.year}`)));
+    b.addEventListener('click', () => replace(`#/butikk/${b.dataset.year}`)));
   el.querySelectorAll('[data-bar]').forEach(b => b.addEventListener('click', () => {
     month = Number(b.dataset.bar);
     render(el, [id, yearParam]);

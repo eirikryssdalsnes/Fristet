@@ -48,11 +48,6 @@ export function defaultWeek() {
   return fresh.pop() ?? weekKeys().pop() ?? null;
 }
 
-/** Den første uka med nye kjøp i et tidsrom, for eksempel en måned. */
-export function firstNewWeek(start, end) {
-  return linesBetween(start, end).filter(t => isPurchase(t) && isNew(t)).map(weekKey).sort()[0];
-}
-
 function linesBetween(start, end) {
   const [from, to] = [dateKey(start), dateKey(end)];
   return state.transactions().filter(t => t.bookedOn >= from && t.bookedOn < to);

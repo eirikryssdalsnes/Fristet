@@ -3,8 +3,10 @@
 
 import * as state from '../state.js';
 import * as receipts from '../receipts.js';
+import { backButton } from '../components/back-button.js';
 import { purchasesAt, searchPurchases } from '../purchases.js';
 import { titleCase } from '../bank/recognize.js';
+import { remember, recall } from '../nav.js';
 import { esc } from '../dom.js';
 import { kr, plural, weekLabel, weekRange, longDate, parseDateKey } from '../format.js';
 import { habitIcon, icon } from '../components/icons.js';
@@ -25,7 +27,7 @@ export function bankRow() {
 function weekRow(key) {
   const { lines, marked, markedSum, open } = receipts.week(key);
   const monday = parseDateKey(key);
-  const status = open ? 'Ikke gått gjennom' : `${marked} av ${lines.length} unødvendige`;
+  const status = open ? 'Ikke gått gjennom' : `${marked} ${plural(marked, 'unødvendig', 'unødvendige')}`;
   return `
     <li>
       <a class="row" href="#/kvittering/${key}">
@@ -103,7 +105,7 @@ function bindSearch(el) {
   const input = el.querySelector('[data-search]');
   input.addEventListener('input', () => {
     // Søket huskes på siden i historikken, så det står der når du kommer tilbake fra et treff.
-    history.replaceState({ query: input.value }, '');
+    remember({ query: input.value });
     drawResults(el, input.value);
   });
   input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); }); // lukk tastaturet
@@ -116,10 +118,10 @@ export function render(el, params, { changed } = {}) {
     drawResults(el, input.value);
     return;
   }
-  const query = history.state?.query ?? '';
+  const query = recall('query') ?? '';
   el.innerHTML = `
     <div class="topbar">
-      <button class="round-btn" type="button" data-back aria-label="Tilbake">${icon('back', 22)}</button>
+      ${backButton('#/historikk')}
       ${hasWeeks ? `<button class="round-btn" type="button" data-import aria-label="Importer fra Nordea">${icon('import', 20)}</button>` : ''}
     </div>
     <div class="page-head" style="margin-top: var(--s-3)"><h1 class="page-title">Banktransaksjoner</h1></div>
@@ -134,10 +136,6 @@ export function render(el, params, { changed } = {}) {
         <p>Last ned transaksjonene som CSV i nettbanken og velg filen her.</p>
         <button class="btn" type="button" data-import>Importer fra Nordea</button>
       </div>`}`;
-  el.querySelector('[data-back]').addEventListener('click', () => {
-    if (history.length > 1) history.back();
-    else location.hash = '#/historikk';
-  });
   el.querySelector('[data-import]').addEventListener('click', pickBankFile);
   if (!hasWeeks) return;
   drawResults(el, query);

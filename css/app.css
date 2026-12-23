@@ -141,9 +141,29 @@ h1, h2, h3, p {
   font-size: var(--fs-h2);
 }
 
+.day-section {
+  margin-top: var(--s-6);
+}
+
+.day-section .section-head {
+  margin-bottom: var(--s-2);
+}
+
+.day-section .section-title {
+  font-size: var(--fs-row);
+}
+
+/* Når et ark er åpent, se js/components/sheet.js */
+.has-sheet,
+.has-sheet body {
+  overflow: hidden;
+}
+
 .link {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
+  min-width: var(--tap);
   min-height: var(--tap);
   color: var(--accent);
   font-size: var(--fs-small);
@@ -684,6 +704,13 @@ a.row:active {
   transition: color var(--dur) var(--ease);
 }
 
+/* Hele høyden på velgeren kan trykkes på */
+.segmented button::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
+
 .segmented button[aria-pressed="true"] {
   color: var(--text);
 }
@@ -882,7 +909,6 @@ a.row:active {
 
 .week-head {
   margin-bottom: var(--s-6);
-  padding: 0 var(--s-1);
 }
 
 .week-meta {
@@ -1490,6 +1516,7 @@ a.row:active {
   inset: 0;
   z-index: 30;
   background: var(--overlay);
+  touch-action: none;
   animation: fade-in var(--dur) var(--ease);
 }
 

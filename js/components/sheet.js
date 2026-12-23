@@ -5,6 +5,15 @@ import { icon } from './icons.js';
 import { bindDrag } from './drag.js';
 
 const root = document.getElementById('sheet-root');
+const app = document.getElementById('app');
+let openCount = 0;
+
+/** Siden bak et ark kan verken rulles, trykkes på eller leses opp. */
+function holdPage(change) {
+  openCount += change;
+  app.inert = openCount > 0;
+  document.documentElement.classList.toggle('has-sheet', openCount > 0);
+}
 
 // Holder arket over tastaturet på iOS, der position: fixed ellers havner bak det.
 function trackKeyboard(sheet) {
@@ -80,6 +89,8 @@ export function openSheet({ title, body, onMount, onClose }) {
     closed = true;
     untrack();
     document.removeEventListener('keydown', onKey);
+    window.removeEventListener('hashchange', close);
+    holdPage(-1);
     sheet.classList.add('is-closing');
     backdrop.classList.add('is-closing');
     setTimeout(() => { sheet.remove(); backdrop.remove(); }, 200);
@@ -101,6 +112,8 @@ export function openSheet({ title, body, onMount, onClose }) {
   document.addEventListener('keydown', onKey);
   bindDragToClose(sheet, backdrop, close);
 
+  window.addEventListener('hashchange', close); // for eksempel sveip tilbake på iPhone
+  holdPage(1);
   root.append(backdrop, sheet);
   onMount?.(sheet, close);
 

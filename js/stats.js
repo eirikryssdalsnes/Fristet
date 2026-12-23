@@ -18,7 +18,7 @@ export const PERIODS = [
   { key: 'uke', label: 'Uke' },
   { key: 'maned', label: 'Måned' },
   { key: 'ar', label: 'År' },
-  { key: 'totalt', label: 'Totalt' }
+  { key: 'totalt', label: 'Alt' }
 ];
 
 /** Start og slutt [start, end) for en periode som inneholder now. */

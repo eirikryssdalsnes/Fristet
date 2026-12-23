@@ -1,5 +1,7 @@
 // Registreringer gruppert per dag, med sum. Bruk bindEntryRows på skjermen etterpå.
 
+import * as state from '../state.js';
+import { CATEGORIES } from '../categories.js';
 import { kr, dayHeading, clock } from '../format.js';
 import { entryRow } from './entry-editor.js';
 
@@ -17,11 +19,11 @@ export function entryDays(entries) {
     day.entries.push(entry);
   }
   return days.map(day => `
-    <section class="section">
+    <section class="day-section">
       <div class="section-head">
-        <h2 class="section-title" style="font-size: var(--fs-row)">${dayHeading(day.date)}</h2>
+        <h2 class="section-title">${dayHeading(day.date)}</h2>
         <span class="day-total">${kr(day.total)}</span>
       </div>
-      <ul class="list">${day.entries.map(e => entryRow(e, e.transactionId ? 'Fra Nordea' : clock(new Date(e.at)))).join('')}</ul>
+      <ul class="list">${day.entries.map(e => entryRow(e, e.transactionId ? CATEGORIES[state.categoryOf(e)].label : clock(new Date(e.at)))).join('')}</ul>
     </section>`).join('');
 }

@@ -5,6 +5,7 @@ import * as state from '../state.js';
 import * as stats from '../stats.js';
 import * as receipts from '../receipts.js';
 import { trendLine, canStep, periodStart, shift } from '../compare.js';
+import { remember, recall } from '../nav.js';
 import { esc } from '../dom.js';
 import { kr, pct, plural, weekLabel, weekRange, shortDate } from '../format.js';
 import { CATEGORIES, countLabel } from '../categories.js';
@@ -45,6 +46,7 @@ const VIEWS = {
     title: 'Etter vane',
     edit: '#/innstillinger',
     history: '#/historikk',
+    historyLabel: 'Historikk',
     empty: 'Ingen sparing i perioden.'
   },
   spent: {
@@ -55,10 +57,11 @@ const VIEWS = {
     title: 'Etter kategori',
     edit: '#/butikker',
     history: '#/historikk',
+    historyLabel: 'Historikk',
     empty: 'Ingen unødvendige kjøp i perioden.'
   }
 };
-VIEWS.total = { ...VIEWS.spent, items: state.spending, history: '#/transaksjoner', empty: 'Ingen kjøp i perioden.' };
+VIEWS.total = { ...VIEWS.spent, items: state.spending, history: '#/transaksjoner', historyLabel: 'Transaksjoner', empty: 'Ingen kjøp i perioden.' };
 const current = () => VIEWS[state.mode()];
 
 const COLORS = 8;
@@ -88,7 +91,7 @@ function view(entries, now = new Date()) {
   }
   const [start, end] = stats.periodRange(period, now);
   if (period === 'ar') return { start, end, title: String(now.getFullYear()), label: 'Hittil i år' };
-  return { start, end, title: 'Totalt', label: entries.length ? `Siden ${shortDate(new Date(entries[0].at))}` : '' };
+  return { start, end, title: 'Alt', label: entries.length ? `Siden ${shortDate(new Date(entries[0].at))}` : '' };
 }
 
 // Ringen
@@ -160,7 +163,7 @@ function development(entries, start) {
     <section class="section" aria-labelledby="development-title">
       <div class="section-head">
         <h2 class="section-title" id="development-title">Utvikling</h2>
-        <a class="link" href="${current().history}">Historikk</a>
+        <a class="link" href="${current().history}">${current().historyLabel}</a>
       </div>
       <div class="development">
         ${periodBars(buckets, period, { nameOf: canStep(period) ? b => capital(periodName(b.start)) : null, trend: trendLine(buckets, options) })}
@@ -226,7 +229,8 @@ function content(entries) {
 }
 
 export function render(el, params, { changed } = {}) {
-  if (changed) selected = null;
+  if (changed) selected = recall('start') ? new Date(recall('start')) : null;
+  remember({ total: state.mode() === 'total' }); // leses i app.js når du kommer tilbake
   el.innerHTML = `
     <div class="page-head">
       <h1 class="page-title">Analyse</h1>
@@ -240,6 +244,7 @@ export function render(el, params, { changed } = {}) {
   bindSegmented(el, 'period', value => {
     period = value;
     selected = null;
+    remember({ start: null });
     savePeriod();
     draw(container);
   });
@@ -254,6 +259,7 @@ function draw(container) {
     openCategorySheet(b.dataset.category, stats.between(entries, start, end).filter(e => state.categoryOf(e) === b.dataset.category))));
   const select = date => {
     selected = date;
+    remember({ start: date.getTime() });
     draw(container);
   };
   container.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {

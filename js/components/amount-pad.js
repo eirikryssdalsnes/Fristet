@@ -60,6 +60,7 @@ export function openAmountPad(habit, onLog, { verb = 'Logg' } = {}) {
 
   function close() {
     document.removeEventListener('keydown', onKey);
+    window.removeEventListener('hashchange', close);
     el.classList.add('is-closing');
     setTimeout(() => el.remove(), 200);
     previousFocus?.focus?.({ preventScroll: true });
@@ -95,6 +96,7 @@ export function openAmountPad(habit, onLog, { verb = 'Logg' } = {}) {
   });
   logBtn.addEventListener('click', () => { if (!fresh()) submit(); });
   document.addEventListener('keydown', onKey);
+  window.addEventListener('hashchange', close);
 
   update();
   document.getElementById('sheet-root').appendChild(el);

@@ -2,10 +2,13 @@
 
 import * as state from '../state.js';
 import * as receipts from '../receipts.js';
+import { backButton } from '../components/back-button.js';
+import { replace } from '../nav.js';
 import { esc } from '../dom.js';
-import { kr, krParts, weekLabel, dayHeading, parseDateKey } from '../format.js';
+import { kr, weekLabel, dayHeading, parseDateKey } from '../format.js';
 import { habitIcon, icon } from '../components/icons.js';
 import { titleCase } from '../bank/recognize.js';
+import { heroAmount } from '../components/hero-amount.js';
 import { bindPress } from '../components/press.js';
 import { pickBankFile } from '../components/bank-import.js';
 import { askDuplicate } from '../components/duplicate-dialog.js';
@@ -26,7 +29,7 @@ function topbar(key) {
     `<button class="week-arrow" type="button" ${target ? `data-week="${target}"` : 'disabled'} aria-label="${label}">${icon(name, 18, 2.2)}</button>`;
   return `
     <div class="topbar">
-      <button class="round-btn" type="button" data-back aria-label="Tilbake">${icon('back', 22)}</button>
+      ${backButton('#/', { spent: true })}
       ${key ? `
         <div class="week-switch">
           ${arrow(keys[at - 1], 'Forrige uke', 'back')}
@@ -38,11 +41,10 @@ function topbar(key) {
 }
 
 function hero({ lines, marked, markedSum }) {
-  const { kroner, ore } = krParts(markedSum);
   return `
     <div class="hero">
       <span class="pill-label">Brukt unødvendig</span>
-      <p class="hero-amount"><span class="hero-kr">${kroner}</span><span class="hero-ore">${ore} kr</span></p>
+      <p class="hero-amount">${heroAmount(markedSum)}</p>
       <p class="hero-delta"><span class="hero-delta-value">${marked}</span> av ${lines.length} kjøp</p>
     </div>`;
 }
@@ -121,15 +123,10 @@ function renderEmpty(el) {
 }
 
 function bindCommon(el) {
-  el.querySelector('[data-back]').addEventListener('click', () => {
-    state.setMode('spent'); // veiene inn hit ligger i Brukt
-    if (history.length > 1) history.back();
-    else location.hash = '#/';
-  });
   el.querySelectorAll('[data-import]').forEach(b => b.addEventListener('click', pickBankFile));
   // Bytte av uke erstatter siden i historikken, så «Tilbake» går dit du kom fra.
   el.querySelectorAll('[data-week]').forEach(b =>
-    b.addEventListener('click', () => location.replace(`#/kvittering/${b.dataset.week}`)));
+    b.addEventListener('click', () => replace(`#/kvittering/${b.dataset.week}`)));
 }
 
 /** Spør om et likt kjøp. Returnerer svaret slik plan.js vil ha det, eller null hvis avbrutt. */

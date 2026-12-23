@@ -4,11 +4,12 @@ import * as state from '../state.js';
 import * as stats from '../stats.js';
 import * as receipts from '../receipts.js';
 import * as sync from '../sync/sync.js';
-import { esc, reducedMotion } from '../dom.js';
-import { kr, krParts, clock, dayHeading, weekLabel, monthName } from '../format.js';
+import { reducedMotion } from '../dom.js';
+import { kr, clock, dayHeading, shortDate, weekday, weekLabel, monthName } from '../format.js';
 import { logHabit } from '../actions.js';
 import { icon } from '../components/icons.js';
 import { avatar } from '../components/avatar.js';
+import { heroAmount } from '../components/hero-amount.js';
 import { sparkline, bindSparkline } from '../components/sparkline.js';
 import { habitButton, bindHabitButton } from '../components/habit-button.js';
 import { entryRow, bindEntryRows } from '../components/entry-editor.js';
@@ -40,11 +41,6 @@ const copy = () => COPY[state.mode()];
 function settingsButton() {
   const profile = sync.account()?.profile;
   return `<a class="round-btn" href="#/innstillinger" aria-label="Innstillinger">${profile ? avatar(profile, 26) : icon('settings', 20)}</a>`;
-}
-
-function heroAmount(ore) {
-  const { kroner, ore: rest } = krParts(ore);
-  return `<span class="hero-kr">${kroner}</span><span class="hero-ore">${rest} kr</span>`;
 }
 
 /** Det som teller i det store tallet og kurven: alt i Spart, bare denne måneden i Brukt. */
@@ -100,18 +96,21 @@ function receiptCard() {
     </a>`;
 }
 
-/** «I dag», «I går» eller «Mandag 14. desember». */
-function dayLabel(date, now = new Date()) {
+const daysAgo = (date, now = new Date()) => {
   const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const diff = Math.round((day(now) - day(date)) / 86400000);
-  return diff === 0 ? 'I dag' : diff === 1 ? 'I går' : dayHeading(date);
+  return Math.round((day(now) - day(date)) / 86400000);
+};
+
+/** «I dag», «I går» eller older(date). */
+function dayLabel(date, older) {
+  return ['I dag', 'I går'][daysAgo(date)] ?? older(date);
 }
 
-/** Dagen og klokkeslettet: «I dag · 08:12». Banken oppgir ikke klokkeslett. */
+/** «I dag · 08:12», «Mandag · 17:40», og «14. des. · 08:09» når det er over en uke siden. */
 function whenLabel(entry) {
   const date = new Date(entry.at);
-  const prefix = dayLabel(date);
-  return entry.transactionId ? prefix : `${prefix} · ${clock(date)}`;
+  const older = d => (daysAgo(d) < 7 ? weekday(d).replace(/^./, c => c.toUpperCase()) : shortDate(d));
+  return `${dayLabel(date, older)} · ${clock(date)}`;
 }
 
 /** I Brukt ligger kjøpene bak et trykk, så siden ikke blir en ny nettbank. */
@@ -151,7 +150,7 @@ function bindCurve(el, counted) {
     cancelAnimationFrame(countFrame);
     shownTotal = sum;
     amountEl.innerHTML = heroAmount(stop ? stop.sum : sum);
-    deltaEl.innerHTML = stop ? dayLabel(stop.date) : delta;
+    deltaEl.innerHTML = stop ? dayLabel(stop.date, dayHeading) : delta;
   });
 }
 
@@ -166,7 +165,8 @@ function animateTotal(el, from, to) {
   const started = performance.now();
   const step = now => {
     const t = Math.min(1, (now - started) / 420);
-    const value = Math.round(from + (to - from) * (1 - Math.pow(1 - t, 3)));
+    // Hele kroner underveis, så øre ikke blinker frem. Det siste steget er det eksakte beløpet.
+    const value = t < 1 ? Math.round((from + (to - from) * (1 - Math.pow(1 - t, 3))) / 100) * 100 : to;
     el.innerHTML = heroAmount(value);
     shownTotal = value;
     if (t < 1) countFrame = requestAnimationFrame(step);

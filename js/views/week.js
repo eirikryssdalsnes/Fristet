@@ -2,9 +2,9 @@
 
 import * as state from '../state.js';
 import * as stats from '../stats.js';
+import { backButton } from '../components/back-button.js';
 import { kr, weekLabel, weekRange, parseDateKey } from '../format.js';
 import { weekBars } from '../components/bars.js';
-import { icon } from '../components/icons.js';
 import { modeSwitch, bindModeSwitch } from '../components/mode-switch.js';
 import { bindEntryRows } from '../components/entry-editor.js';
 import { entryDays } from '../components/entry-days.js';
@@ -20,7 +20,7 @@ export function render(el, [key]) {
 
   el.innerHTML = `
     <div class="topbar">
-      <a class="round-btn" href="#/historikk" aria-label="Tilbake til historikk">${icon('back', 22)}</a>
+      ${backButton('#/historikk')}
       ${modeSwitch()}
       <span class="topbar-space" aria-hidden="true"></span>
     </div>

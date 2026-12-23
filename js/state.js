@@ -176,6 +176,11 @@ export function leaveTotal() {
   if (state.mode === 'total') state.mode = 'spent';
 }
 
+/** Tilbake til Totalt, når du kommer tilbake til Analyse. */
+export function returnToTotal() {
+  state.mode = 'total';
+}
+
 /** Bytter mellom Spart, Brukt og Totalt. */
 export function setMode(mode) {
   if (state.mode === mode) return;

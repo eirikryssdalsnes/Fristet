@@ -2,9 +2,10 @@
 
 import * as state from '../state.js';
 import { esc } from '../dom.js';
-import { kr, krNumber, krParts, dateKey, parseDateKey, shortDate, longDate, monthName } from '../format.js';
+import { kr, krNumber, dateKey, parseDateKey, shortDate, longDate, monthName } from '../format.js';
 import { icon, shapeDot } from '../components/icons.js';
 import { openSubscriptionEditor, removeSubscription } from '../components/subscription-editor.js';
+import { heroAmount } from '../components/hero-amount.js';
 import { swipeBack, bindSwipe } from '../components/swipe.js';
 import { suggestionList, bindSuggestions } from '../components/subscription-suggestions.js';
 import { showToast } from '../components/toast.js';
@@ -13,11 +14,10 @@ import { INTERVALS, byNextDraw, iconFor, monthDraws, monthTotal, yearTotal } fro
 const MIN_LABEL_GAP = 2.5; // dager mellom to datoer under linjen før tallene kolliderer
 
 function hero(subscriptions) {
-  const { kroner, ore } = krParts(monthTotal(subscriptions));
   return `
     <div class="hero">
       <span class="pill-label">Per måned</span>
-      <p class="hero-amount"><span class="hero-kr">${kroner}</span><span class="hero-ore">${ore === ',00' ? '' : ore}&nbsp;kr</span></p>
+      <p class="hero-amount">${heroAmount(monthTotal(subscriptions))}</p>
       <p class="hero-delta">${kr(yearTotal(subscriptions))} i året</p>
     </div>`;
 }

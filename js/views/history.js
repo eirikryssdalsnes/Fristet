@@ -2,6 +2,7 @@
 
 import * as state from '../state.js';
 import * as stats from '../stats.js';
+import { backButton } from '../components/back-button.js';
 import { bankRow } from './transactions.js';
 import { kr, weekLabel, weekRange, dateKey } from '../format.js';
 import { weekBars } from '../components/bars.js';
@@ -43,7 +44,7 @@ export function render(el) {
 
   el.innerHTML = `
     <div class="topbar">
-      <a class="round-btn" href="#/analyse" aria-label="Tilbake til Analyse">${icon('back', 22)}</a>
+      ${backButton('#/analyse')}
       ${modeSwitch()}
       <span class="topbar-space" aria-hidden="true"></span>
     </div>

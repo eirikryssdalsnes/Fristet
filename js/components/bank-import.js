@@ -2,6 +2,7 @@
 
 import * as receipts from '../receipts.js';
 import { plural } from '../format.js';
+import { replace } from '../nav.js';
 import { showToast } from './toast.js';
 
 const ERRORS = {
@@ -24,7 +25,7 @@ async function read(file) {
   try {
     const result = await receipts.importFile(file);
     const key = receipts.defaultWeek();
-    if (key) location.replace(`#/kvittering/${key}`);
+    if (key) replace(`#/kvittering/${key}`);
     showToast(resultText(result), result.changed ? {
       action: 'Angre',
       onAction: () => result.undo().catch(() => showToast('Kunne ikke angre. Prøv igjen.'))

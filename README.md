@@ -137,6 +137,7 @@ css/app.css
 js/app.js          oppstart og ruting
 js/db.js           IndexedDB
 js/state.js        tilstand i minnet og handlinger
+js/nav.js          tilbake, og rulleposisjon per side
 js/receipts.js     import, uker og markering på kvitteringen
 js/compare.js      steg mellom uker og måneder, og trendlinjen (rene funksjoner)
 js/price-change.js   prisøkning på abonnementer (rene funksjoner)

@@ -80,7 +80,7 @@ export const MERCHANTS = [
   { pattern: /\bJOKER\b/, name: 'Joker', icon: 'vogn', mark: false },
   { pattern: /BUNNPRIS/, name: 'Bunnpris', icon: 'vogn', mark: false },
   { pattern: /\bODA\b/, name: 'Oda', icon: 'vogn', mark: false },
-  { pattern: /^KOLONIALEN\b/, name: 'Kolonialen', icon: 'vogn', category: 'kaffe', mark: false },
+  { pattern: /^KOLONIALEN\b/, name: 'Kolonialen', icon: 'kaffe', mark: false },
   { pattern: /\bEUROSPAR\b/, name: 'Eurospar', icon: 'vogn', mark: false },
   { pattern: /\bLIDL\b/, name: 'Lidl', icon: 'vogn', mark: false },
   { pattern: /\bSTUDENAC\b/, name: 'Studenac', icon: 'vogn', mark: false },

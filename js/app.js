@@ -3,6 +3,7 @@
 import * as db from './db.js';
 import * as state from './state.js';
 import * as sync from './sync/sync.js';
+import * as nav from './nav.js';
 import { logHabit } from './actions.js';
 import { icon } from './components/icons.js';
 import { reducedMotion } from './dom.js';
@@ -76,18 +77,19 @@ function updateTabbar(activeTab) {
 }
 
 /** Tegner gjeldende visning. full=true ved navigasjon (nullstiller scroll). */
-function render(full = false) {
+function render(full = false, scrollTo = 0) {
   const { route, params } = resolve();
   const changed = !current || current.route !== route || current.params.join() !== params.join();
   if (changed && current?.route.view.destroy) current.route.view.destroy();
   current = { route, params };
   if (!route.hasTotal) state.leaveTotal();
+  else if (changed && nav.recall('total')) state.returnToTotal();
   document.documentElement.dataset.mode = route.mode ?? (route.hasMode ? state.mode() : 'saved');
   document.documentElement.toggleAttribute('data-glow', Boolean(route.glow));
   updateTabbar(route.tab);
   route.view.render(viewEl, params, { changed });
   if (changed || full) {
-    window.scrollTo(0, 0);
+    window.scrollTo(0, scrollTo);
     if (!reducedMotion()) viewEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: VIEW_IN_MS, easing: 'ease-out' });
   }
 }
@@ -99,10 +101,26 @@ function handleLogParam() {
   if (!id) return;
   params.delete('logg');
   const query = params.toString();
-  history.replaceState(null, '', location.pathname + (query ? `?${query}` : '') + location.hash);
+  history.replaceState(history.state, '', location.pathname + (query ? `?${query}` : '') + location.hash);
   const habit = state.habit(id);
   if (habit && !habit.archived) logHabit(habit);
   else showToast('Fant ikke vanen fra snarveien.');
+}
+
+/** Tilbakeknappene, og trykk på fanen du alt står på, som ruller til toppen. */
+function bindNavigation() {
+  viewEl.addEventListener('click', e => {
+    const button = e.target.closest('[data-back]');
+    if (!button) return;
+    if ('spent' in button.dataset) state.setMode('spent');
+    nav.back(button.dataset.back);
+  });
+  tabbarEl.addEventListener('click', e => {
+    const tab = e.target.closest('.tab');
+    if (tab?.hash !== (location.hash || '#/')) return;
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'instant' : 'smooth' });
+  });
 }
 
 // iOS lar appen ligge i bakgrunnen i stedet for å starte den på nytt. Etter en
@@ -158,8 +176,12 @@ async function start() {
 
   buildTabbar();
   state.subscribe(() => render());
-  window.addEventListener('hashchange', () => render(true));
-  render(true);
+  window.addEventListener('hashchange', () => {
+    nav.leave();
+    render(true, nav.arrive());
+  });
+  render(true, nav.arrive());
+  bindNavigation();
   handleLogParam();
   resetModeOnReturn();
 

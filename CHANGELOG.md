@@ -1,5 +1,15 @@
 # Endringslogg
 
+## 0.18.0
+
+- Tilbake går alltid dit du kom fra, og siden er rullet dit den var. Analyse husker visning og periode, og butikksiden husker om lista var åpen.
+- Trykk på fanen du står på, ruller til toppen.
+- Siden bak et ark ligger i ro. Ark og beløpsskjermen lukkes når du sveiper tilbake.
+- Store beløp viser ikke øre når det er hele kroner.
+- Siste kjøp og ukesiden viser kategori i stedet for «Fra Nordea», og er tettere.
+- Kortere datoer og tekster, så ingenting kuttes på små skjermer.
+- Perioden «Totalt» i Analyse heter nå «Alt», så den ikke forveksles med Totalt forbruk.
+
 ## 0.17.0
 
 - Underlinjen heter nå Oversikt, Analyse og Abonnement.
