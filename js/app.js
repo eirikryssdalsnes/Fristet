@@ -46,7 +46,6 @@ const ROUTES = [
 const viewEl = document.getElementById('view');
 const tabbarEl = document.getElementById('tabbar');
 let current = null;
-const VIEW_IN_MS = 120;
 
 function resolve() {
   const path = location.hash.replace(/^#/, '') || '/';
@@ -85,10 +84,8 @@ function render(full = false, scrollTo = 0) {
   document.documentElement.dataset.mode = route.mode ?? (route.hasMode ? state.mode() : 'saved');
   updateTabbar(route.tab);
   route.view.render(viewEl, params, { changed });
-  if (changed || full) {
-    window.scrollTo(0, scrollTo);
-    if (!reducedMotion()) viewEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: VIEW_IN_MS, easing: 'ease-out' });
-  }
+  // Ingen inntoning: siden ville vært tom et øyeblikk, og det ser ut som et hopp.
+  if (changed || full) window.scrollTo(0, scrollTo);
 }
 
 /** ?logg=<vane-id> logger vanen direkte (for iOS-snarveier). */

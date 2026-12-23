@@ -1,5 +1,10 @@
 # Endringslogg
 
+## 0.21.1
+
+- Analyse, butikksiden og ukesiden ser ut som i 0.20.1 igjen. Rettelsen av oppdateringen fra 0.21.0 er beholdt.
+- Bytte av side skjer med en gang, uten inntoning som så ut som et hopp.
+
 ## 0.21.0
 
 - Analyse er enklere: bryteren øverst i full bredde, og uke, måned og i år som ord mellom pilene under ringen. Søylene ligger rett på bakgrunnen, også på butikksiden.

@@ -60,26 +60,9 @@ const VIEWS = {
 VIEWS.total = { ...VIEWS.spent, items: state.spending, empty: 'Ingen kjøp i perioden.' };
 const current = () => VIEWS[state.mode()];
 
-// Ringen viser de største hver for seg og samler resten, ellers blir den bare prikker.
-const RING_PARTS = 6;
-const REST_COLOR = 'var(--part-rest)';
-const ownParts = rows => (rows.length > RING_PARTS ? RING_PARTS - 1 : rows.length);
-
+const COLORS = 8;
 /** Fargen til rad nummer i. Vaner har sin faste farge, kategoriene får farge etter størrelse. */
-function colorOf(rows, i) {
-  if (i >= ownParts(rows)) return REST_COLOR;
-  return state.mode() === 'saved' ? state.habitColor(rows[i].key) : `var(--category-${i + 1})`;
-}
-
-/** Delene i ringen, med navn, sum, andel og farge. */
-function ringParts(rows) {
-  const percents = stats.shares(rows.map(r => r.sum));
-  const parts = rows.map((r, i) => ({ name: current().name(r.key), sum: r.sum, percent: percents[i], color: colorOf(rows, i) }));
-  const rest = parts.splice(ownParts(rows));
-  if (!rest.length) return parts;
-  const total = key => rest.reduce((s, p) => s + p[key], 0);
-  return [...parts, { name: 'Øvrige', sum: total('sum'), percent: total('percent'), color: REST_COLOR }];
-}
+const colorOf = (row, i) => (state.mode() === 'saved' ? state.habitColor(row.key) : `var(--category-${(i % COLORS) + 1})`);
 
 const groups = (items, start, end) => stats.groupBy(items, start, end, current().keyOf);
 const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
@@ -95,25 +78,35 @@ function periodName(start) {
 function view(now = new Date()) {
   if (canStep(period)) {
     const start = selected ?? periodStart(period, now);
-    return { start, end: shift(period, start, 1), title: capital(periodName(start)), label: period === 'uke' ? weekRange(start) : '' };
+    return {
+      start,
+      end: shift(period, start, 1),
+      title: period === 'uke' ? weekLabel(start) : capital(monthName.format(start)),
+      label: period === 'uke' ? weekRange(start) : String(start.getFullYear())
+    };
   }
   const [start, end] = stats.periodRange(period, now);
-  return { start, end, title: String(now.getFullYear()), label: '' };
+  return { start, end, title: 'I år', label: String(now.getFullYear()) };
 }
 
 // Ringen
 
+function arrow(step, label, name, enabled) {
+  return `<button class="round-btn" type="button" data-step="${step}" aria-label="${label}" ${enabled ? '' : 'disabled'}>${icon(name, 20)}</button>`;
+}
+
 const ringText = (top, sum, label) => `
-  <span class="ring-title">${esc(top)}</span>
+  <span class="pill-label">${esc(top)}</span>
   <span class="ring-sum ${kr(sum).length > 9 ? 'is-long' : ''}">${heroAmount(sum)}</span>
   <span class="ring-label">${label}</span>`;
 
 /** Et trykk på en del av ringen lyser den opp og viser den i midten. Et nytt trykk, eller midten, nullstiller. */
-function bindRing(container, parts) {
+function bindRing(container, rows) {
   const wrap = container.querySelector('.ring-wrap');
   const center = wrap.querySelector('.ring-center');
   const whole = center.innerHTML;
-  const values = parts.map(p => p.sum);
+  const values = rows.map(r => r.sum);
+  const percents = stats.shares(values);
   let picked = null;
   wrap.addEventListener('click', e => {
     const box = wrap.getBoundingClientRect();
@@ -122,44 +115,26 @@ function bindRing(container, parts) {
     picked = hit === picked ? null : hit;
     wrap.querySelectorAll('[data-arc]').forEach(arc =>
       arc.classList.toggle('is-dim', picked !== null && Number(arc.dataset.arc) !== picked));
-    const part = parts[picked];
-    center.innerHTML = part ? ringText(part.name, part.sum, pct(part.percent / 100)) : whole;
+    center.innerHTML = picked === null ? whole
+      : ringText(current().name(rows[picked].key), values[picked], pct(percents[picked] / 100));
   });
 }
 
-function ring(parts, { title, label }) {
-  const sum = parts.reduce((s, p) => s + p.sum, 0);
-  return `
-    <div class="ring-wrap">
-      ${ringChart(parts.map(p => ({ value: p.sum, color: p.color })), { size: 264, stroke: 12 })}
-      <div class="ring-center" aria-live="polite">${ringText(title, sum, label)}</div>
-    </div>`;
-}
-
-// Velgeren under ringen: uke, måned og i år, med piler for å bla
-
-const arrow = (step, name) => `<button class="round-btn" type="button" data-step="${step}">${icon(name, 20)}</button>`;
-
-const periodControls = () => `
-  <div class="period-controls">
-    ${arrow(-1, 'back')}
-    <div class="period-switch">${segmented('period', stats.PERIODS, period, 'Periode')}</div>
-    ${arrow(1, 'chevron')}
-  </div>`;
-
-/** Pilene er skjult for «I år», og slått av når det ikke er mer å bla i. */
-function updateArrows(el, entries, start) {
+function ring(rows, { start, title, label }, entries) {
+  const sum = rows.reduce((s, r) => s + r.sum, 0);
   const steps = canStep(period);
+  const before = steps && entries.length > 0 && new Date(entries[0].at) < start;
+  const after = steps && start < periodStart(period, new Date());
   const name = period === 'uke' ? 'uke' : 'måned';
-  const more = {
-    '-1': steps && entries.length > 0 && new Date(entries[0].at) < start,
-    1: steps && start < periodStart(period, new Date())
-  };
-  el.querySelectorAll('[data-step]').forEach(b => {
-    b.classList.toggle('is-gone', !steps);
-    b.disabled = !more[b.dataset.step];
-    b.setAttribute('aria-label', `${b.dataset.step === '1' ? 'Neste' : 'Forrige'} ${name}`);
-  });
+  return `
+    <div class="ring-row">
+      ${steps ? arrow(-1, `Forrige ${name}`, 'back', before) : ''}
+      <div class="ring-wrap">
+        ${ringChart(rows.map((r, i) => ({ value: r.sum, color: colorOf(r, i) })), { size: 240 })}
+        <div class="ring-center" aria-live="polite">${ringText(title, sum, label)}</div>
+      </div>
+      ${steps ? arrow(1, `Neste ${name}`, 'chevron', after) : ''}
+    </div>`;
 }
 
 // Utvikling
@@ -172,19 +147,21 @@ function chartBuckets(entries, start, now = new Date()) {
   return buckets.map(b => ({ ...b, current: b.start.getTime() === start.getTime() }));
 }
 
-/** Søylene ligger rett på bakgrunnen. Summen for den valgte står i ringen, så den gjentas ikke her. */
 function development(entries, start) {
   const buckets = chartBuckets(entries, start);
-  if (!buckets.some(b => b.sum > 0)) return '';
   const mode = state.mode();
   const coverage = mode === 'saved' ? null : receipts.bankCoverage();
   const from = coverage?.from ?? (entries.length ? new Date(entries[0].at) : null);
   // I Totalt teller kjøpene også før de er gått gjennom, så der holder det at banken er hentet.
   const options = mode === 'total' && coverage ? { from, now: coverage.importedAt } : { from, bank: coverage };
-  const steps = canStep(period);
   return `
-    <section class="development" aria-label="Utvikling">
-      ${periodBars(buckets, period, { nameOf: steps ? b => capital(periodName(b.start)) : null, trend: trendLine(buckets, options), showValue: !steps })}
+    <section class="section" aria-labelledby="development-title">
+      <div class="section-head">
+        <h2 class="section-title" id="development-title">Utvikling</h2>
+      </div>
+      <div class="development">
+        ${periodBars(buckets, period, { nameOf: canStep(period) ? b => capital(periodName(b.start)) : null, trend: trendLine(buckets, options) })}
+      </div>
     </section>`;
 }
 
@@ -207,13 +184,14 @@ function droppedCounts(start, end) {
 
 /** Fordelingen. En kategori kan trykkes på for å se butikkene i den. */
 function groupList(rows, start, end) {
-  const { name, dot } = current();
+  const { name, dot, empty } = current();
+  if (!rows.length) return `<li class="empty">${empty}</li>`;
   const dropped = droppedCounts(start, end);
   const percents = stats.shares(rows.map(r => r.sum));
   const isCategory = state.mode() !== 'saved';
   return rows.map((r, i) => {
     const content = `
-      ${dot(r.key, colorOf(rows, i))}
+      ${dot(r.key, colorOf(r, i))}
       <span class="row-main">
         <span class="row-title">${esc(name(r.key))}</span>
         <span class="row-sub">${countText(r, dropped)}</span>
@@ -229,8 +207,7 @@ function groupList(rows, start, end) {
 }
 
 function distribution(rows, { start, end }) {
-  const { title, edit, empty } = current();
-  if (!rows.length) return `<p class="empty">${empty}</p>`;
+  const { title, edit } = current();
   return `
     <section class="section" aria-labelledby="groups-title">
       <div class="section-head">
@@ -245,16 +222,14 @@ export function render(el, params, { changed } = {}) {
   if (changed) selected = recall('start') ? new Date(recall('start')) : null;
   remember({ total: state.mode() === 'total' }); // leses i app.js når du kommer tilbake
   el.innerHTML = `
-    <div class="topbar">${modeSwitch({ total: true })}</div>
+    <div class="topbar">
+      ${modeSwitch({ total: true })}
+      <a class="round-btn" href="#/historikk" aria-label="Historikk">${icon('clock', 20)}</a>
+    </div>
     <h1 class="visually-hidden">Analyse</h1>
     <div data-ring></div>
-    ${periodControls()}
-    <div data-details></div>
-    <a class="row receipt-card" href="#/historikk">
-      <span class="icon-dot icon-dot-accent">${icon('clock', 22)}</span>
-      <span class="row-main"><span class="row-title">Historikk</span></span>
-      <span class="row-chevron">${icon('chevron', 20)}</span>
-    </a>`;
+    <div class="period-switch">${segmented('period', stats.PERIODS, period, 'Periode')}</div>
+    <div data-details></div>`;
   draw(el);
   bindModeSwitch(el);
   bindSegmented(el, 'period', value => {
@@ -264,16 +239,6 @@ export function render(el, params, { changed } = {}) {
     savePeriod();
     draw(el);
   });
-  el.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
-    select(el, shift(period, view().start, Number(b.dataset.step)));
-    if (b.disabled) el.querySelector('[data-step]:not(:disabled)')?.focus({ preventScroll: true });
-  }));
-}
-
-function select(el, date) {
-  selected = date;
-  remember({ start: date.getTime() });
-  draw(el);
 }
 
 /** Tegner alt som avhenger av perioden. Velgerne blir stående, så markeringen kan gli. */
@@ -282,17 +247,25 @@ function draw(el) {
   const shown = view();
   const { start, end } = shown;
   const rows = groups(entries, start, end);
-  const parts = ringParts(rows);
-  el.querySelector('[data-ring]').innerHTML = ring(parts, shown);
-  updateArrows(el, entries, start);
+  el.querySelector('[data-ring]').innerHTML = ring(rows, shown, entries);
   el.querySelector('[data-details]').innerHTML = development(entries, start) + distribution(rows, shown);
 
-  bindRing(el, parts);
+  bindRing(el, rows);
   el.querySelectorAll('[data-category]').forEach(b => b.addEventListener('click', () =>
     openCategorySheet(b.dataset.category, stats.between(entries, start, end).filter(e => state.categoryOf(e) === b.dataset.category))));
+  const select = date => {
+    selected = date;
+    remember({ start: date.getTime() });
+    draw(el);
+  };
+  el.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
+    select(shift(period, start, Number(b.dataset.step)));
+    const again = el.querySelector(`[data-step="${b.dataset.step}"]`);
+    (again.disabled ? el.querySelector('[data-step]:not(:disabled)') : again)?.focus({ preventScroll: true });
+  }));
   const buckets = chartBuckets(entries, start);
   el.querySelectorAll('[data-bar]').forEach(b => b.addEventListener('click', () => {
-    select(el, buckets[Number(b.dataset.bar)].start);
+    select(buckets[Number(b.dataset.bar)].start);
     el.querySelector(`[data-bar="${b.dataset.bar}"]`)?.focus({ preventScroll: true });
   }));
 }
