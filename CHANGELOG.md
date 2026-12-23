@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 0.16.0
+
+- Varsel på mandager kl. 17 når forrige uke ikke er importert eller gått gjennom. Slås på i Innstillinger, når du er logget inn og appen ligger på hjemskjermen (iOS 16.4 eller nyere).
+
 ## 0.15.0
 
 - Dra fingeren langs kurven på Hjem, så viser det store tallet summen den dagen, med datoen under.

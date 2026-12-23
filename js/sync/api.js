@@ -94,3 +94,14 @@ export function push(token, changes) {
     body: changes.map(({ store, record }) => ({ store, id: record.id, data: record, updated_at: record.updatedAt }))
   });
 }
+
+/** Melder telefonen på mandagsvarselet. */
+export function addPush(token, endpoint) {
+  return call('/rest/v1/push_subscriptions', {
+    method: 'POST', token, headers: { Prefer: 'return=minimal' }, body: { endpoint }
+  });
+}
+
+export function removePush(token, endpoint) {
+  return call(`/rest/v1/push_subscriptions?endpoint=eq.${encodeURIComponent(endpoint)}`, { method: 'DELETE', token });
+}

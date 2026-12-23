@@ -7,6 +7,7 @@
 import * as db from '../db.js';
 import * as state from '../state.js';
 import * as api from './api.js';
+import * as push from './push.js';
 
 const PULL_SIZE = 500;
 const PUSH_SIZE = 100;
@@ -205,9 +206,13 @@ export async function connect(next, profile = null) {
   return sync();
 }
 
+/** Slår mandagsvarselet på eller av. Returnerer false hvis varsler ikke er tillatt. */
+export const setReminder = on => (on ? push.turnOn(authorized) : push.turnOff(authorized));
+
 /** Logger ut. Dataene blir liggende på enheten. */
 export async function signOut() {
   if (running) await running;
+  if (session) await push.turnOff(authorized).catch(() => {});
   const old = session;
   await exclusive(() => saveSession(null));
   setStatus({ phase: 'idle', email: null, syncedAt: null, waiting: 0 });

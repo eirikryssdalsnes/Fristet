@@ -131,6 +131,10 @@ function registerServiceWorker() {
     reloading = true;
     location.reload();
   });
+  // Et trykk på mandagsvarselet mens appen er åpen (se sw.js).
+  navigator.serviceWorker.addEventListener('message', event => {
+    if (event.data === 'kvittering') location.hash = '#/kvittering';
+  });
   navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker:', err));
 }
 

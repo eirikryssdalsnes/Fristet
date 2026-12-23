@@ -1,7 +1,7 @@
 // Service worker: gjør appen tilgjengelig offline.
 // Øk CACHE_VERSION ved hver publisering, ellers henter ikke iPhonen nye filer.
 
-const CACHE_VERSION = 28;
+const CACHE_VERSION = 29;
 const CACHE = `fristet-v${CACHE_VERSION}`;
 
 // Alle filer appen trenger for å starte uten nett.
@@ -30,6 +30,7 @@ const ASSETS = [
   './js/sync/config.js',
   './js/sync/api.js',
   './js/sync/sync.js',
+  './js/sync/push.js',
   './js/stats.js',
   './js/version.js',
   './js/components/icons.js',
@@ -125,4 +126,23 @@ self.addEventListener('fetch', event => {
       });
     })
   );
+});
+
+// Mandagsvarselet. Det kommer uten innhold, så teksten står her.
+self.addEventListener('push', event => {
+  event.waitUntil(self.registration.showNotification('Ukens kvittering', {
+    body: 'Gå gjennom kjøpene fra forrige uke.',
+    icon: './icons/icon-192.png',
+    tag: 'kvittering' // et nytt varsel erstatter det forrige
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const [app] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (!app) return self.clients.openWindow('./#/kvittering');
+    app.postMessage('kvittering');
+    return app.focus();
+  })());
 });
