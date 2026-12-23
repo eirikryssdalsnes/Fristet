@@ -1,5 +1,16 @@
 # Endringslogg
 
+## 0.17.0
+
+- Underlinjen heter nå Oversikt, Analyse og Abonnement.
+- Analyse har fått Totalt ved siden av Spart og Brukt: alle kjøp fra banken, faste regninger, og det du har logget selv.
+- Kjøp fordeles på kategorier i stedet for vaner. Trykk på en kategori for å se butikkene i den. Kategorien kan endres på hver butikk.
+- Ordlisten kjenner igjen flere butikker, også hvilke som markeres på forhånd.
+- Abonnement foreslår faste trekk fra banktransaksjonene. Det du avviser, kommer ikke tilbake.
+- Egen velger for dato, klokkeslett, kategori og vane, i samme stil som resten av appen.
+- Sparemål er fjernet.
+- Datamodell: `merchants` har fått `category`, `transactions` har fått `notSubscription`, og `subscriptions` har fått `bankText` (schemaVersion 9). Alt fra før er uendret.
+
 ## 0.16.0
 
 - Varsel på mandager kl. 17 når forrige uke ikke er importert eller gått gjennom. Slås på i Innstillinger, når du er logget inn og appen ligger på hjemskjermen (iOS 16.4 eller nyere).
