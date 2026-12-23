@@ -5,7 +5,7 @@
 
 :root {
   color-scheme: dark;
-  --version: "0.21.1";                /* samme som i js/version.js */
+  --version: "0.21.2";                /* samme som i js/version.js */
 
   /* Flater */
   --bg: #000000;

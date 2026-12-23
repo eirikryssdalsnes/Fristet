@@ -32,10 +32,12 @@ Kjør dem før hver publisering.
 
 GitHub Pages serverer `main`-grenen fra rotmappen. Før hver publisering:
 
-1. Øk `CACHE_VERSION` i `sw.js`, ellers henter ikke iPhonen de nye filene. Versjonsnummeret skal være likt i `js/version.js`, `index.html` og `css/tokens.css`.
-2. Legg nye filer inn i `ASSETS` i `sw.js` og blant `modulepreload` i `index.html`. `tests/files.test.mjs` sier fra hvis noe mangler.
-3. Oppdater `CHANGELOG.md`.
-4. Kjør testene.
+1. Øk `CACHE_VERSION` i `sw.js` og `VERSION` i `js/version.js`.
+2. Oppdater `CHANGELOG.md`.
+3. Kjør `node tools/stamp.mjs`. Det setter versjonen i adressen til alle filene i `index.html`, og lister dem med kontrollsum i `sw.js`. Nye filer kommer med av seg selv.
+4. Kjør testene. `tests/files.test.mjs` sier fra hvis punkt 3 er glemt.
+
+Telefonen tar bare i bruk en ny versjon når alle filene har riktig kontrollsum. Ellers beholder den versjonen den har.
 
 ## Legge appen på hjemskjermen
 

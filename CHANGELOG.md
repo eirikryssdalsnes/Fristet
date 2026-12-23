@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 0.21.2
+
+- Rettet: Analyse kunne fortsatt få kode og stil fra to ulike versjoner etter en oppdatering. Hver fil har nå versjonen i adressen, og en ny versjon tas bare i bruk når alle filene er kontrollert.
+
 ## 0.21.1
 
 - Analyse, butikksiden og ukesiden ser ut som i 0.20.1 igjen. Rettelsen av oppdateringen fra 0.21.0 er beholdt.
