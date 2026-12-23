@@ -81,20 +81,16 @@ function actions(shown) {
 }
 
 /**
- * Påminnelsen om kvitteringen. Kommer i Unødvendig fra mandag kl. 00, og blir til uka er
- * klassifisert. Står du i Droppet, viser en prikk på bryteren at den venter.
+ * Påminnelsen om kvitteringen. Kommer i Unødvendig fra mandag kl. 00, og blir til kjøpene fra
+ * forrige uke er importert. Står du i Droppet, viser en prikk på bryteren at den venter.
  */
 function receiptCard() {
-  const now = new Date();
-  const task = receipts.weekTask(now);
-  if (!task) return '';
-  const status = task.count
-    ? `${task.count} kjøp å gå gjennom`
-    : `Legg inn kjøpene fra ${weekLabel(stats.addDays(now, -7)).toLowerCase()}`;
+  if (!receipts.importIsDue()) return '';
+  const lastWeek = weekLabel(stats.addDays(new Date(), -7)).toLowerCase();
   return `
-    <a class="row receipt-card" href="#/kvittering${task.key ? `/${task.key}` : ''}">
+    <a class="row receipt-card" href="#/kvittering">
       <span class="icon-dot icon-dot-accent">${icon('receipt', 22)}</span>
-      <span class="row-main"><span class="row-title">Ukens kvittering</span><span class="row-sub">${status}</span></span>
+      <span class="row-main"><span class="row-title">Ukens kvittering</span><span class="row-sub">Legg inn kjøpene fra ${lastWeek}</span></span>
       <span class="row-chevron">${icon('chevron', 20)}</span>
     </a>`;
 }
@@ -198,7 +194,7 @@ export function render(el) {
   el.innerHTML = `
     <div class="topbar">
       ${settingsButton()}
-      ${modeSwitch({ notice: mode === 'saved' && receipts.weekTask() ? 'Ukens kvittering venter' : '' })}
+      ${modeSwitch({ notice: mode === 'saved' && receipts.importIsDue() ? 'Ukens kvittering venter' : '' })}
       <a class="round-btn" href="#/historikk" aria-label="Historikk">${icon('clock', 20)}</a>
     </div>
     ${hero(entries)}

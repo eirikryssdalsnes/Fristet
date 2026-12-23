@@ -1,5 +1,9 @@
 # Endringslogg
 
+## 0.20.1
+
+- Påminnelsen om Ukens kvittering står til kjøpene fra forrige uke er importert. Før sto den også til de var gått gjennom.
+
 ## 0.20.0
 
 - «Spart» heter nå «Droppet».

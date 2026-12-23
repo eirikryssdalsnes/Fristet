@@ -34,7 +34,7 @@ create schema private;
 revoke all on schema private from public, anon, authenticated;
 
 -- Telefonene som skal varsles: brukeren har kjøp fra tidligere uker som ikke er gått gjennom,
--- eller har ikke importert noe denne uka. Samme regel som weekTask i js/receipts.js.
+-- eller har ikke importert noe denne uka.
 create function private.push_due() returns table (endpoint text)
 language sql stable set search_path = '' as $$
   with week as (

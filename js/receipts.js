@@ -74,18 +74,6 @@ export function importIsDue(today = new Date()) {
   return !last || new Date(last.at) < startOfWeek(today);
 }
 
-/**
- * Det som gjenstår av kvitteringen for ukene som er over, eller null når alt er klassifisert.
- * Kjøp fra uka som pågår, venter til mandag.
- * @returns {{ count: number, key: string|null }|null}  count = 0 når uka må importeres først
- */
-export function weekTask(today = new Date()) {
-  const monday = dateKey(startOfWeek(today));
-  const waiting = state.transactions().filter(t => isPurchase(t) && isNew(t) && t.bookedOn < monday);
-  if (waiting.length) return { count: waiting.length, key: waiting.map(weekKey).sort().pop() };
-  return importIsDue(today) ? { count: 0, key: null } : null;
-}
-
 /** Alt som skal vises på kvitteringen for en uke. */
 export function week(key) {
   const all = [...(linesByWeek().get(key) ?? [])].sort(byDay);
