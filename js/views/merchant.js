@@ -87,7 +87,7 @@ export function render(el, [id, yearParam], { changed } = {}) {
     </div>
     ${merchant && summary.count ? `
       ${hero(merchant, year, summary)}
-      <section class="chart-card" aria-label="Per måned">
+      <section class="development" aria-label="Per måned">
         ${chart(purchases, year, summary)}
       </section>
       <details class="others store-purchases" ${listOpen ? 'open' : ''}>

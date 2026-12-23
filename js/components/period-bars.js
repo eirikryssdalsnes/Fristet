@@ -6,10 +6,9 @@ import { esc } from '../dom.js';
 import { kr, isoWeek } from '../format.js';
 
 const WIDTH = 326;
-const HEIGHT = 164;
+const CHART_H = 120;
 const LABEL_H = 22;
-const VALUE_H = 22;
-const CHART_H = HEIGHT - LABEL_H - VALUE_H;
+const VALUE_H = 22; // plass over søylene når beløpet vises der
 const CHAR_W = 8.5; // omtrentlig bredde på et tegn i beløpet
 const month = new Intl.DateTimeFormat('nb-NO', { month: 'short' });
 
@@ -19,11 +18,11 @@ function label(bucket, key) {
 }
 
 /** Linjen over søylene trenden bygger på. Det som havner utenfor grafen, kuttes. */
-function trendSvg(trend, slot, max) {
+function trendSvg(trend, slot, max, top) {
   const point = i => [slot * i + slot / 2, CHART_H - (trend.at(i) / max) * CHART_H];
   const [[x1, y1], [x2, y2]] = [point(trend.from), point(trend.to)];
   return `
-    <svg y="${VALUE_H - 1}" width="${WIDTH}" height="${CHART_H + 2}" viewBox="0 -1 ${WIDTH} ${CHART_H + 2}">
+    <svg y="${top - 1}" width="${WIDTH}" height="${CHART_H + 2}" viewBox="0 -1 ${WIDTH} ${CHART_H + 2}">
       <line class="trend-line" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>
     </svg>`;
 }
@@ -45,7 +44,7 @@ function valueLabel(bars, slot, barW, trend, max) {
       .forEach(b => tops.push(VALUE_H + CHART_H - (Math.min(max, trend.at(b.i)) / max) * CHART_H));
   }
   const y = Math.min(...tops) - 4;
-  return `<span class="bar-value ${side}" style="left:${(x / WIDTH * 100).toFixed(2)}%;top:${(y / HEIGHT * 100).toFixed(2)}%" aria-hidden="true">${text}</span>`;
+  return `<span class="bar-value ${side}" style="left:${(x / WIDTH * 100).toFixed(2)}%;top:${(y / (VALUE_H + CHART_H + LABEL_H) * 100).toFixed(2)}%" aria-hidden="true">${text}</span>`;
 }
 
 /**
@@ -53,22 +52,25 @@ function valueLabel(bars, slot, barW, trend, max) {
  * @param {string} key  periodenøkkel (uke, maned, ar)
  * @param {object} options
  * @param {(bucket: object) => string} [options.nameOf]  navn til skjermleser; gjør søylene trykkbare
+ * @param {boolean} [options.showValue]  beløpet over den valgte søylen. Av når det alt står et annet sted
  * @param {{ at: (i: number) => number, from: number, to: number } | null} [options.trend]  fra compare.js
  */
-export function periodBars(buckets, key, { nameOf = null, trend = null } = {}) {
+export function periodBars(buckets, key, { nameOf = null, trend = null, showValue = true } = {}) {
+  const top = showValue ? VALUE_H : 0;
+  const height = top + CHART_H + LABEL_H;
   const slot = WIDTH / buckets.length;
   const barW = Math.min(26, slot * 0.6);
   const max = Math.max(1, ...buckets.map(b => b.sum));
   const bars = buckets.map((b, i) => {
     const h = b.sum > 0 ? Math.max(barW / 2, (b.sum / max) * CHART_H) : 4;
-    return { ...b, i, h, cx: slot * i + slot / 2, y: VALUE_H + CHART_H - h };
+    return { ...b, i, h, cx: slot * i + slot / 2, y: top + CHART_H - h };
   });
 
   const drawn = bars.map(b => {
     const cls = b.sum > 0 ? (b.current ? 'is-today' : 'is-on') : 'is-off';
     return `
       <rect class="${cls}" x="${(b.cx - barW / 2).toFixed(1)}" y="${b.y.toFixed(1)}" width="${barW.toFixed(1)}" height="${b.h.toFixed(1)}" rx="${Math.min(barW / 2, 8, b.h / 2).toFixed(1)}"/>
-      <text x="${b.cx.toFixed(1)}" y="${HEIGHT - 4}" text-anchor="middle" class="bar-label ${b.current ? 'is-current' : ''}">${label(b, key)}</text>`;
+      <text x="${b.cx.toFixed(1)}" y="${height - 4}" text-anchor="middle" class="bar-label ${b.current ? 'is-current' : ''}">${label(b, key)}</text>`;
   }).join('');
 
   const buttons = nameOf ? `
@@ -78,8 +80,8 @@ export function periodBars(buckets, key, { nameOf = null, trend = null } = {}) {
 
   return `
     <div class="period-chart">
-      <svg class="week-bars period-bars" viewBox="0 0 ${WIDTH} ${HEIGHT}" aria-hidden="true">${drawn}${trend ? trendSvg(trend, slot, max) : ''}</svg>
-      ${valueLabel(bars, slot, barW, trend, max)}
+      <svg class="week-bars period-bars" viewBox="0 0 ${WIDTH} ${height}" aria-hidden="true">${drawn}${trend ? trendSvg(trend, slot, max, top) : ''}</svg>
+      ${showValue ? valueLabel(bars, slot, barW, trend, max) : ''}
       ${buttons}
     </div>`;
 }

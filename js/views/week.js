@@ -45,7 +45,7 @@ export function render(el, [key]) {
       <p class="week-meta">${weekRange(monday)}</p>
       <p class="week-total">${kr(week.total)}</p>
     </header>
-    <div class="chart-card">
+    <div class="development">
       ${weekBars(week.days, max, { width: 318, height: 140, labels: true, highlight: todayIndex })}
     </div>
     ${receiptRow(monday)}

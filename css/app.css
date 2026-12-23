@@ -733,29 +733,25 @@ a.row:active {
   margin: 0 auto;
 }
 
-.mode-switch .segmented,
-.period-switch .segmented {
+.mode-switch .segmented {
   background: var(--glass);
 }
 
 .mode-switch.has-total {
   flex: 1;
-  width: auto;
+  max-width: 380px;
 }
 
-/* Lysere tekst enn ellers, siden velgerne ligger oppå gløden */
-.mode-switch .segmented button,
-.period-switch .segmented button {
+/* Lysere tekst enn ellers, siden velgeren ligger oppå gløden */
+.mode-switch .segmented button {
   color: var(--text-soft);
 }
 
-.mode-switch .segmented-thumb,
-.period-switch .segmented-thumb {
+.mode-switch .segmented-thumb {
   background: var(--glass-strong);
 }
 
-.mode-switch .segmented button[aria-pressed="true"],
-.period-switch .segmented button[aria-pressed="true"] {
+.mode-switch .segmented button[aria-pressed="true"] {
   color: var(--text);
 }
 
@@ -769,31 +765,16 @@ a.row:active {
   background: var(--danger);
 }
 
-.period-switch {
-  margin-top: var(--s-6);
-}
-
 .topbar-space {
   width: var(--tap);
 }
 
 /* ---------- Analyse ---------- */
 
-.ring-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s-3);
-  margin-top: var(--s-6);
-}
-
-.ring-row .round-btn:disabled {
-  opacity: 0.35;
-}
-
 .ring-wrap {
   position: relative;
-  flex: 0 1 240px;
+  width: min(264px, 72%);
+  margin: var(--s-8) auto 0;
   aspect-ratio: 1;
 }
 
@@ -821,9 +802,11 @@ a.row:active {
   gap: var(--s-1);
 }
 
-.ring-center .pill-label {
+.ring-title {
   overflow: hidden;
-  max-width: 62%;
+  max-width: 68%;
+  color: var(--text-soft);
+  font-size: var(--fs-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -832,7 +815,7 @@ a.row:active {
 .ring-sum {
   display: flex;
   align-items: baseline;
-  margin: 10px 0 var(--s-2);
+  margin: var(--s-2) 0;
   line-height: 1;
 }
 
@@ -853,14 +836,42 @@ a.row:active {
 }
 
 .ring-label {
+  min-height: 20px; /* holder beløpet midt i ringen når linjen er tom */
+  color: var(--text-2);
   font-size: var(--fs-small);
-  color: var(--text-soft);
+}
+
+/* Bare ord med en markering, så den ikke ligner bryteren øverst */
+.period-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  margin-top: var(--s-8);
+}
+
+.period-switch {
+  flex: 0 1 240px;
+}
+
+.period-switch .segmented {
+  background: none;
+}
+
+.period-switch .segmented-thumb {
+  background: var(--card-2);
+}
+
+.period-controls .round-btn:disabled {
+  opacity: 0.35;
+}
+
+.period-controls .is-gone {
+  visibility: hidden;
 }
 
 .development {
-  padding: var(--s-4);
-  border-radius: var(--r-card);
-  background: var(--card);
+  margin-top: var(--s-8);
 }
 
 .period-chart {
@@ -959,13 +970,7 @@ a.row:active {
   letter-spacing: -0.04em;
 }
 
-.chart-card {
-  padding: var(--s-5);
-  border-radius: var(--r-card);
-  background: var(--card);
-}
-
-.chart-card .week-bars {
+.development .week-bars {
   width: 100%;
   height: auto;
 }
