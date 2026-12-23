@@ -5,6 +5,7 @@
 
 :root {
   color-scheme: dark;
+  --version: "0.21.0";                /* samme som i js/version.js */
 
   /* Flater */
   --bg: #000000;
@@ -49,6 +50,7 @@
   --habit-4: #366A4C;
   --habit-5: #234330;
   --habit-6: #407D59;
+  --part-rest: #5A5A5F;                /* resten i ringen, samlet i én del */
   --habit-none: #668272;               /* det som ikke er en vane */
   --on-habit: #FFFFFF;
   --chart-track: #2C2C2E;
@@ -112,8 +114,6 @@
   --category-4: #8A4D3E;
   --category-5: #583128;
   --category-6: #A35B49;
-  --category-7: #794437;
-  --category-8: #B77160;
 }
 
 /* Totalt i Analyse: en nøytral, kald grå. */
@@ -128,6 +128,4 @@
   --category-4: #4D6173;
   --category-5: #313E49;
   --category-6: #5B7388;
-  --category-7: #435565;
-  --category-8: #6D879E;
 }

@@ -1,7 +1,7 @@
 // Service worker: gjør appen tilgjengelig offline.
 // Øk CACHE_VERSION ved hver publisering, ellers henter ikke iPhonen nye filer.
 
-const CACHE_VERSION = 34;
+const CACHE_VERSION = 35;
 const CACHE = `fristet-v${CACHE_VERSION}`;
 
 // Alle filer appen trenger for å starte uten nett.
@@ -36,6 +36,7 @@ const ASSETS = [
   './js/spending.js',
   './js/categories.js',
   './js/version.js',
+  './js/update.js',
   './js/components/icons.js',
   './js/components/habit-editor.js',
   './js/components/segmented.js',
@@ -90,12 +91,15 @@ let opened = null;
 const cache = () => (opened ??= caches.open(CACHE));
 const fromCache = (request, options) => cache().then(c => c.match(request, options));
 
+// Versjonen i adressen gjør at GitHub Pages ikke kan svare med en eldre kopi av noen av filene.
+async function store(url) {
+  const response = await fetch(`${url}?v=${CACHE_VERSION}`, { cache: 'reload' });
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  await (await cache()).put(url, response);
+}
+
 self.addEventListener('install', event => {
-  event.waitUntil(
-    cache()
-      .then(c => c.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' }))))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(Promise.all(ASSETS.map(store)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -124,7 +128,8 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     fromCache(request, { ignoreSearch: true }).then(cached => {
       if (cached) return cached;
-      return fetch(request).then(response => {
+      // no-cache: mellomlageret i nettleseren kan ha filen fra en eldre versjon.
+      return fetch(request, { cache: 'no-cache' }).then(response => {
         if (response.ok) {
           const copy = response.clone();
           cache().then(c => c.put(request, copy));

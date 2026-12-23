@@ -1,5 +1,13 @@
 # Endringslogg
 
+## 0.21.0
+
+- Analyse er enklere: bryteren øverst i full bredde, og uke, måned og i år som ord mellom pilene under ringen. Søylene ligger rett på bakgrunnen, også på butikksiden.
+- Ringen har høyst seks deler. De minste er samlet i «Øvrige».
+- Historikk ligger nederst i Analyse.
+- Rettet: under en oppdatering kunne appen blande filer fra gammel og ny versjon, så skjermer så sammenklemte ut.
+- Appen ser etter ny versjon også når den åpnes igjen fra bakgrunnen.
+
 ## 0.20.1
 
 - Påminnelsen om Ukens kvittering står til kjøpene fra forrige uke er importert. Før sto den også til de var gått gjennom.

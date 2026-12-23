@@ -7,6 +7,7 @@ import * as nav from './nav.js';
 import { logHabit } from './actions.js';
 import { icon } from './components/icons.js';
 import { reducedMotion } from './dom.js';
+import { reloadIfMixed, watchForUpdates } from './update.js';
 import { showToast } from './components/toast.js';
 import * as home from './views/home.js';
 import * as settings from './views/settings.js';
@@ -142,19 +143,6 @@ function renderAtMidnight() {
   setTimeout(() => { render(); renderAtMidnight(); }, midnight - now + 1000);
 }
 
-function registerServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
-  const hadController = Boolean(navigator.serviceWorker.controller);
-  let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    // Ny versjon tok over: last inn på nytt én gang så filene stemmer.
-    if (!hadController || reloading) return;
-    reloading = true;
-    location.reload();
-  });
-  navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker:', err));
-}
-
 function startSync() {
   let phase = null;
   sync.subscribe(status => {
@@ -166,6 +154,8 @@ function startSync() {
 }
 
 async function start() {
+  if (reloadIfMixed()) return;
+
   // Ber iOS om varig lagring, så dataene ikke ryddes bort.
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 
@@ -185,7 +175,7 @@ async function start() {
   resetModeOnReturn();
   renderAtMidnight();
 
-  registerServiceWorker();
+  watchForUpdates();
   startSync();
 }
 

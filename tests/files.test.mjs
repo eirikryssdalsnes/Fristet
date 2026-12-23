@@ -15,4 +15,8 @@ assert.deepEqual(cached, [...modules, ...files('css')].sort(), 'ASSETS i sw.js')
 const preloaded = [...read('index.html').matchAll(/modulepreload" href="([^"]+)"/g)].map(m => m[1]).sort();
 assert.deepEqual(preloaded, modules.filter(f => f !== 'js/app.js'), 'modulepreload i index.html');
 
+const version = read('js/version.js').match(/VERSION = '([^']+)'/)[1];
+assert.equal(read('index.html').match(/data-version="([^"]+)"/)[1], version, 'versjonen i index.html');
+assert.equal(read('css/tokens.css').match(/--version: "([^"]+)"/)[1], version, 'versjonen i tokens.css');
+
 console.log('Alle filer er med');

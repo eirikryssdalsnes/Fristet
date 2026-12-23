@@ -32,7 +32,7 @@ Kjør dem før hver publisering.
 
 GitHub Pages serverer `main`-grenen fra rotmappen. Før hver publisering:
 
-1. Øk `CACHE_VERSION` i `sw.js`, ellers henter ikke iPhonen de nye filene.
+1. Øk `CACHE_VERSION` i `sw.js`, ellers henter ikke iPhonen de nye filene. Versjonsnummeret skal være likt i `js/version.js`, `index.html` og `css/tokens.css`.
 2. Legg nye filer inn i `ASSETS` i `sw.js` og blant `modulepreload` i `index.html`. `tests/files.test.mjs` sier fra hvis noe mangler.
 3. Oppdater `CHANGELOG.md`.
 4. Kjør testene.
@@ -134,6 +134,7 @@ js/app.js          oppstart og ruting
 js/db.js           IndexedDB
 js/state.js        tilstand i minnet og handlinger
 js/nav.js          tilbake, og rulleposisjon per side
+js/update.js       nye versjoner, og vern mot blandede filer
 js/receipts.js     import, uker og markering på kvitteringen
 js/compare.js      steg mellom uker og måneder, og trendlinjen (rene funksjoner)
 js/price-change.js   prisøkning på abonnementer (rene funksjoner)
