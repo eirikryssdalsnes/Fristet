@@ -9,7 +9,9 @@
 import { guessCategory } from './categories.js';
 import { recognize, titleCase } from './bank/recognize.js';
 import { isSaving } from './spending.js';
-import { daysBetween, drawNumber, sameName, sameText } from './price-change.js';
+import { isAmexInvoice, lastDayFor } from './bank/amex.js';
+import { daysBetween } from './format.js';
+import { drawNumber, sameName, sameText } from './price-change.js';
 
 // En måned er 28–31 dager. Banken kan i tillegg bokføre noen dager før eller etter.
 const MIN_GAP_DAYS = 26;
@@ -29,7 +31,7 @@ function monthlyRun(lines) {
   return count;
 }
 
-const isGiro = t => t.direction === 'out' && /avtalegiro/i.test(t.bankType) && !isSaving(t);
+const isGiro = t => t.direction === 'out' && /avtalegiro/i.test(t.bankType) && !isSaving(t) && !isAmexInvoice(t);
 
 /** Hvorfor dette ser ut som et abonnement: «giro», «service» eller «monthly». null når det ikke gjør det. */
 function reasonFor(lines, merchant, months) {
@@ -57,7 +59,7 @@ const isAdded = (found, subscriptions) => subscriptions.some(s =>
  *   merchantId: string | null, bankText: string, lineId: string }[]}  de sikreste først
  */
 export function findSubscriptions(transactions, subscriptions, merchantOf) {
-  const lastDay = transactions.reduce((max, t) => (t.bookedOn > max ? t.bookedOn : max), '');
+  const lastDay = lastDayFor(transactions);
   const groups = new Map();
   for (const t of transactions) {
     if (!t.isPurchase && !isGiro(t)) continue;
@@ -72,7 +74,7 @@ export function findSubscriptions(transactions, subscriptions, merchantOf) {
     const merchant = merchantOf(last.merchantId);
     if (last.isPurchase && !merchant) continue;
     // Har du sagt nei, eller har trekket uteblitt, foreslås det ikke.
-    if (lines.some(t => t.notSubscription) || daysBetween(last.bookedOn, lastDay) > MAX_GAP_DAYS) continue;
+    if (lines.some(t => t.notSubscription) || daysBetween(last.bookedOn, lastDay(last)) > MAX_GAP_DAYS) continue;
     const months = monthlyRun(lines);
     const reason = reasonFor(lines, merchant, months);
     if (!reason) continue;

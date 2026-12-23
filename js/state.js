@@ -8,6 +8,7 @@ import { isSpent } from './stats.js';
 import { findSubscriptions } from './subscription-finder.js';
 import { priceChanges } from './price-change.js';
 import { allSpending } from './spending.js';
+import { isAmex } from './bank/amex.js';
 import { categoryForIcon, guessCategory } from './categories.js';
 
 const state = {
@@ -18,7 +19,7 @@ const state = {
   profile: [],       // brukerens profil, null eller én post
   subscriptions: [], // faste trekk som ikke er slettet
   unmarked: [],     // slettede registreringer som hører til en banklinje, og kan gjenopprettes
-  lastImport: null, // { at, reserved } fra forrige bankfil
+  lastImport: null, // { at, reserved } fra forrige fil fra Nordea
   // Hva skjermene viser: «saved» (Droppet), «spent» (Unødvendig) eller, bare i Analyse, «total» (Totalt). Lagres ikke.
   mode: 'saved'
 };
@@ -69,11 +70,12 @@ async function tracked(change) {
 const read = () => Promise.all([...db.STORES.map(db.getAll), db.getMeta('lastImport')]);
 
 /**
- * Forrige bankimport. Tidspunktet lagres bare på enheten som importerte. Andre enheter
- * finner det fra banklinjene de har fått.
+ * Forrige import fra Nordea. Tidspunktet lagres bare på enheten som importerte. Andre enheter
+ * finner det fra banklinjene de har fått. Amex regnes ikke med, ellers ville påminnelsen om
+ * Ukens kvittering forsvunnet uten at kontoen var hentet.
  */
 function latestImport(own, transactions) {
-  const at = transactions.reduce((max, t) => (t.createdAt > max ? t.createdAt : max), '');
+  const at = transactions.reduce((max, t) => (!isAmex(t) && t.createdAt > max ? t.createdAt : max), '');
   return at > (own?.at ?? '') ? { at, reserved: 0 } : own ?? null;
 }
 

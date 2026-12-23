@@ -36,7 +36,7 @@ function topbar(key) {
           <h1 class="week-switch-title">${weekLabel(parseDateKey(key))}</h1>
           ${arrow(keys[at + 1], 'Neste uke', 'chevron')}
         </div>` : '<h1 class="week-switch-title">Kvittering</h1>'}
-      <button class="round-btn" type="button" data-import aria-label="Importer fra Nordea">${icon('import', 20)}</button>
+      <button class="round-btn" type="button" data-import aria-label="Importer fra Nordea eller Amex">${icon('import', 20)}</button>
     </div>`;
 }
 
@@ -116,8 +116,8 @@ function renderEmpty(el) {
   el.innerHTML = `
     ${topbar(null)}
     <div class="empty receipt-empty">
-      <p>Last ned transaksjonene som CSV i nettbanken og velg filen her.</p>
-      <button class="btn" type="button" data-import>Importer fra Nordea</button>
+      <p>Last ned transaksjonene som CSV fra Nordea eller Amex, og velg filen her.</p>
+      <button class="btn" type="button" data-import>Velg fil</button>
     </div>`;
   bindCommon(el);
 }

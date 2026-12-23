@@ -6,6 +6,7 @@ import * as state from './state.js';
 import { startOfWeek } from './stats.js';
 import { dateKey, parseDateKey } from './format.js';
 import { decode, parseStatement } from './bank/parse.js';
+import { isAmex } from './bank/amex.js';
 import { findDuplicate, identicalLines } from './bank/match.js';
 import { planImport, planFinish, planToggle, planMerchant, suggestion } from './bank/plan.js';
 
@@ -56,9 +57,11 @@ function linesBetween(start, end) {
   return state.transactions().filter(t => t.bookedOn >= from && t.bookedOn < to);
 }
 
-/** Hva som er hentet fra banken, til compare.js. null når ingenting er importert. */
+/** Hva som er hentet fra banken, til compare.js. Kontoen i Nordea avgjør, også når Amex rekker lenger. */
 export function bankCoverage() {
-  const days = state.transactions().map(t => t.bookedOn).sort();
+  const all = state.transactions();
+  const nordea = all.filter(t => !isAmex(t));
+  const days = (nordea.length ? nordea : all).map(t => t.bookedOn).sort();
   if (!days.length) return null;
   const last = state.lastImport();
   return {
@@ -94,10 +97,10 @@ export function week(key) {
 
 /**
  * Leser en bankfil og lagrer det som er nytt. Kaster BankFileError hvis filen ikke kan leses.
- * Returnerer antall nye kjøp, antall kjøp som var importert fra før, og en angrefunksjon.
+ * Returnerer hvem filen er fra, antall nye kjøp, antall kjøp som var importert fra før, og en angrefunksjon.
  */
 export async function importFile(file) {
-  const { rows, reserved, unreadable } = parseStatement(decode(await file.arrayBuffer()));
+  const { source, rows, reserved, unreadable } = parseStatement(decode(await file.arrayBuffer()));
   const added = planImport({
     rows,
     transactions: state.transactions(),
@@ -105,9 +108,10 @@ export async function importFile(file) {
     build: db.build,
     importId: db.uuid()
   });
-  const undo = await state.commit({ ...added, meta: [{ key: 'lastImport', value: { at: now(), reserved } }] });
+  const meta = source === 'nordea' ? [{ key: 'lastImport', value: { at: now(), reserved } }] : [];
+  const undo = await state.commit({ ...added, meta });
   const addedCount = added.transactions.filter(isPurchase).length;
-  return { added: addedCount, known: rows.filter(isPurchase).length - addedCount, unreadable, changed: added.transactions.length > 0, undo };
+  return { source, added: addedCount, known: rows.filter(isPurchase).length - addedCount, unreadable, changed: added.transactions.length > 0, undo };
 }
 
 const context = () => ({

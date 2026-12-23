@@ -38,6 +38,6 @@ export function render(el) {
     </div>
     <div class="page-head" style="margin-top: var(--s-3)"><h1 class="page-title">Butikker</h1></div>
     <ul class="list">
-      ${merchants.map(row).join('') || '<li class="empty">Butikkene kommer hit når du importerer fra Nordea.</li>'}
+      ${merchants.map(row).join('') || '<li class="empty">Butikkene kommer hit når du importerer fra Nordea eller Amex.</li>'}
     </ul>`;
 }

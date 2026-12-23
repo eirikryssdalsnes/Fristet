@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { decode, parseCsv, parseAmount, parseDate, parseStatement, BankFileError } from '../js/bank/parse.js';
+import { decode, parseCsv, parseAmount, parseDate, parseStatement, readDates, BankFileError } from '../js/bank/parse.js';
 import { recognize, shouldMark, looksLikePerson } from '../js/bank/recognize.js';
 import { MERCHANTS } from '../js/bank/merchants.js';
 import { HABIT_ICONS } from '../js/components/icons.js';
@@ -121,6 +121,54 @@ test('ukjent fil, Excel og PDF avvises med riktig årsak', () => {
   assert.equal(reason(() => parseStatement('')), 'unknown');
   assert.equal(reason(() => decode(bytes('PK\u0003\u0004'))), 'excel');
   assert.equal(reason(() => decode(bytes('%PDF-1.7'))), 'pdf');
+});
+
+// Amex
+
+const amexFile = readFileSync(new URL('./data/amex.csv', import.meta.url), 'utf8');
+
+test('Amex: positive beløp er kjøp, innbetaling og refusjon er ikke', () => {
+  const { source, rows, reserved, unreadable } = parseStatement(amexFile);
+  assert.deepEqual([source, rows.length, reserved, unreadable], ['amex', 6, 0, 0]);
+  assert.deepEqual(rows.filter(r => r.isPurchase).map(r => [r.bookedOn, r.amount]),
+    [['2026-12-18', 21140], ['2026-12-15', 4900], ['2026-12-15', 4900], ['2026-12-09', 129900]]);
+  assert.deepEqual(rows.filter(r => !r.isPurchase).map(r => [r.direction, r.amount]), [['in', 250000], ['in', 39900]]);
+  assert.ok(rows.every(r => r.bankType === 'American Express'));
+  assert.equal(parseStatement(file).source, 'nordea');
+});
+
+test('Amex: navn og kontonummer fra filen blir ikke lagret', () => {
+  assert.ok(!/NORDMANN|00000/.test(JSON.stringify(parseStatement(amexFile).rows)));
+});
+
+test('Amex: engelsk fil med semikolon leses også', () => {
+  const { source, rows } = parseStatement('Date;Description;Amount\n18/12/2026;KIWI 999;53.50');
+  assert.deepEqual([source, rows[0].bookedOn, rows[0].amount, rows[0].isPurchase], ['amex', '2026-12-18', 5350, true]);
+});
+
+test('Amex: dag og måned finnes ut fra hele filen', () => {
+  const read = (...texts) => readDates(texts, '2026-12-23');
+  assert.deepEqual(read('12/18/2026', '12/05/2026'), ['2026-12-18', '2026-12-05']);
+  assert.deepEqual(read('18/12/2026', '05/12/2026'), ['2026-12-18', '2026-12-05']);
+  assert.deepEqual(read('12/10/2026', '12/08/2026', '12/05/2026'), ['2026-12-10', '2026-12-08', '2026-12-05']); // kortest periode
+  assert.deepEqual(read('03/11/2026', '02/11/2026'), ['2026-11-03', '2026-11-02']);
+  assert.deepEqual(read('01/02/2027'), ['2027-02-01']); // frem i tid begge veier, så den nyeste
+  assert.deepEqual(read('18.12.2026', '2026-12-05', 'tull'), ['2026-12-18', '2026-12-05', null]);
+});
+
+test('Amex: snudde fortegn avvises i stedet for å lagres feil', () => {
+  const lines = [5, 6, 7, 8, 9].map(d => `0${d}.12.2026;KIWI;-10,00`).join('\n');
+  assert.throws(() => parseStatement(`Dato;Beskrivelse;Beløp\n${lines}`), BankFileError);
+});
+
+test('Amex og Nordea kan importeres om hverandre uten at noe dobles', () => {
+  const s = store();
+  const both = [amexFile, file].map(text => parseStatement(text).rows);
+  both.forEach(rows => s.import(rows));
+  const count = s.db.transactions.length;
+  both.forEach(rows => assert.equal(s.import(rows).transactions.length, 0));
+  assert.equal(count, 15);
+  assert.equal(s.db.merchants.filter(m => m.name === 'Rema 1000').length, 1); // samme butikk uansett kort
 });
 
 // Butikker

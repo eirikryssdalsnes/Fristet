@@ -1,6 +1,7 @@
 // Advarsel midt på skjermen når et kjøp fra banken ligner på noe du har logget selv.
 
 import { esc } from '../dom.js';
+import { sourceName } from '../bank/amex.js';
 import { kr, dateKey, parseDateKey, shortDate } from '../format.js';
 
 const root = document.getElementById('sheet-root');
@@ -30,7 +31,7 @@ export function askDuplicate({ transaction, bankName, entry, entryName }) {
     <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title">
       <h2 class="dialog-title" id="dialog-title">Er dette samme kjøp?</h2>
       <div class="dialog-card">
-        ${row(bankName, `Loggført hos Nordea${when(parseDateKey(transaction.bookedOn))}`, transaction.amount)}
+        ${row(bankName, `Loggført hos ${sourceName(transaction)}${when(parseDateKey(transaction.bookedOn))}`, transaction.amount)}
         ${row(entryName, `Loggført av deg${when(logged)}`, entry.amount)}
       </div>
       <button class="btn btn-block" type="button" data-same>Ja, tell det én gang</button>

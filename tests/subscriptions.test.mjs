@@ -110,6 +110,14 @@ test('foreslår ikke det du har avvist eller alt lagt inn, også under et annet 
   assert.deepEqual(find([giro('UTLEIER  AS', '2026-12-01', 510000)], [{ ...sub('Leie', 500000, '2026-01-15'), bankText: 'UTLEIER AS' }]), []);
 });
 
+test('Amex: fakturaen er ikke et abonnement, og et trekk er ikke uteblitt fordi Nordea er nyere', () => {
+  assert.deepEqual(find([giro('AMERICAN EXPRESS', '2026-12-01', 90000)]), []);
+  const amex = { bankType: 'American Express' };
+  const list = [buy('SPOTIFY', '2026-11-10', 13900, amex), buy('KIWI', '2026-12-20', 5000)];
+  assert.deepEqual(find(list), ['SPOTIFY 13900 service']);
+  assert.deepEqual(find([...list, buy('KIWI', '2026-12-20', 5000, amex)]), []);
+});
+
 test('ikon ut fra navn', () => {
   const expected = { Leie: 'hus', Strøm: 'lyn', Strømming: 'strommetjeneste', Internett: 'wifi', Netflix: 'strommetjeneste', Spotify: 'musikk', 'iCloud+': 'sky', Treningssenter: 'trening', Mobil: 'mobil', Nettavis: 'avis', Nettleie: 'lyn', Skyss: 'buss', Ukjent: 'mynt' };
   for (const [name, key] of Object.entries(expected)) assert.equal(iconFor(name), key, name);

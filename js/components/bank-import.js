@@ -6,16 +6,17 @@ import { replace } from '../nav.js';
 import { showToast } from './toast.js';
 
 const ERRORS = {
-  excel: 'Dette er en Excel-fil. Last den ned som CSV fra nettbanken.',
-  pdf: 'Dette er en PDF. Last ned transaksjonene som CSV fra nettbanken.',
-  unknown: 'Dette ser ikke ut som en transaksjonsliste fra Nordea.'
+  excel: 'Dette er en Excel-fil. Last den ned som CSV i stedet.',
+  pdf: 'Dette er en PDF. Last ned transaksjonene som CSV i stedet.',
+  unknown: 'Dette ser ikke ut som en transaksjonsliste fra Nordea eller Amex.'
 };
 
-function resultText({ added, known, unreadable }) {
+function resultText({ source, added, known, unreadable }) {
   const lost = unreadable ? ` ${unreadable} ${plural(unreadable, 'linje', 'linjer')} kunne ikke leses.` : '';
   if (added) {
     const before = known ? `. ${known} var importert fra før.` : '';
-    return `${added} ${plural(added, 'nytt', 'nye')} kjøp${before}${lost && !before ? '.' : ''}${lost}`;
+    const from = source === 'amex' ? ' fra Amex' : '';
+    return `${added} ${plural(added, 'nytt', 'nye')} kjøp${from}${before}${lost && !before ? '.' : ''}${lost}`;
   }
   if (known) return `Ingen nye kjøp. ${known === 1 ? 'Det ene' : `Alle ${known}`} var importert fra før.${lost}`;
   return `Fant ingen bokførte kjøp i filen.${lost}`;

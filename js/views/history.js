@@ -55,8 +55,8 @@ function weekList() {
 
 const importCard = `
   <div class="card-pad empty import-card">
-    <p>Last ned transaksjonene som CSV i nettbanken og velg filen her.</p>
-    <button class="btn" type="button" data-import>Importer fra Nordea</button>
+    <p>Last ned transaksjonene som CSV fra Nordea eller Amex, og velg filen her.</p>
+    <button class="btn" type="button" data-import>Velg fil</button>
   </div>`;
 
 function drawResults(el, query) {
@@ -77,7 +77,7 @@ export function render(el, params, { changed } = {}) {
       ${backButton('#/analyse')}
       ${modeSwitch()}
       ${canSearch
-        ? `<button class="round-btn" type="button" data-import aria-label="Importer fra Nordea">${icon('import', 20)}</button>`
+        ? `<button class="round-btn" type="button" data-import aria-label="Importer fra Nordea eller Amex">${icon('import', 20)}</button>`
         : '<span class="topbar-space" aria-hidden="true"></span>'}
     </div>
     <div class="page-head" style="margin-top: var(--s-3)"><h1 class="page-title">Historikk</h1></div>

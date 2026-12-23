@@ -1,5 +1,12 @@
 # Endringslogg
 
+## 0.22.0
+
+- Transaksjoner fra Amex (CSV) kan importeres på samme sted som fra Nordea. Appen ser selv hvem filen er fra, og kjøpene havner på samme kvittering.
+- Betalingen av Amex-fakturaen telles ikke i Totalt når kjøpene på den er importert, og foreslås ikke som abonnement.
+- Påminnelsen om Ukens kvittering følger fortsatt bare kontoen i Nordea.
+- Abonnement har samme grå farge som Totalt.
+
 ## 0.21.2
 
 - Rettet: Analyse kunne fortsatt få kode og stil fra to ulike versjoner etter en oppdatering. Hver fil har nå versjonen i adressen, og en ny versjon tas bare i bruk når alle filene er kontrollert.

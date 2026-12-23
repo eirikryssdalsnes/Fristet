@@ -147,3 +147,6 @@ export function parseDateKey(key) {
   if (!m) return null;
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
+
+/** Hele dager mellom to datonøkler, uansett rekkefølge. */
+export const daysBetween = (a, b) => Math.round(Math.abs(parseDateKey(a) - parseDateKey(b)) / 86400000);

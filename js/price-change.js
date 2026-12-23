@@ -4,10 +4,10 @@
 // Det er bedre å tie enn å bomme, så alt som er tvetydig gir ingen melding:
 // flere trekk rundt samme dato, regninger som varierer, og hopp som er for store.
 
-import { parseDateKey } from './format.js';
+import { daysBetween, parseDateKey } from './format.js';
 import { occurrence } from './subscriptions.js';
+import { lastDayFor } from './bank/amex.js';
 
-const DAY_MS = 86400000;
 const MAX_DAYS_OFF = 5;          // banken bokfører ofte noen dager etter trekkdatoen
 const MAX_INCREASE = 1.5;
 const MIN_INCREASE = 100;        // 1 kr
@@ -25,8 +25,6 @@ export function sameName(a, b) {
   const [short, long] = x.length < y.length ? [x, y] : [y, x];
   return short.trim().length >= 3 && long.includes(short);
 }
-
-export const daysBetween = (a, b) => Math.round(Math.abs(parseDateKey(a) - parseDateKey(b)) / DAY_MS);
 
 /** Nummeret på trekket en dato hører til, eller null når den ikke er nær noe trekk. */
 export function drawNumber(subscription, bookedOn) {
@@ -65,7 +63,7 @@ export function priceChange(subscription, transactions, merchantOf) {
   const draws = drawsFor(subscription, transactions, merchantOf);
   if (!draws.size) return null;
   const last = Math.max(...draws.keys());
-  const lastDay = transactions.reduce((max, t) => (t.bookedOn > max ? t.bookedOn : max), '');
+  const lastDay = lastDayFor(transactions)(draws.get(last)[0]);
   // Skulle det ha kommet et nytt trekk siden, er dette trolig sagt opp eller byttet.
   if (daysBetween(occurrence(subscription, last + 1), lastDay) > MAX_DAYS_OFF
     && occurrence(subscription, last + 1) < lastDay) return null;

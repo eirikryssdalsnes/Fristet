@@ -55,10 +55,12 @@ Begrensning i iOS: en snarvei som åpner en URL, åpner den i Safari, ikke i hje
 
 ## Kvittering fra banken
 
-Transaksjonslisten lastes ned som CSV i nettbanken til Nordea og velges i appen. Filen leses på telefonen og sendes ikke videre. Er du logget inn, synkroniseres banklinjene den ga, til databasen.
+Transaksjonslisten lastes ned som CSV fra Nordea eller Amex og velges i appen. Filen leses på telefonen og sendes ikke videre. Er du logget inn, synkroniseres banklinjene den ga, til databasen.
 
 - `js/bank/parse.js` finner kolonnene på navn (`Bokføringsdato`, `Beløp`, `Tittel`, `Betalingstype`) og leser UTF-8 og Windows-1252.
 - Bare «Visa varekjøp …» og «Varekjøp» der penger går ut, er kjøp. Reserverte rader lagres ikke.
+- En fil med `Dato`, `Beskrivelse` og `Beløp` (eller det samme på engelsk) leses som Amex. Der er positive beløp kjøp. Dag og måned finnes ut fra hele filen. Linjene får `bankType` «American Express». Formatet er ikke kontrollert mot en ekte norsk fil.
+- Excel og PDF leses ikke.
 - `js/bank/merchants.js` er ordlisten over butikker. Nye butikker legges til der.
 - Påminnelsen i Oversikt (Unødvendig) kommer mandag og blir til kjøpene fra forrige uke er importert. Alle uker, import og søk ligger i Historikk under Unødvendig.
 - Kjøp telles først når uka er ferdig. Da får hver markerte linje én registrering i `entries`.
@@ -69,7 +71,7 @@ Transaksjonslisten lastes ned som CSV i nettbanken til Nordea og velges i appen.
 
 Hver butikk får en kategori: den du har valgt, ellers `category` i ordlisten, ellers den ikonet tilsier (`js/categories.js`). Vaner får kategori fra ikonet. Ukjente butikker havner i «Annet» og står øverst under Butikker.
 
-Totalt (`js/spending.js`) er alle bokførte kjøp, AvtaleGiro og KID-betalinger, og kjøp du har logget selv som ikke ligner et kjøp som venter på kvitteringen. Overføringer mellom kontoer og til personer, og trekk til sparing, er ikke med.
+Totalt (`js/spending.js`) er alle bokførte kjøp, AvtaleGiro og KID-betalinger, og kjøp du har logget selv som ikke ligner et kjøp som venter på kvitteringen. Overføringer mellom kontoer og til personer, og trekk til sparing, er ikke med. Betalingen av en Amex-faktura er heller ikke med når det finnes Amex-kjøp fra 25 til 60 dager før den (`js/bank/amex.js`).
 
 ### Forslag til abonnementer
 
@@ -102,7 +104,7 @@ Tabeller:
 - `merchants`: `key` (renset tekst, unik), `name`, `icon`, `suggest` (`auto`, `always`, `never`), `habitId`, `category` (nøkkel i `CATEGORIES`, eller `null` når appen velger, kom i schemaVersion 9). Kom i schemaVersion 5.
 - `subscriptions`: `name`, `amount` (øre per trekk), `interval` (måneder mellom trekk: 1, 3, 6 eller 12), `firstOn` (`åååå-mm-dd`, datoen de andre trekkene regnes fra), `merchantId` (butikken forslaget kom fra, eller `null`), `bankText` (bankens tekst fra forslaget, eller `null`, kom i schemaVersion 9). `keptAmount` (øre, prisen fra banken du har valgt å ikke oppdatere til, eller `null`, kom i schemaVersion 8). Ikonet velges ut fra navnet. Kom i schemaVersion 6.
 - `profile`: `firstName`, `lastName`, `birthDate` (`åååå-mm-dd`), `avatar` (nøkkel i `AVATARS`, eller et lite JPEG-bilde som data-URL). Én post per bruker, med samme `id` på alle enheter. Kom i schemaVersion 8.
-- `meta`: nøkkel/verdi med `schemaVersion`, `deviceId` og `lastImport` (tidspunkt og antall reserverte kjøp)
+- `meta`: nøkkel/verdi med `schemaVersion`, `deviceId` og `lastImport` (tidspunkt og antall reserverte kjøp fra forrige Nordea-fil)
 
 `entries.transactionId` peker på banklinjen kjøpet kom fra, og er `null` for alt som er logget manuelt.
 

@@ -37,6 +37,16 @@ test('kjøp og regninger teller, overføringer og sparing gjør ikke', () => {
   ]), 5730);
 });
 
+test('Amex-fakturaen telles bare når kjøpene på den ikke er importert', () => {
+  const invoice = line('f', 90000, { isPurchase: false, merchantId: null, bankType: 'Avtalegiro', rawText: 'AMERICAN EXPRESS', bookedOn: '2026-12-15' });
+  const amex = bookedOn => line(bookedOn, 5000, { bankType: 'American Express', bookedOn });
+  assert.equal(sum([invoice]), 90000);
+  assert.equal(sum([invoice, amex('2026-11-05')]), 5000);
+  assert.equal(sum([invoice, amex('2026-12-10')]), 95000); // for nytt til å være på fakturaen
+  assert.equal(sum([invoice, amex('2026-08-05')]), 95000);
+  assert.equal(sum([invoice, line('n', 5000, { bookedOn: '2026-11-05' })]), 95000); // kjøp fra Nordea
+});
+
 test('ingenting telles to ganger', () => {
   assert.equal(sum([line('a', 5000)], [entry('e', 5000, { transactionId: 'a' })]), 5000);
   assert.equal(sum([line('a', 5000, { reviewedAt: null })], [entry('e', 5000)]), 5000);

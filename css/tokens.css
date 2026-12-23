@@ -5,7 +5,7 @@
 
 :root {
   color-scheme: dark;
-  --version: "0.21.2";                /* samme som i js/version.js */
+  --version: "0.22.0";                /* samme som i js/version.js */
 
   /* Flater */
   --bg: #000000;
@@ -93,7 +93,7 @@
   --fs-micro: 11px;
 }
 
-/* Unødvendig og Abonnement: samme skjermer i en rolig, rødlig leirfarge. */
+/* Unødvendig: samme skjermer i en rolig, rødlig leirfarge. */
 :root[data-mode="spent"] {
   --accent: #C47D6B;
   --accent-text: #E2AC9E;
@@ -117,12 +117,18 @@
   --category-8: #B77160;
 }
 
-/* Totalt i Analyse: en nøytral, kald grå. */
+/* Totalt i Analyse, og Abonnement: en nøytral, kald grå. */
 :root[data-mode="total"] {
   --accent: #8EA2B4;
   --accent-text: #C3D0DB;
   --accent-soft: rgb(142 162 180 / 0.16);
   --bar-fill: #C3D0DB;
+  --habit-1: #647F96;                  /* abonnementene i lista */
+  --habit-2: #3A4A57;
+  --habit-3: #7B93A7;
+  --habit-4: #4D6173;
+  --habit-5: #313E49;
+  --habit-6: #5B7388;
   --category-1: #647F96;
   --category-2: #3A4A57;
   --category-3: #7B93A7;

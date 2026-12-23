@@ -1,8 +1,14 @@
-// Leser transaksjonslisten fra Nordea (CSV). Rene funksjoner uten DOM.
+// Leser transaksjonslisten fra Nordea og Amex (CSV). Rene funksjoner uten DOM.
 //
-// Kolonnene finnes på navn. En ekte liste hadde Bokføringsdato, Beløp, Avsender,
+// Kolonnene finnes på navn. En ekte liste fra Nordea hadde Bokføringsdato, Beløp, Avsender,
 // Mottaker, Navn, Tittel, Valuta og Betalingstype. Reserverte kjøp har teksten
 // «Reservert» der datoen ellers står.
+//
+// Amex-delen er laget uten en ekte norsk fil. Den bygger på at Amex har dato, beskrivelse og
+// beløp, at kjøp er positive beløp, og at innbetalinger og refusjoner er negative.
+
+import { dateKey, daysBetween } from '../format.js';
+import { AMEX } from './amex.js';
 
 const COLUMNS = {
   date: ['bokføringsdato', 'bokføringsdag', 'bokført', 'dato'],
@@ -12,8 +18,17 @@ const COLUMNS = {
   type: ['betalingstype', 'type']
 };
 
+const AMEX_COLUMNS = {
+  date: ['dato', 'transaksjonsdato', 'date'],
+  amount: ['beløp', 'amount'],
+  title: ['beskrivelse', 'description']
+};
+// Kolonner som bare finnes hos Nordea. Uten dette ville en Amex-fil sett ut som en liste fra Nordea.
+const NORDEA_ONLY = ['betalingstype', 'bokføringsdato', 'tittel'];
+
 const DELIMITERS = [';', ',', '\t'];
 const HEADER_SEARCH_ROWS = 20;
+const MAX_INCOMING = 3; // så mange innbetalinger og refusjoner kan en kort Amex-fil ha alene
 
 /** reason: «excel», «pdf» eller «unknown», så skjermen kan si hva som er galt. */
 export class BankFileError extends Error {
@@ -93,13 +108,20 @@ export function parseDate(text) {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
+function locate(names, columns) {
+  return Object.fromEntries(Object.entries(columns).map(([key, options]) =>
+    [key, options.map(o => names.indexOf(o)).find(i => i >= 0) ?? -1]));
+}
+
+/** Hvor kolonnene står, og hvem filen er fra, eller null når raden ikke er en overskrift vi kjenner. */
 function findColumns(row) {
   const names = row.map(f => f.trim().toLowerCase());
-  const at = {};
-  for (const [key, options] of Object.entries(COLUMNS)) {
-    at[key] = options.map(o => names.indexOf(o)).find(i => i >= 0) ?? -1;
+  const amex = locate(names, AMEX_COLUMNS);
+  if (Object.values(amex).every(i => i >= 0) && !NORDEA_ONLY.some(n => names.includes(n))) {
+    return { source: 'amex', at: amex };
   }
-  return at.date >= 0 && at.amount >= 0 && (at.title >= 0 || at.name >= 0) ? at : null;
+  const at = locate(names, COLUMNS);
+  return at.date >= 0 && at.amount >= 0 && (at.title >= 0 || at.name >= 0) ? { source: 'nordea', at } : null;
 }
 
 /** Finner skilletegnet ved å se hvilket som gir en kjent overskriftsrad. */
@@ -107,8 +129,8 @@ function readTable(text) {
   for (const delimiter of DELIMITERS) {
     const rows = parseCsv(text, delimiter);
     for (let i = 0; i < Math.min(rows.length, HEADER_SEARCH_ROWS); i++) {
-      const at = findColumns(rows[i]);
-      if (at) return { at, rows: rows.slice(i + 1) };
+      const found = findColumns(rows[i]);
+      if (found) return { ...found, rows: rows.slice(i + 1) };
     }
   }
   throw new BankFileError('unknown');
@@ -119,13 +141,7 @@ function isPurchase(type, amount) {
   return amount < 0 && /varekjøp/i.test(type);
 }
 
-/**
- * Hele listen: bokførte rader, antall reserverte kjøp og antall rader som ikke lot seg lese.
- * rows: { bookedOn, amount (øre, positivt), direction, bankType, rawText, isPurchase }
- */
-export function parseStatement(text) {
-  const { at, rows } = readTable(text);
-  const cell = (row, key) => (at[key] >= 0 ? (row[at[key]] ?? '').trim() : '');
+function readNordea(rows, cell) {
   const result = { rows: [], reserved: 0, unreadable: 0 };
 
   for (const row of rows) {
@@ -152,6 +168,64 @@ export function parseStatement(text) {
       isPurchase: purchase
     });
   }
+  return result;
+}
+
+/**
+ * Datoene i en Amex-fil. «12/05/2026» kan være både 12. mai og 5. desember, så hele filen avgjør:
+ * rekkefølgen som gir færrest umulige datoer og datoer frem i tid, så den som gir kortest periode.
+ * Er det fortsatt likt, gjelder den nyeste.
+ */
+export function readDates(texts, today = dateKey(new Date())) {
+  const readAs = order => texts.map(text => {
+    const m = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(text);
+    if (!m) return parseDate(text);
+    const [day, month] = order === 'dag først' ? [m[1], m[2]] : [m[2], m[1]];
+    return parseDate(`${m[3]}-${month}-${day}`);
+  });
+  const [best] = ['dag først', 'måned først'].map(readAs).map(dates => {
+    const known = dates.filter(Boolean).sort();
+    const last = known[known.length - 1] ?? '';
+    const impossible = dates.filter(d => !d || d > today).length;
+    return { dates, impossible, last, days: last ? daysBetween(known[0], last) : 0 };
+  }).sort((a, b) => a.impossible - b.impossible || a.days - b.days || b.last.localeCompare(a.last));
+  return best.dates;
+}
+
+/** Positive beløp er kjøp og gebyrer. Innbetalinger og refusjoner er negative. */
+function readAmex(rows, cell) {
+  const result = { rows: [], reserved: 0, unreadable: 0 };
+  const dates = readDates(rows.map(row => cell(row, 'date')));
+  rows.forEach((row, i) => {
+    const amount = parseAmount(cell(row, 'amount'));
+    const rawText = cell(row, 'title');
+    if (!dates[i] || amount === null || !rawText) {
+      result.unreadable += 1;
+      return;
+    }
+    result.rows.push({
+      bookedOn: dates[i],
+      amount: Math.abs(amount),
+      direction: amount < 0 ? 'in' : 'out',
+      bankType: AMEX,
+      rawText,
+      isPurchase: amount > 0
+    });
+  });
+  // Er de fleste beløpene negative, betyr fortegnet noe annet enn vi tror. Da lagres ingenting.
+  const incoming = result.rows.filter(r => r.direction === 'in').length;
+  if (incoming > MAX_INCOMING && incoming > result.rows.length / 2) throw new BankFileError('unknown');
+  return result;
+}
+
+/**
+ * Hele listen: hvem den er fra, bokførte rader, antall reserverte kjøp og antall rader som ikke
+ * lot seg lese. rows: { bookedOn, amount (øre, positivt), direction, bankType, rawText, isPurchase }
+ */
+export function parseStatement(text) {
+  const { source, at, rows } = readTable(text);
+  const cell = (row, key) => (at[key] >= 0 ? (row[at[key]] ?? '').trim() : '');
+  const result = { source, ...(source === 'amex' ? readAmex : readNordea)(rows, cell) };
   if (!result.rows.length && !result.reserved && result.unreadable) throw new BankFileError('unknown');
   return result;
 }

@@ -36,7 +36,7 @@ const ROUTES = [
   { pattern: /^\/historikk$/, tab: '/analyse', view: historyView, hasMode: true },
   { pattern: /^\/uke\/(\d{4}-\d{2}-\d{2})$/, tab: '/analyse', view: weekView, hasMode: true },
   { pattern: /^\/siste$/, tab: '/', view: recentView, mode: 'spent' },
-  { pattern: /^\/abonnement$/, tab: '/abonnement', view: subscriptionsView, mode: 'spent' },
+  { pattern: /^\/abonnement$/, tab: '/abonnement', view: subscriptionsView, mode: 'total' },
   { pattern: /^\/kvittering(?:\/(\d{4}-\d{2}-\d{2}))?$/, tab: null, view: receiptView, mode: 'spent' },
   { pattern: /^\/innstillinger$/, tab: '/', view: settings },
   { pattern: /^\/butikker$/, tab: '/', view: storesView },
