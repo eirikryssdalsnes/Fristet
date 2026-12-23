@@ -19,7 +19,7 @@ const state = {
   subscriptions: [], // faste trekk som ikke er slettet
   unmarked: [],     // slettede registreringer som hører til en banklinje, og kan gjenopprettes
   lastImport: null, // { at, reserved } fra forrige bankfil
-  // Hva skjermene viser: «saved» (Spart), «spent» (Unødvendig) eller, bare i Analyse, «total» (Totalt). Lagres ikke.
+  // Hva skjermene viser: «saved» (Droppet), «spent» (Unødvendig) eller, bare i Analyse, «total» (Totalt). Lagres ikke.
   mode: 'saved'
 };
 
@@ -181,7 +181,7 @@ export function returnToTotal() {
   state.mode = 'total';
 }
 
-/** Bytter mellom Spart, Unødvendig og Totalt. */
+/** Bytter mellom Droppet, Unødvendig og Totalt. */
 export function setMode(mode) {
   if (state.mode === mode) return;
   state.mode = mode;

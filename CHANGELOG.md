@@ -1,5 +1,14 @@
 # Endringslogg
 
+## 0.20.0
+
+- «Spart» heter nå «Droppet».
+- Påminnelsen om Ukens kvittering kommer bare i appen, fra mandag kl. 00. En prikk på Unødvendig viser at den venter. Varselet på telefonen er fjernet.
+- Analyse har samme oppbygning, farger og store tall som Oversikt. Periodene er uke, måned og i år.
+- Vaner, kategorier og abonnementer har toner av fargen til visningen, og gløden øverst er på alle skjermer.
+- Små deler av ringen ligger ikke lenger oppå hverandre.
+- Tilpasset PC: ark midt på skjermen, og markering når musa er over noe.
+
 ## 0.19.0
 
 - «Brukt» heter nå «Unødvendig».

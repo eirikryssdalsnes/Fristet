@@ -10,10 +10,7 @@ import { openHabitEditor } from '../components/habit-editor.js';
 import { openSignUp, openLogin, openProfile } from '../components/account-sheets.js';
 import { avatar } from '../components/avatar.js';
 import * as sync from '../sync/sync.js';
-import * as push from '../sync/push.js';
-import { showToast } from '../components/toast.js';
 
-let reminder = false; // om mandagsvarselet er på. Leses når skjermen åpnes.
 let persisted = null; // svar fra navigator.storage.persisted(), hentes én gang
 
 function habitRows(habits) {
@@ -84,55 +81,13 @@ function accountCard(account) {
     </ul>`;
 }
 
-/** Bryteren for mandagsvarselet. Vises bare når du er logget inn og telefonen støtter det. */
-function reminderRow(status) {
-  if (!status.signedIn || !push.isSupported()) return '';
-  const blocked = push.isBlocked();
-  return `
-    <li>
-      <button class="row" type="button" role="switch" aria-checked="${reminder && !blocked}" data-reminder>
-        <span class="icon-dot">${icon('bell', 22)}</span>
-        <span class="row-main">
-          <span class="row-title">Varsel på mandager</span>
-          <span class="row-sub">${blocked ? 'Varsler er av på telefonen' : 'Når kvitteringen er klar'}</span>
-        </span>
-        <span class="switch" aria-hidden="true"></span>
-      </button>
-    </li>`;
-}
-
-async function onReminder(button) {
-  if (push.isBlocked()) {
-    showToast('Slå på varsler for Fristet i innstillingene på telefonen først.');
-    return;
-  }
-  const on = !reminder;
-  button.disabled = true;
-  button.setAttribute('aria-checked', String(on));
-  try {
-    reminder = Boolean(await sync.setReminder(on)) && on;
-    if (reminder) showToast('Du får varsel mandag kl. 17');
-  } catch {
-    showToast('Varselet ble ikke endret. Sjekk nettet og prøv igjen.');
-  } finally {
-    button.disabled = false;
-    button.setAttribute('aria-checked', String(reminder));
-  }
-}
-
-/** Varselet kan være slått av utenfor appen, så bryteren følger det telefonen sier. */
-async function readReminder(el) {
-  reminder = await push.isOn().catch(() => false);
-  el.querySelector('[data-reminder]:not(:disabled)')?.setAttribute('aria-checked', String(reminder && !push.isBlocked()));
-}
-
 function storageText() {
   if (persisted === true) return 'Varig lagring er slått på.';
   if (persisted === false) return 'iOS kan rydde bort dataene hvis telefonen går tom for plass. Legg appen på hjemskjermen for best beskyttelse.';
   return '';
 }
 
-export function render(el, params, { changed } = {}) {
+export function render(el) {
   const habits = state.habits();
   const archived = state.archivedHabits();
   const count = state.allEntries().length;
@@ -180,7 +135,6 @@ export function render(el, params, { changed } = {}) {
             <span class="row-chevron">${icon('chevron', 18)}</span>
           </a>
         </li>
-        ${reminderRow(status)}
       </ul>
     </section>
 
@@ -203,9 +157,6 @@ export function render(el, params, { changed } = {}) {
   el.querySelector('[data-signup]')?.addEventListener('click', openSignUp);
   el.querySelector('[data-login]')?.addEventListener('click', openLogin);
   el.querySelector('[data-profile]')?.addEventListener('click', openProfile);
-  const switchEl = el.querySelector('[data-reminder]');
-  switchEl?.addEventListener('click', () => onReminder(switchEl));
-  if (changed) readReminder(el);
   el.querySelector('[data-new-habit]').addEventListener('click', () => openHabitEditor());
 
   if (persisted === null && navigator.storage?.persisted) {

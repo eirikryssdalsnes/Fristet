@@ -17,6 +17,6 @@ export function render(el) {
     <div class="page-head" style="margin: var(--s-3) 0 0"><h1 class="page-title">Siste kjøp</h1></div>
     ${entryDays(latest) || '<p class="empty">Ingen unødvendige kjøp ennå.</p>'}`;
   bindEntryRows(el);
-  // Lenken hører til Unødvendig, også når appen har gått tilbake til Spart i bakgrunnen.
+  // Lenken hører til Unødvendig, også når appen har gått tilbake til Droppet i bakgrunnen.
   el.querySelector('.topbar .link')?.addEventListener('click', () => state.setMode('spent'));
 }

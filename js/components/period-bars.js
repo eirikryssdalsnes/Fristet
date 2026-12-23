@@ -50,7 +50,7 @@ function valueLabel(bars, slot, barW, trend, max) {
 
 /**
  * @param {{ start: Date, sum: number, current: boolean }[]} buckets  fra stats.series
- * @param {string} key  periodenøkkel (uke, maned, ar, totalt)
+ * @param {string} key  periodenøkkel (uke, maned, ar)
  * @param {object} options
  * @param {(bucket: object) => string} [options.nameOf]  navn til skjermleser; gjør søylene trykkbare
  * @param {{ at: (i: number) => number, from: number, to: number } | null} [options.trend]  fra compare.js

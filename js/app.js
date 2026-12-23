@@ -26,21 +26,20 @@ const TABS = [
 ];
 
 // Rute → visning. Mønsteret matches mot location.hash uten «#».
-// hasMode: skjermen kan vise både Spart og Unødvendig, og får fargene til den som er valgt.
+// hasMode: skjermen kan vise både Droppet og Unødvendig, og får fargene til den som er valgt.
 // hasTotal: skjermen kan også vise Totalt.
 // mode: skjermen har alltid fargene til denne visningen. tab: null skjuler fanelinjen.
-// glow: skjermen har fargegløden øverst. Den ligger fast i index.html, så den kan tone over.
 const ROUTES = [
-  { pattern: /^\/?$/, tab: '/', view: home, hasMode: true, glow: true },
+  { pattern: /^\/?$/, tab: '/', view: home, hasMode: true },
   { pattern: /^\/analyse$/, tab: '/analyse', view: analysisView, hasMode: true, hasTotal: true },
   { pattern: /^\/historikk$/, tab: '/analyse', view: historyView, hasMode: true },
   { pattern: /^\/uke\/(\d{4}-\d{2}-\d{2})$/, tab: '/analyse', view: weekView, hasMode: true },
   { pattern: /^\/siste$/, tab: '/', view: recentView, mode: 'spent' },
-  { pattern: /^\/abonnement$/, tab: '/abonnement', view: subscriptionsView, mode: 'spent', glow: true },
-  { pattern: /^\/kvittering(?:\/(\d{4}-\d{2}-\d{2}))?$/, tab: null, view: receiptView, mode: 'spent', glow: true },
+  { pattern: /^\/abonnement$/, tab: '/abonnement', view: subscriptionsView, mode: 'spent' },
+  { pattern: /^\/kvittering(?:\/(\d{4}-\d{2}-\d{2}))?$/, tab: null, view: receiptView, mode: 'spent' },
   { pattern: /^\/innstillinger$/, tab: '/', view: settings },
   { pattern: /^\/butikker$/, tab: '/', view: storesView },
-  { pattern: /^\/butikk\/([0-9a-f-]{36})(?:\/(\d{4}))?$/, tab: null, view: merchantView, mode: 'spent', glow: true }
+  { pattern: /^\/butikk\/([0-9a-f-]{36})(?:\/(\d{4}))?$/, tab: null, view: merchantView, mode: 'spent' }
 ];
 
 const viewEl = document.getElementById('view');
@@ -83,7 +82,6 @@ function render(full = false, scrollTo = 0) {
   if (!route.hasTotal) state.leaveTotal();
   else if (changed && nav.recall('total')) state.returnToTotal();
   document.documentElement.dataset.mode = route.mode ?? (route.hasMode ? state.mode() : 'saved');
-  document.documentElement.toggleAttribute('data-glow', Boolean(route.glow));
   updateTabbar(route.tab);
   route.view.render(viewEl, params, { changed });
   if (changed || full) {
@@ -122,7 +120,7 @@ function bindNavigation() {
 }
 
 // iOS lar appen ligge i bakgrunnen i stedet for å starte den på nytt. Etter en
-// stund skal den likevel åpne i Spart, men ikke ved et kort bytte til en annen
+// stund skal den likevel åpne i Droppet, men ikke ved et kort bytte til en annen
 // app og tilbake.
 const RETURN_AFTER_MS = 60 * 1000;
 
@@ -137,6 +135,13 @@ function resetModeOnReturn() {
   });
 }
 
+/** Tegner på nytt ved midnatt, så mandagens påminnelse og «I dag» stemmer når appen står åpen. */
+function renderAtMidnight() {
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  setTimeout(() => { render(); renderAtMidnight(); }, midnight - now + 1000);
+}
+
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   const hadController = Boolean(navigator.serviceWorker.controller);
@@ -146,10 +151,6 @@ function registerServiceWorker() {
     if (!hadController || reloading) return;
     reloading = true;
     location.reload();
-  });
-  // Et trykk på mandagsvarselet mens appen er åpen (se sw.js).
-  navigator.serviceWorker.addEventListener('message', event => {
-    if (event.data === 'kvittering') location.hash = '#/kvittering';
   });
   navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker:', err));
 }
@@ -182,6 +183,7 @@ async function start() {
   bindNavigation();
   handleLogParam();
   resetModeOnReturn();
+  renderAtMidnight();
 
   registerServiceWorker();
   startSync();

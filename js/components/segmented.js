@@ -16,7 +16,7 @@ export function segmented(name, options, value, label) {
     <div class="segmented" role="group" aria-label="${esc(label)}" data-segmented="${name}">
       <span class="segmented-thumb" style="width: calc((100% - 6px) / ${options.length}); transform: ${position(at)}" aria-hidden="true"></span>
       ${options.map(o => `
-        <button type="button" data-value="${o.key}" aria-pressed="${o.key === value}">${esc(o.label)}</button>`).join('')}
+        <button type="button" data-value="${o.key}" aria-pressed="${o.key === value}">${esc(o.label)}${o.notice ? `<span class="segment-notice"><span class="visually-hidden">${esc(o.notice)}</span></span>` : ''}</button>`).join('')}
     </div>`;
 }
 

@@ -17,8 +17,7 @@ export function addDays(date, days) {
 export const PERIODS = [
   { key: 'uke', label: 'Uke' },
   { key: 'maned', label: 'Måned' },
-  { key: 'ar', label: 'År' },
-  { key: 'totalt', label: 'Alt' }
+  { key: 'ar', label: 'I år' }
 ];
 
 /** Start og slutt [start, end) for en periode som inneholder now. */
@@ -30,10 +29,8 @@ export function periodRange(key, now = new Date()) {
     }
     case 'maned':
       return [new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 1)];
-    case 'ar':
+    default: // i år
       return [new Date(now.getFullYear(), 0, 1), new Date(now.getFullYear() + 1, 0, 1)];
-    default:
-      return [new Date(0), new Date(8.64e15)];
   }
 }
 
@@ -117,8 +114,7 @@ export function weeks(entries, now = new Date()) {
 
 /**
  * Sparing som tidsserie for søylevisningen, eldste først.
- * Uke: de siste 8 ukene. Måned: de siste 6 månedene. År: årets 12 måneder.
- * Totalt: de siste 12 månedene.
+ * Uke: de siste 8 ukene. Måned: de siste 6 månedene. I år: årets 12 måneder.
  * Hver søyle: { start, end, sum, current } der current er perioden som pågår.
  */
 export function series(entries, key, now = new Date()) {
@@ -135,8 +131,7 @@ export function series(entries, key, now = new Date()) {
       buckets.push({ start, end: new Date(now.getFullYear(), m + 1, 1), current: m === now.getMonth() });
     }
   } else {
-    const months = key === 'maned' ? 6 : 12;
-    for (let i = months - 1; i >= 0; i--) {
+    for (let i = 5; i >= 0; i--) {
       const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
       buckets.push({ start, end: new Date(start.getFullYear(), start.getMonth() + 1, 1), current: i === 0 });
     }

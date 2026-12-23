@@ -41,6 +41,10 @@ GitHub Pages serverer `main`-grenen fra rotmappen. Før hver publisering:
 
 Åpne lenken i Safari, trykk Del-knappen, velg «Legg til på Hjem-skjerm» og trykk «Legg til».
 
+## Bruke appen på PC
+
+Åpne https://eirikryssdalsnes.github.io/Fristet/ i en nettleser og logg inn med samme bruker som på telefonen. I Chrome og Edge kan den også installeres fra adressefeltet.
+
 ## Snarveier
 
 `?logg=<vane-id>` logger en vane direkte, for eksempel `https://eirikryssdalsnes.github.io/Fristet/?logg=…`. Lenken for hver vane finnes under Innstillinger → vanen.
@@ -100,7 +104,7 @@ Tabeller:
 
 `entries.transactionId` peker på banklinjen kjøpet kom fra, og er `null` for alt som er logget manuelt.
 
-Kjøp (`spent`) holdes utenfor totalsummen i Spart.
+Kjøp (`spent`) holdes utenfor totalsummen i Droppet.
 
 ### Migreringer
 
@@ -110,7 +114,7 @@ Kjøp (`spent`) holdes utenfor totalsummen i Spart.
 
 Appen leser og skriver alltid lokalt. Hver endring noteres i tabellen `outbox` i samme transaksjon, og `js/sync/sync.js` sender den til Supabase når det er nett. Er en post endret to steder, vinner den med nyest `updatedAt`.
 
-- Appdataene ligger i én tabell, `records`, med én rad per post. `data` er posten slik den ligger på enheten, så nye felter og tabeller i appen ikke krever endringer i databasen.
+- Databasen har én tabell, `records`, med én rad per post. `data` er posten slik den ligger på enheten, så nye felter og tabeller i appen ikke krever endringer i databasen.
 - `rev` er et løpenummer databasen setter. Enhetene henter alt med høyere nummer enn det siste de har sett.
 - Tilgangsreglene (RLS) gjør at en bruker bare når sine egne rader. Ingen rader kan slettes fra appen.
 - Nøkkelen i `js/sync/config.js` er offentlig. Databasepassordet og secret key skal aldri i repoet.
@@ -119,14 +123,6 @@ Appen leser og skriver alltid lokalt. Hver endring noteres i tabellen `outbox` i
 - Er «Confirm email» på, må brukeren bekrefte e-posten før innlogging. Supabase sin egen e-posttjeneste sender bare til medlemmer av prosjektet, så for andre trengs egen SMTP, eller at bekreftelsen er av.
 - Glemt passord er ikke bygget. Passordet settes på nytt i Supabase til e-post er på plass.
 - `lastImport` og økten synkroniseres ikke.
-
-## Mandagsvarselet
-
-- `js/sync/push.js` melder telefonen på og lagrer adressen i tabellen `push_subscriptions` i Supabase. Bare eieren når raden.
-- Hver mandag kl. 17 norsk tid kaller databasen (`pg_cron`) funksjonen `mandagsvarsel`. Den sender til telefonene i `private.push_due()`: de som har kjøp som ikke er gått gjennom, eller ikke har importert noe siden mandag. Regelen er den samme som `weekTask` i `js/receipts.js`, så endres den ene, må den andre følge med.
-- Varselet har ikke noe innhold. Teksten står i `sw.js`.
-- Nøklene er laget på serveren og ligger i Vault. Bare den offentlige står i `js/sync/config.js`.
-- SQL-en ligger i `supabase/varsel.sql`, og koden i `supabase/functions/mandagsvarsel/`. Endringer må publiseres i Supabase i tillegg til i repoet.
 
 ## Filstruktur
 

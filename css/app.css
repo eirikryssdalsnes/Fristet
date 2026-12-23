@@ -120,10 +120,6 @@ h1, h2, h3, p {
   margin-bottom: var(--s-6);
 }
 
-.page-head-tight {
-  margin-bottom: var(--s-4);
-}
-
 .page-title {
   font-size: var(--fs-title);
   letter-spacing: -0.03em;
@@ -211,9 +207,9 @@ h1, h2, h3, p {
   color: var(--text-2);
 }
 
-/* ---------- Toppfeltet i Oversikt ---------- */
+/* ---------- Toppen av skjermene ---------- */
 
-/* Begge fargene er tegnet ferdig. Bare gjennomsiktigheten endres, og det koster nesten ingenting. */
+/* Gløden ligger fast bak alle skjermer. Fargene er tegnet ferdig, og bare gjennomsiktigheten endres. */
 .glow {
   position: absolute;
   inset: 0 0 auto 0;
@@ -221,9 +217,7 @@ h1, h2, h3, p {
   pointer-events: none;
 }
 
-.glow::before,
-.glow::after {
-  content: "";
+.glow span {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -231,16 +225,21 @@ h1, h2, h3, p {
   will-change: opacity;
 }
 
-.glow::before {
+.glow-saved {
   background: radial-gradient(90% 70% at 20% 0%, var(--glow-saved) 0%, var(--glow-saved-fade) 70%);
 }
 
-.glow::after {
+.glow-spent {
   background: radial-gradient(90% 70% at 20% 0%, var(--glow-spent) 0%, var(--glow-spent-fade) 70%);
 }
 
-:root[data-glow][data-mode="saved"] .glow::before,
-:root[data-glow][data-mode="spent"] .glow::after {
+.glow-total {
+  background: radial-gradient(90% 70% at 20% 0%, var(--glow-total) 0%, var(--glow-total-fade) 70%);
+}
+
+:root[data-mode="saved"] .glow-saved,
+:root[data-mode="spent"] .glow-spent,
+:root[data-mode="total"] .glow-total {
   opacity: 1;
 }
 
@@ -728,32 +727,50 @@ a.row:active {
   background: var(--card-2);
 }
 
-/* Spart / Unødvendig */
+/* Droppet / Unødvendig */
 .mode-switch {
   width: 212px;
   margin: 0 auto;
 }
 
-.mode-switch .segmented {
+.mode-switch .segmented,
+.period-switch .segmented {
   background: var(--glass);
 }
 
 .mode-switch.has-total {
+  flex: 1;
   width: auto;
-  margin-bottom: var(--s-2);
 }
 
-/* Lysere tekst enn ellers, siden bryteren ligger oppå gløden i Oversikt */
-.mode-switch .segmented button {
+/* Lysere tekst enn ellers, siden velgerne ligger oppå gløden */
+.mode-switch .segmented button,
+.period-switch .segmented button {
   color: var(--text-soft);
 }
 
-.mode-switch .segmented-thumb {
+.mode-switch .segmented-thumb,
+.period-switch .segmented-thumb {
   background: var(--glass-strong);
 }
 
-.mode-switch .segmented button[aria-pressed="true"] {
+.mode-switch .segmented button[aria-pressed="true"],
+.period-switch .segmented button[aria-pressed="true"] {
   color: var(--text);
+}
+
+.segment-notice {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--danger);
+}
+
+.period-switch {
+  margin-top: var(--s-6);
 }
 
 .topbar-space {
@@ -804,27 +821,40 @@ a.row:active {
   gap: var(--s-1);
 }
 
-.ring-top {
+.ring-center .pill-label {
   overflow: hidden;
   max-width: 62%;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--fs-small);
-  color: var(--text-soft);
 }
 
+/* Samme beløp som i Oversikt, tilpasset plassen i ringen */
 .ring-sum {
-  font-size: 34px;
-  letter-spacing: -0.04em;
+  display: flex;
+  align-items: baseline;
+  margin: 10px 0 var(--s-2);
+  line-height: 1;
 }
 
-.ring-sum.is-long {
-  font-size: 27px;
+.ring-sum .hero-kr {
+  font-size: 44px;
+}
+
+.ring-sum .hero-ore {
+  font-size: 22px;
+}
+
+.ring-sum.is-long .hero-kr {
+  font-size: 34px;
+}
+
+.ring-sum.is-long .hero-ore {
+  font-size: 17px;
 }
 
 .ring-label {
   font-size: var(--fs-small);
-  color: var(--text-2);
+  color: var(--text-soft);
 }
 
 .development {
@@ -1166,36 +1196,6 @@ a.row:active {
 }
 
 /* ---------- Innstillinger ---------- */
-
-.switch {
-  position: relative;
-  flex: none;
-  width: 51px;
-  height: 31px;
-  border-radius: var(--r-pill);
-  background: var(--card-3);
-  transition: background var(--dur) var(--ease);
-}
-
-.switch::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 27px;
-  height: 27px;
-  border-radius: var(--r-pill);
-  background: var(--text);
-  transition: transform var(--dur) var(--ease);
-}
-
-[aria-checked="true"] .switch {
-  background: var(--accent);
-}
-
-[aria-checked="true"] .switch::after {
-  transform: translateX(20px);
-}
 
 .habit-row {
   display: flex;
@@ -2055,6 +2055,51 @@ a.row:active {
 
 .list .empty {
   padding: var(--s-6) var(--s-5);
+}
+
+/* ---------- PC ---------- */
+
+/* Med mus: vis hva som kan trykkes på */
+@media (hover: hover) {
+  button.row:hover,
+  a.row:hover {
+    background: var(--card-2);
+  }
+
+  .round-btn:not(:disabled):hover,
+  .action:hover .action-circle {
+    background: var(--glass-strong);
+  }
+
+  .tab:hover,
+  .segmented button:hover {
+    color: var(--text);
+  }
+
+  .link:hover {
+    color: var(--accent-text);
+  }
+}
+
+/* På en bred skjerm ligger arkene midt på, i stedet for nederst */
+@media (min-width: 700px) and (min-height: 600px) {
+  .view {
+    padding-top: var(--s-8);
+  }
+
+  .sheet {
+    top: 8dvh;
+    bottom: auto;
+    max-height: 84dvh;
+    border-radius: 28px;
+  }
+
+  .pad {
+    inset: 8dvh 0 auto;
+    height: min(760px, 84dvh);
+    border-radius: 28px;
+    box-shadow: 0 0 0 100vmax var(--overlay);
+  }
 }
 
 /* ---------- Redusert bevegelse ---------- */

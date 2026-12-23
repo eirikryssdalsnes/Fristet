@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { shares, isSpent, groupBy, mostUsed } from '../js/stats.js';
 import { linePoints, smoothPath, curveY, dayStops } from '../js/components/sparkline.js';
-import { arcAt } from '../js/components/ring.js';
+import { arcAt, arcShares } from '../js/components/ring.js';
 
 let failed = 0;
 function test(name, fn) {
@@ -101,6 +101,14 @@ test('punktet følger kurven', () => {
   const points = [[0, 66], [30, 66], [60, 20], [90, 18], [120, 10]];
   for (const [x, y] of points) assert.ok(Math.abs(curveY(points, x) - y) < 1e-9);
   for (let x = 1; x <= 120; x++) assert.ok(curveY(points, x) <= curveY(points, x - 1) + 1e-9);
+});
+
+test('små deler av ringen får plass, og alt summerer til hele ringen', () => {
+  const shares = arcShares([900, 80, 10, 10]);
+  assert.ok(shares.every(s => s >= 0.037));
+  assert.ok(Math.abs(shares.reduce((a, b) => a + b, 0) - 1) < 1e-9);
+  assert.deepEqual(arcShares([50, 50]), [0.5, 0.5]);
+  assert.deepEqual(arcShares([0, 0]), [0, 0]);
 });
 
 test('trykk på ringen treffer riktig del', () => {

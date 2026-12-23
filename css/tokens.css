@@ -12,8 +12,8 @@
   --card: #1C1C1E;
   --card-2: #2C2C2E;
   --card-3: #3A3A3C;
-  --glass: rgb(255 255 255 / 0.13);   /* runde knapper og piller på bakgrunnen */
-  --glass-strong: rgb(255 255 255 / 0.18);
+  --glass: rgb(235 235 245 / 0.13);   /* runde knapper og piller på bakgrunnen */
+  --glass-strong: rgb(235 235 245 / 0.2);
   --bar: #242426;                     /* svevende fanelinje */
 
   /* Tekst */
@@ -29,10 +29,12 @@
   --accent-text: #8FD4AB;
   --accent-soft: rgb(111 181 140 / 0.16);
   --on-accent: #000000;
-  --glow-saved: #2E6B49;               /* gløden bak totalsummen i Spart */
-  --glow-saved-fade: rgb(46 107 73 / 0);
-  --glow-spent: #633830;               /* og i Unødvendig og Abonnement */
-  --glow-spent-fade: rgb(99 56 48 / 0);
+  --glow-saved: #2C5E41;               /* gløden øverst: samme farge som aksenten, bare mørkere */
+  --glow-saved-fade: rgb(44 94 65 / 0);
+  --glow-spent: #5E3A31;
+  --glow-spent-fade: rgb(94 58 49 / 0);
+  --glow-total: #364654;
+  --glow-total-fade: rgb(54 70 84 / 0);
 
   --danger: #E0786C;
   --overlay: rgb(0 0 0 / 0.6);
@@ -40,14 +42,14 @@
   --mask-dim: rgb(0 0 0 / 0.3);        /* gjennomsiktighet i masker, vises ikke som farge */
   --shadow-float: 0 8px 24px rgb(0 0 0 / 0.5);
 
-  /* Vanefarger i lister og ringgraf: grønntoner her, rødlige leirtoner i Unødvendig (nederst i filen) */
-  --habit-1: #3F9A68;
-  --habit-2: #2A7048;
-  --habit-3: #6B9440;
-  --habit-4: #2F8C82;
-  --habit-5: #4C7D5F;
-  --habit-6: #7A8A35;
-  --habit-none: #6A8F7A;               /* det som ikke er en vane */
+  /* Farger i lister og ringgrafer: toner av aksentfargen, så alt hører sammen. Naboer er ulikt lyse. */
+  --habit-1: #478A63;
+  --habit-2: #295039;
+  --habit-3: #52A073;
+  --habit-4: #366A4C;
+  --habit-5: #234330;
+  --habit-6: #407D59;
+  --habit-none: #668272;               /* det som ikke er en vane */
   --on-habit: #FFFFFF;
   --chart-track: #2C2C2E;
   --day-passed: #636366;               /* trekk som er gjennomført, på månedslinjen */
@@ -97,21 +99,21 @@
   --accent-soft: rgb(196 125 107 / 0.16);
   --bar-fill: #E2AC9E;
   --danger: #F2695C;                   /* klarere rød, så «Slett» skiller seg fra aksenten */
-  --habit-1: #B2604E;
-  --habit-2: #7E4238;
-  --habit-3: #B27B62;
-  --habit-4: #9A4F58;
-  --habit-5: #8E6865;
-  --habit-6: #805749;
-  --habit-none: #997A72;
-  --category-1: #BA6E5B;               /* kategoriene, størst først. Naboer i ringen er ulikt lyse. */
-  --category-2: #7E4238;
-  --category-3: #9C7363;
-  --category-4: #94495A;
-  --category-5: #AF7F68;
-  --category-6: #68493F;
-  --category-7: #A85643;
-  --category-8: #866260;
+  --habit-1: #B26653;
+  --habit-2: #693B2F;
+  --habit-3: #BF8070;
+  --habit-4: #8A4D3E;
+  --habit-5: #583128;
+  --habit-6: #A35B49;
+  --habit-none: #8F736C;
+  --category-1: #B26653;               /* kategoriene, størst først */
+  --category-2: #693B2F;
+  --category-3: #BF8070;
+  --category-4: #8A4D3E;
+  --category-5: #583128;
+  --category-6: #A35B49;
+  --category-7: #794437;
+  --category-8: #B77160;
 }
 
 /* Totalt i Analyse: en nøytral, kald grå. */
@@ -120,12 +122,12 @@
   --accent-text: #C3D0DB;
   --accent-soft: rgb(142 162 180 / 0.16);
   --bar-fill: #C3D0DB;
-  --category-1: #7089A0;
-  --category-2: #44566A;
-  --category-3: #8D8069;
-  --category-4: #4D747B;
-  --category-5: #8291A0;
-  --category-6: #5D574C;
-  --category-7: #587087;
-  --category-8: #384550;
+  --category-1: #647F96;
+  --category-2: #3A4A57;
+  --category-3: #7B93A7;
+  --category-4: #4D6173;
+  --category-5: #313E49;
+  --category-6: #5B7388;
+  --category-7: #435565;
+  --category-8: #6D879E;
 }

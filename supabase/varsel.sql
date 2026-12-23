@@ -1,4 +1,4 @@
--- Mandagsvarselet om Ukens kvittering. Er allerede kjørt i Supabase (migrering monday_push).
+-- Mandagsvarsel på telefonen. Ble kjørt i Supabase (migrering monday_push), men appen bruker det ikke lenger.
 -- Hver mandag kl. 17 kaller databasen funksjonen «mandagsvarsel», som sender varselet.
 
 create extension if not exists pg_cron;
