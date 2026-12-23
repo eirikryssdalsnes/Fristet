@@ -2,7 +2,10 @@
 //
 // Hver post (unntatt meta) har id (UUID), createdAt, updatedAt og deletedAt.
 // Poster slettes aldri hardt: sletting setter deletedAt, slik at endringen
-// kan synkroniseres senere.
+// kan synkroniseres.
+//
+// Hver skriving noterer posten i «outbox» i samme transaksjon. Der står den til
+// js/sync/sync.js har sendt den til databasen.
 //
 // Beløp lagres alltid i øre som heltall.
 
@@ -10,7 +13,7 @@ const DB_NAME = 'fristet';
 
 // SCHEMA_VERSION er både IndexedDB-versjonen og schemaVersion i meta.
 // Øk den bare sammen med et nytt steg i MIGRATIONS.
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export const STORES = ['habits', 'entries', 'goals', 'transactions', 'merchants', 'subscriptions'];
 
@@ -102,6 +105,11 @@ const MIGRATIONS = {
   // v6: abonnementer og andre faste trekk. Ny tabell, ingenting annet endres.
   6(db) {
     db.createObjectStore('subscriptions', { keyPath: 'id' });
+  },
+
+  // v7: kø for endringer som ikke er synkronisert. Ingen eksisterende data endres.
+  7(db) {
+    db.createObjectStore('outbox', { keyPath: 'key' });
   }
 };
 
@@ -133,6 +141,8 @@ export function open() {
         MIGRATIONS[v](db, tx);
       }
       tx.objectStore('meta').put({ key: 'schemaVersion', value: SCHEMA_VERSION });
+      // Hent alt på nytt: den gamle versjonen hoppet over tabeller den ikke kjente.
+      tx.objectStore('meta').put({ key: 'syncCursor', value: 0 });
     };
 
     req.onsuccess = () => {
@@ -145,6 +155,21 @@ export function open() {
     req.onblocked = () => reject(new Error('Databasen er låst av en annen fane.'));
   });
   return dbPromise;
+}
+
+let notifyChange = () => {};
+
+/** fn kalles etter hver lokale endring. */
+export function onLocalChange(fn) {
+  notifyChange = fn;
+}
+
+const outboxRow = (store, id) => ({ key: `${store}/${id}`, store, id });
+
+/** Lagrer en post og legger den i kø. Transaksjonen må omfatte «outbox». */
+function write(tx, store, record) {
+  tx.objectStore(store).put(record);
+  tx.objectStore('outbox').put(outboxRow(store, record.id));
 }
 
 function promisify(request) {
@@ -181,9 +206,10 @@ export function build(fields) {
 /** Lagrer en ferdig bygget post (se build). */
 export async function insert(store, record) {
   const db = await open();
-  const tx = db.transaction(store, 'readwrite');
-  tx.objectStore(store).add(record);
+  const tx = db.transaction([store, 'outbox'], 'readwrite');
+  write(tx, store, record);
   await done(tx);
+  notifyChange();
   return record;
 }
 
@@ -211,7 +237,7 @@ export function restore(store, id) {
  */
 export async function updateMany(store, patches) {
   const db = await open();
-  const tx = db.transaction(store, 'readwrite');
+  const tx = db.transaction([store, 'outbox'], 'readwrite');
   const os = tx.objectStore(store);
   const now = new Date().toISOString();
   const results = [];
@@ -220,11 +246,12 @@ export async function updateMany(store, patches) {
     req.onsuccess = () => {
       if (!req.result) return;
       const next = { ...req.result, ...patch, id, updatedAt: now };
-      os.put(next);
+      write(tx, store, next);
       results.push(next);
     };
   }
   await done(tx);
+  notifyChange();
   return results;
 }
 
@@ -236,11 +263,15 @@ export async function saveAll(changes) {
   const stores = Object.keys(changes).filter(name => changes[name].length);
   if (!stores.length) return;
   const db = await open();
-  const tx = db.transaction(stores, 'readwrite');
+  const tx = db.transaction([...stores, 'outbox'], 'readwrite');
   for (const name of stores) {
-    for (const record of changes[name]) tx.objectStore(name).put(record);
+    for (const record of changes[name]) {
+      if (name === 'meta') tx.objectStore('meta').put(record); // gjelder bare denne enheten
+      else write(tx, name, record);
+    }
   }
   await done(tx);
+  notifyChange();
 }
 
 export async function getMeta(key) {
@@ -254,4 +285,97 @@ export async function setMeta(key, value) {
   const tx = db.transaction('meta', 'readwrite');
   tx.objectStore('meta').put({ key, value });
   await done(tx);
+}
+
+// Synkronisering
+
+/**
+ * Tar imot poster fra databasen. En post lagres bare når den er nyere enn den lokale.
+ * Løpenummeret lagres i samme transaksjon, så ingenting hoppes over om appen lukkes.
+ * @param {{ store: string, data: object }[]} rows
+ * @returns {Promise<boolean>} om noe ble endret
+ */
+export async function applyRemote(rows, cursor) {
+  const db = await open();
+  const tx = db.transaction([...STORES, 'outbox', 'meta'], 'readwrite');
+  let changed = false;
+  for (const { store, data } of rows) {
+    if (!STORES.includes(store)) continue; // fra en nyere versjon av appen
+    const req = tx.objectStore(store).get(data.id);
+    req.onsuccess = () => {
+      const local = req.result;
+      if (local && local.updatedAt > data.updatedAt) return; // den lokale sendes senere
+      tx.objectStore('outbox').delete(outboxRow(store, data.id).key);
+      if (local?.updatedAt === data.updatedAt) return;
+      tx.objectStore(store).put(data);
+      changed = true;
+    };
+  }
+  tx.objectStore('meta').put({ key: 'syncCursor', value: cursor });
+  await done(tx);
+  return changed;
+}
+
+/** Inntil limit endringer som venter på å bli sendt. */
+export async function waiting(limit) {
+  const db = await open();
+  const tx = db.transaction([...STORES, 'outbox']);
+  const changes = [];
+  tx.objectStore('outbox').getAll(null, limit).onsuccess = event => {
+    for (const { store, id } of event.target.result) {
+      tx.objectStore(store).get(id).onsuccess = e => changes.push({ store, record: e.target.result });
+    }
+  };
+  await done(tx);
+  return changes;
+}
+
+export async function countWaiting() {
+  const db = await open();
+  return promisify(db.transaction('outbox').objectStore('outbox').count());
+}
+
+/** Tar sendte endringer ut av køen, unntatt poster som er endret igjen i mellomtiden. */
+export async function markSent(changes) {
+  const db = await open();
+  const tx = db.transaction([...STORES, 'outbox'], 'readwrite');
+  for (const { store, record } of changes) {
+    const req = tx.objectStore(store).get(record.id);
+    req.onsuccess = () => {
+      if (req.result.updatedAt === record.updatedAt) tx.objectStore('outbox').delete(outboxRow(store, record.id).key);
+    };
+  }
+  await done(tx);
+}
+
+/** Gjør klar for en ny innlogging: alt lokalt legges i kø, og alt i databasen hentes på nytt. */
+export async function enqueueAll(userId) {
+  const db = await open();
+  const tx = db.transaction([...STORES, 'outbox', 'meta'], 'readwrite');
+  for (const store of STORES) {
+    tx.objectStore(store).getAllKeys().onsuccess = event => {
+      for (const id of event.target.result) tx.objectStore('outbox').put(outboxRow(store, id));
+    };
+  }
+  for (const [key, value] of Object.entries({ syncUser: userId, syncCursor: 0, joining: true })) {
+    tx.objectStore('meta').put({ key, value });
+  }
+  await done(tx);
+}
+
+/**
+ * Fjerner eksempelvaner som ikke er brukt eller endret, når brukeren har egne vaner fra før.
+ * Kalles etter første henting: det som da står i kø, fantes ikke i databasen.
+ */
+export async function dropUnusedSeeds() {
+  const [habits, entries, merchants, queue] = await Promise.all(['habits', 'entries', 'merchants', 'outbox'].map(getAll));
+  const local = new Set(queue.filter(row => row.store === 'habits').map(row => row.id));
+  if (habits.every(h => local.has(h.id))) return false;
+
+  const used = new Set([...entries, ...merchants].map(r => r.habitId));
+  const isSeed = h => h.createdAt === h.updatedAt
+    && SEED_HABITS.some(s => s.name === h.name && s.icon === h.icon && s.amount === h.amount);
+  const unused = habits.filter(h => local.has(h.id) && isSeed(h) && !used.has(h.id));
+  await updateMany('habits', unused.map(h => ({ id: h.id, patch: { deletedAt: new Date().toISOString() } })));
+  return unused.length > 0;
 }

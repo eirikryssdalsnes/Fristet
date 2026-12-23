@@ -1,5 +1,11 @@
 # Endringslogg
 
+## 0.14.0
+
+- Innlogging og synkronisering: logg inn under Innstillinger, så lagres alt også i databasen, banktransaksjonene medregnet. Slettes appen, kommer dataene tilbake ved innlogging.
+- Appen lagrer fortsatt på telefonen først og virker uten nett. Endringer sendes når den får kontakt.
+- Databasen på enheten har fått en kø for endringer som ikke er sendt (schemaVersion 7). Ingen eksisterende data er endret.
+
 ## 0.13.0
 
 - «Ukens kvittering» vises på Hjem i Brukt fra mandag, og bare til forrige uke er importert og klassifisert.

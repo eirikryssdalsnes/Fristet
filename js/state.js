@@ -23,10 +23,33 @@ const listeners = new Set();
 const alive = r => !r.deletedAt;
 const byOrder = (a, b) => a.order - b.order;
 
-export async function load() {
-  const [habits, entries, goals, transactions, merchants, subscriptions, lastImport] = await Promise.all([
-    ...['habits', 'entries', 'goals', 'transactions', 'merchants', 'subscriptions'].map(db.getAll), db.getMeta('lastImport')
-  ]);
+// Endringer som pågår, og hvor mange som er startet. Brukes av reload.
+let pending = 0;
+let started = 0;
+
+/** Holder øye med en endring, så reload ikke leser midt i den. */
+async function tracked(change) {
+  pending += 1;
+  started += 1;
+  try {
+    return await change();
+  } finally {
+    pending -= 1;
+  }
+}
+
+const read = () => Promise.all([...db.STORES.map(db.getAll), db.getMeta('lastImport')]);
+
+/**
+ * Forrige bankimport. Tidspunktet lagres bare på enheten som importerte. Andre enheter
+ * finner det fra banklinjene de har fått.
+ */
+function latestImport(own, transactions) {
+  const at = transactions.reduce((max, t) => (t.createdAt > max ? t.createdAt : max), '');
+  return at > (own?.at ?? '') ? { at, reserved: 0 } : own ?? null;
+}
+
+function fill([habits, entries, goals, transactions, merchants, subscriptions, lastImport]) {
   state.habits = habits.filter(alive).sort(byOrder);
   state.entries = entries.filter(alive).sort((a, b) => a.at.localeCompare(b.at));
   state.goals = goals.filter(alive).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -34,8 +57,27 @@ export async function load() {
   state.merchants = merchants.filter(alive);
   state.subscriptions = subscriptions.filter(alive);
   state.unmarked = entries.filter(e => !alive(e) && e.transactionId);
-  state.lastImport = lastImport ?? null;
+  state.lastImport = latestImport(lastImport, state.transactions);
+}
+
+export async function load() {
+  fill(await read());
   await syncGoals();
+}
+
+/** Leser alt på nytt etter synkronisering. Venter til endringer som pågår, er lagret. */
+export async function reload() {
+  for (;;) {
+    const mark = started;
+    const data = await read();
+    if (pending === 0 && started === mark) {
+      fill(data);
+      break;
+    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  await tracked(syncGoals);
+  emit();
 }
 
 export function subscribe(fn) {
@@ -81,16 +123,18 @@ export function setMode(mode) {
 }
 
 /** Kjører en optimistisk endring: oppdater minnet, lagre, rull tilbake ved feil. */
-async function optimistic(apply, persist, rollback) {
-  apply();
-  emit();
-  try {
-    return await persist();
-  } catch (err) {
-    rollback();
+function optimistic(apply, persist, rollback) {
+  return tracked(async () => {
+    apply();
     emit();
-    throw err;
-  }
+    try {
+      return await persist();
+    } catch (err) {
+      rollback();
+      emit();
+      throw err;
+    }
+  });
 }
 
 function replaceIn(list, record) {
@@ -134,12 +178,14 @@ export function removeEntry(id) {
 }
 
 /** Gjenoppretter en slettet registrering (angre sletting). */
-export async function restoreEntry(id) {
-  const saved = await db.restore('entries', id);
-  state.entries.push(saved);
-  state.entries.sort((a, b) => a.at.localeCompare(b.at));
-  await syncGoals();
-  emit();
+export function restoreEntry(id) {
+  return tracked(async () => {
+    const saved = await db.restore('entries', id);
+    state.entries.push(saved);
+    state.entries.sort((a, b) => a.at.localeCompare(b.at));
+    await syncGoals();
+    emit();
+  });
 }
 
 // Bank
@@ -215,36 +261,42 @@ export function removeSubscription(id) {
 
 // Vaner
 
-export async function addHabit({ name, icon, amount }) {
-  const order = state.habits.reduce((max, h) => Math.max(max, h.order), -1) + 1;
-  const record = db.build({ name, icon, amount, order, archived: false });
-  await db.insert('habits', record);
-  state.habits.push(record);
-  emit();
-  return record;
+export function addHabit({ name, icon, amount }) {
+  return tracked(async () => {
+    const order = state.habits.reduce((max, h) => Math.max(max, h.order), -1) + 1;
+    const record = db.build({ name, icon, amount, order, archived: false });
+    await db.insert('habits', record);
+    state.habits.push(record);
+    emit();
+    return record;
+  });
 }
 
-export async function updateHabit(id, patch) {
-  const saved = await db.update('habits', id, patch);
-  replaceIn(state.habits, saved);
-  state.habits.sort(byOrder);
-  emit();
-  return saved;
+export function updateHabit(id, patch) {
+  return tracked(async () => {
+    const saved = await db.update('habits', id, patch);
+    replaceIn(state.habits, saved);
+    state.habits.sort(byOrder);
+    emit();
+    return saved;
+  });
 }
 
 /** Flytter en aktiv vane ett hakk opp (-1) eller ned (+1) blant de aktive. */
-export async function moveHabit(id, direction) {
-  const list = habits();
-  const i = list.findIndex(h => h.id === id);
-  const j = i + direction;
-  if (i < 0 || j < 0 || j >= list.length) return;
-  [list[i], list[j]] = [list[j], list[i]];
-  // Gi alle vaner (også arkiverte bakerst) en ny, tett rekkefølge.
-  const ordered = [...list, ...archivedHabits()];
-  const saved = await db.updateMany('habits', ordered.map((h, order) => ({ id: h.id, patch: { order } })));
-  saved.forEach(r => replaceIn(state.habits, r));
-  state.habits.sort(byOrder);
-  emit();
+export function moveHabit(id, direction) {
+  return tracked(async () => {
+    const list = habits();
+    const i = list.findIndex(h => h.id === id);
+    const j = i + direction;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    // Gi alle vaner (også arkiverte bakerst) en ny, tett rekkefølge.
+    const ordered = [...list, ...archivedHabits()];
+    const saved = await db.updateMany('habits', ordered.map((h, order) => ({ id: h.id, patch: { order } })));
+    saved.forEach(r => replaceIn(state.habits, r));
+    state.habits.sort(byOrder);
+    emit();
+  });
 }
 
 export function archiveHabit(id, archived = true) {
@@ -258,35 +310,43 @@ export function goalProgress(goal) {
   return entries().reduce((sum, e) => (e.at >= goal.createdAt ? sum + e.amount : sum), 0);
 }
 
-export async function addGoal({ name, target, icon = 'flagg' }) {
-  const record = db.build({ name, target, icon, completedAt: null });
-  await db.insert('goals', record);
-  state.goals.push(record);
-  await syncGoals();
-  emit();
-  return record;
+export function addGoal({ name, target, icon = 'flagg' }) {
+  return tracked(async () => {
+    const record = db.build({ name, target, icon, completedAt: null });
+    await db.insert('goals', record);
+    state.goals.push(record);
+    await syncGoals();
+    emit();
+    return record;
+  });
 }
 
-export async function updateGoal(id, patch) {
-  const saved = await db.update('goals', id, patch);
-  replaceIn(state.goals, saved);
-  await syncGoals();
-  emit();
-  return saved;
+export function updateGoal(id, patch) {
+  return tracked(async () => {
+    const saved = await db.update('goals', id, patch);
+    replaceIn(state.goals, saved);
+    await syncGoals();
+    emit();
+    return saved;
+  });
 }
 
-export async function removeGoal(id) {
-  await db.softDelete('goals', id);
-  state.goals = state.goals.filter(g => g.id !== id);
-  emit();
+export function removeGoal(id) {
+  return tracked(async () => {
+    await db.softDelete('goals', id);
+    state.goals = state.goals.filter(g => g.id !== id);
+    emit();
+  });
 }
 
-export async function restoreGoal(id) {
-  const saved = await db.restore('goals', id);
-  state.goals.push(saved);
-  state.goals.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  await syncGoals();
-  emit();
+export function restoreGoal(id) {
+  return tracked(async () => {
+    const saved = await db.restore('goals', id);
+    state.goals.push(saved);
+    state.goals.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    await syncGoals();
+    emit();
+  });
 }
 
 /** Fargen en vane har i grafer, fast etter plassering i vanelista. Det som ikke er en vane, har sin egen. */

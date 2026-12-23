@@ -1,7 +1,7 @@
 // Service worker: gjør appen tilgjengelig offline.
 // Øk CACHE_VERSION ved hver publisering, ellers henter ikke iPhonen nye filer.
 
-const CACHE_VERSION = 26;
+const CACHE_VERSION = 27;
 const CACHE = `fristet-v${CACHE_VERSION}`;
 
 // Alle filer appen trenger for å starte uten nett.
@@ -25,6 +25,9 @@ const ASSETS = [
   './js/bank/recognize.js',
   './js/bank/match.js',
   './js/bank/plan.js',
+  './js/sync/config.js',
+  './js/sync/api.js',
+  './js/sync/sync.js',
   './js/stats.js',
   './js/version.js',
   './js/components/icons.js',
@@ -38,6 +41,7 @@ const ASSETS = [
   './js/components/duplicate-dialog.js',
   './js/components/merchant-sheet.js',
   './js/components/subscription-editor.js',
+  './js/components/login-sheet.js',
   './js/views/home.js',
   './js/views/settings.js',
   './js/views/history.js',

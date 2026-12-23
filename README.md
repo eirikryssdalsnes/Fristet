@@ -2,7 +2,7 @@
 
 En personlig iPhone-app (PWA) for å logge pengene jeg sparer når jeg dropper en dårlig vane: en kaffe på toget, en Ryde-tur, en brus. Ett trykk på vanen, og beløpet legges til. Unødvendige kjøp kan logges for seg i visningen Brukt, eller hentes fra transaksjonslisten til banken i Ukens kvittering.
 
-Appen er ren HTML, CSS og JavaScript (ES-moduler) uten byggesteg, rammeverk eller eksterne avhengigheter, og serveres direkte fra GitHub Pages.
+Appen er ren HTML, CSS og JavaScript (ES-moduler) uten byggesteg, rammeverk eller biblioteker, og serveres direkte fra GitHub Pages. Synkroniseringen bruker Supabase, men appen virker også uten innlogging og uten nett.
 
 ## Kjøre lokalt
 
@@ -42,11 +42,11 @@ GitHub Pages serverer `main`-grenen fra rotmappen. Før hver publisering:
 
 `?logg=<vane-id>` logger en vane direkte, for eksempel `https://eirikryssdalsnes.github.io/Fristet/?logg=…`. Lenken for hver vane finnes under Innstillinger → vanen.
 
-Begrensning i iOS: en snarvei som åpner en URL, åpner den i Safari, ikke i hjemskjerm-appen. Safari og hjemskjerm-appen har hver sin lagring, så en sparing logget via snarvei havner i Safari-versjonen. Snarveiene er derfor mest nyttige hvis appen brukes i Safari, eller til de kommer en løsning med synkronisering.
+Begrensning i iOS: en snarvei som åpner en URL, åpner den i Safari, ikke i hjemskjerm-appen. Safari og hjemskjerm-appen har hver sin lagring, så en sparing logget via snarvei havner i Safari-versjonen. Snarveiene er derfor mest nyttige hvis appen brukes i Safari, eller når du er logget inn begge steder, så synkroniseringen samler dem.
 
 ## Kvittering fra banken
 
-Transaksjonslisten lastes ned som CSV i nettbanken til Nordea og velges i appen. Alt leses på telefonen, og ingenting sendes ut.
+Transaksjonslisten lastes ned som CSV i nettbanken til Nordea og velges i appen. Filen leses på telefonen og sendes ikke videre. Er du logget inn, synkroniseres banklinjene den ga, til databasen.
 
 - `js/bank/parse.js` finner kolonnene på navn (`Bokføringsdato`, `Beløp`, `Tittel`, `Betalingstype`) og leser UTF-8 og Windows-1252.
 - Bare «Visa varekjøp …» og «Varekjøp» der penger går ut, er kjøp. Reserverte rader lagres ikke.
@@ -86,7 +86,17 @@ Et mål teller all sparing som er logget etter at målet ble opprettet. Kjøp (`
 
 `SCHEMA_VERSION` i `js/db.js` er både IndexedDB-versjonen og `schemaVersion` i `meta`. En ny versjon får et nytt steg i `MIGRATIONS`, som kjøres inne i upgrade-transaksjonen. Et steg skal aldri slette data: nye felter får standardverdier, gamle beholdes.
 
-Modellen er laget for at lokale data senere kan lastes opp til en database (for eksempel Supabase) uten endringer: UUID-er, tidsstempler og myk sletting gjør det mulig å flette endringer fra flere enheter.
+## Synkronisering
+
+Appen leser og skriver alltid lokalt. Hver endring noteres i tabellen `outbox` i samme transaksjon, og `js/sync/sync.js` sender den til Supabase når det er nett. Er en post endret to steder, vinner den med nyest `updatedAt`.
+
+- Databasen har én tabell, `records`, med én rad per post. `data` er posten slik den ligger på enheten, så nye felter og tabeller i appen ikke krever endringer i databasen.
+- `rev` er et løpenummer databasen setter. Enhetene henter alt med høyere nummer enn det siste de har sett.
+- Tilgangsreglene (RLS) gjør at en bruker bare når sine egne rader. Ingen rader kan slettes fra appen.
+- Nøkkelen i `js/sync/config.js` er offentlig. Databasepassordet og secret key skal aldri i repoet.
+- SQL-en ligger i `supabase/schema.sql`.
+- Nye brukere opprettes i Supabase under Authentication → Users → Add user, med «Auto Confirm User» på. Registrering fra appen er stengt.
+- `lastImport` og økten synkroniseres ikke.
 
 ## Filstruktur
 
@@ -101,10 +111,12 @@ js/receipts.js     import, uker og markering på kvitteringen
 js/compare.js      sammenligning av uker og måneder, og trend (rene funksjoner)
 js/subscriptions.js  neste trekk, summer og forslag (rene funksjoner)
 js/bank/           lesing av bankfil, butikker og regler (rene funksjoner)
+js/sync/           innlogging og synkronisering med Supabase
 js/stats.js        summer per periode og uke
 js/format.js       tall og datoer (nb-NO)
 js/views/          én fil per skjerm
 js/components/     ikoner, ark, toast, grafer, beløpsskjerm
 icons/             app-ikoner og oppstartsbilder
+supabase/          SQL for databasen
 tests/             tester for regnestykkene (ikke en del av appen)
 ```

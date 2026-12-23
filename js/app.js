@@ -2,6 +2,7 @@
 
 import * as db from './db.js';
 import * as state from './state.js';
+import * as sync from './sync/sync.js';
 import { logHabit } from './actions.js';
 import { icon } from './components/icons.js';
 import { showToast } from './components/toast.js';
@@ -118,6 +119,16 @@ function registerServiceWorker() {
   navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker:', err));
 }
 
+async function startSync() {
+  let phase = null;
+  sync.subscribe(status => {
+    if (status.phase === 'expired' && phase !== 'expired') showToast('Du er logget ut. Logg inn igjen under Innstillinger.');
+    phase = status.phase;
+    if (current.route.view === settings) render();
+  });
+  await sync.start();
+}
+
 async function start() {
   // Ber iOS om varig lagring, så dataene ikke ryddes bort.
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
@@ -132,6 +143,7 @@ async function start() {
   resetModeOnReturn();
 
   registerServiceWorker();
+  startSync().catch(err => console.error(err)); // appen virker uansett
 }
 
 start().catch(err => {

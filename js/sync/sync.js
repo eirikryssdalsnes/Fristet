@@ -1,0 +1,198 @@
+// Synkronisering med databasen. Appen leser og skriver alltid lokalt først, og denne
+// filen utveksler endringer i bakgrunnen: hent det som er nytt, send det som venter.
+//
+// Endringer som ikke er sendt, står i tabellen «outbox» (se db.js), så ingenting går
+// tapt om appen lukkes eller er uten nett. Er en post endret to steder, vinner den nyeste.
+
+import * as db from '../db.js';
+import * as state from '../state.js';
+import * as api from './api.js';
+
+const PULL_SIZE = 500;
+const PUSH_SIZE = 100;
+const DELAY_MS = 1500;        // samler flere raske trykk i én sending
+const RETRY_MS = 60 * 1000;   // nytt forsøk når serveren ikke svarer
+const EXPIRY_MARGIN_MS = 60 * 1000;
+
+let session = null;
+let running = null;
+let again = false;
+let timer = null;
+let stale = false; // noe er hentet, men ikke lest inn i minnet ennå
+const listeners = new Set();
+
+// phase: «idle», «syncing», «offline», «error» eller «expired» (må logge inn på nytt)
+const status = { phase: 'idle', email: null, syncedAt: null, waiting: 0 };
+
+export const getStatus = () => ({ ...status, signedIn: Boolean(session) });
+
+export function subscribe(fn) {
+  listeners.add(fn);
+}
+
+function setStatus(patch) {
+  Object.assign(status, patch);
+  listeners.forEach(fn => fn(getStatus()));
+}
+
+function schedule(delay) {
+  clearTimeout(timer);
+  timer = setTimeout(sync, delay);
+}
+
+// Økten
+
+async function saveSession(next) {
+  session = next;
+  await db.setMeta('session', next);
+}
+
+/** Økten er avvist. Dataene og det som venter blir liggende til neste innlogging. */
+async function expire() {
+  await saveSession(null);
+  await db.setMeta('expired', true);
+  setStatus({ phase: 'expired' });
+}
+
+async function renew() {
+  try {
+    await saveSession(await api.refresh(session));
+  } catch (err) {
+    if ([400, 401, 403].includes(err.status)) await expire();
+    throw err;
+  }
+}
+
+/** Kjører et kall med gyldig adgangsnøkkel. Avvises den, fornyes den én gang. */
+async function authorized(request) {
+  if (session.expiresAt - EXPIRY_MARGIN_MS < Date.now()) await renew();
+  try {
+    return await request(session.accessToken);
+  } catch (err) {
+    if (err.status !== 401) throw err;
+    await renew();
+    return request(session.accessToken);
+  }
+}
+
+// Utveksling
+
+/** Henter alt som er nytt. */
+async function pull() {
+  let cursor = (await db.getMeta('syncCursor')) ?? 0;
+  for (;;) {
+    const from = cursor;
+    const rows = await authorized(token => api.fetchAfter(token, from, PULL_SIZE));
+    if (!rows.length) return;
+    cursor = rows[rows.length - 1].rev;
+    if (await db.applyRemote(rows, cursor)) stale = true;
+    if (rows.length < PULL_SIZE) return;
+  }
+}
+
+async function pushWaiting() {
+  for (;;) {
+    const changes = await db.waiting(PUSH_SIZE);
+    if (!changes.length) return;
+    await authorized(token => api.push(token, changes));
+    await db.markSent(changes);
+  }
+}
+
+async function exchange() {
+  try {
+    await pull();
+    if (await db.getMeta('joining')) {
+      // En nyinstallert app har eksempelvaner. De skal ikke komme i tillegg til dine egne.
+      if (await db.dropUnusedSeeds()) stale = true;
+      await db.setMeta('joining', false);
+    }
+  } finally {
+    // Også når nettet falt ut underveis, så skjermen viser det som rakk å komme.
+    if (stale) { await state.reload(); stale = false; }
+  }
+  await pushWaiting();
+}
+
+async function run() {
+  // En annen fane kan ha fornyet økten, logget ut eller byttet bruker.
+  session = (await db.getMeta('session')) ?? null;
+  if (!session) return;
+  setStatus({ phase: 'syncing', email: session.email });
+  try {
+    await exchange();
+    const syncedAt = new Date().toISOString();
+    await db.setMeta('syncedAt', syncedAt);
+    setStatus({ phase: 'idle', syncedAt, waiting: 0 });
+  } catch (err) {
+    const waiting = await db.countWaiting();
+    if (!session) { setStatus({ waiting }); return; }
+    console.warn('Synkronisering:', err.message);
+    setStatus({ phase: err.status === 0 ? 'offline' : 'error', waiting });
+    schedule(RETRY_MS);
+  }
+}
+
+// Bare én fane synkroniserer om gangen.
+const exclusive = fn => (navigator.locks ? navigator.locks.request('fristet-sync', fn) : fn());
+
+/** Synkroniserer nå. Kalles den mens en synk pågår, kjøres én til etterpå. */
+export function sync() {
+  clearTimeout(timer);
+  if (running) { again = true; return running; }
+  running = exclusive(run)
+    .catch(err => { console.error(err); setStatus({ phase: 'error' }); })
+    .finally(() => {
+      running = null;
+      if (again) { again = false; schedule(0); }
+    });
+  return running;
+}
+
+// Innlogging
+
+/** Har denne enheten data som er synkronisert med en annen bruker? */
+export async function belongsToOther(userId) {
+  const owner = await db.getMeta('syncUser');
+  return Boolean(owner) && owner !== userId;
+}
+
+/** Sjekker e-post og passord. Selve koblingen skjer i connect. Kaster ApiError. */
+export const authenticate = (email, password) => api.signIn(email, password);
+
+/** Kobler enheten til brukeren: alt lokalt legges i kø, og alt i databasen hentes. */
+export async function connect(next) {
+  if (running) await running;
+  await exclusive(async () => {
+    await db.enqueueAll(next.userId);
+    await db.setMeta('expired', false);
+    await saveSession(next);
+  });
+  setStatus({ phase: 'syncing', email: next.email, syncedAt: null });
+  return sync();
+}
+
+/** Logger ut. Dataene blir liggende på enheten. */
+export async function signOut() {
+  if (running) await running;
+  const old = session;
+  await exclusive(() => saveSession(null));
+  setStatus({ phase: 'idle', email: null, syncedAt: null, waiting: 0 });
+  if (old) api.signOut(old).catch(() => {}); // uten nett utløper økten av seg selv
+}
+
+/** Kalles én gang ved oppstart. */
+export async function start() {
+  session = (await db.getMeta('session')) ?? null;
+  const expired = !session && Boolean(await db.getMeta('expired'));
+  setStatus({
+    phase: expired ? 'expired' : 'idle',
+    email: session?.email ?? null,
+    syncedAt: (await db.getMeta('syncedAt')) ?? null
+  });
+  db.onLocalChange(() => { if (session) schedule(DELAY_MS); });
+  window.addEventListener('online', sync);
+  // Send det som venter før iOS fryser appen, og hent nytt når den åpnes igjen.
+  document.addEventListener('visibilitychange', () => { if (session) sync(); });
+  sync();
+}

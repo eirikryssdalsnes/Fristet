@@ -1,11 +1,14 @@
-// Innstillinger: vaner (legg til, endre, sorter, arkiver) og lagring.
+// Innstillinger: vaner (legg til, endre, sorter, arkiver), synkronisering og lagring.
 
 import * as state from '../state.js';
 import { esc } from '../dom.js';
-import { kr, int, plural } from '../format.js';
+import { kr, int, plural, clock, shortDate, dateKey } from '../format.js';
 import { VERSION } from '../version.js';
 import { habitDot, icon } from '../components/icons.js';
 import { openHabitEditor } from '../components/habit-editor.js';
+import { openLogin } from '../components/login-sheet.js';
+import { showToast } from '../components/toast.js';
+import * as sync from '../sync/sync.js';
 
 let persisted = null; // svar fra navigator.storage.persisted(), hentes én gang
 
@@ -37,6 +40,47 @@ function archivedRows(habits) {
     </li>`).join('');
 }
 
+function syncedText(syncedAt) {
+  if (!syncedAt) return 'Ikke synkronisert ennå';
+  const date = new Date(syncedAt);
+  const today = dateKey(date) === dateKey(new Date());
+  return `Synkronisert ${today ? 'kl.' : `${shortDate(date)} kl.`} ${clock(date)}`;
+}
+
+function statusText({ phase, syncedAt, waiting }) {
+  const left = waiting ? ` ${int(waiting)} ${plural(waiting, 'endring', 'endringer')} venter.` : '';
+  if (phase === 'syncing') return 'Synkroniserer …';
+  if (phase === 'offline') return `Får ikke kontakt.${left}`;
+  if (phase === 'error') return `Synkroniseringen feilet.${left}`;
+  return syncedText(syncedAt);
+}
+
+function syncRows(status) {
+  if (!status.signedIn) {
+    return `
+      <li>
+        <button class="row row-add" type="button" data-login>
+          <span class="icon-dot icon-dot-accent">${icon('repeat', 22)}</span>
+          <span class="row-main">
+            <span class="row-title">${status.phase === 'expired' ? 'Logg inn på nytt' : 'Logg inn'}</span>
+            <span class="row-sub">${status.phase === 'expired' ? 'Synkroniseringen er stoppet' : 'Lagre dataene i databasen'}</span>
+          </span>
+        </button>
+      </li>`;
+  }
+  return `
+    <li>
+      <button class="row" type="button" data-sync aria-label="Synkroniser nå">
+        <span class="icon-dot">${icon('repeat', 22)}</span>
+        <span class="row-main">
+          <span class="row-title">${esc(status.email)}</span>
+          <span class="row-sub num">${statusText(status)}</span>
+        </span>
+      </button>
+    </li>
+    <li><button class="row" type="button" data-logout><span class="row-title">Logg ut</span></button></li>`;
+}
+
 function storageText() {
   if (persisted === true) return 'Varig lagring er slått på.';
   if (persisted === false) return 'iOS kan rydde bort dataene hvis telefonen går tom for plass. Legg appen på hjemskjermen for best beskyttelse.';
@@ -47,6 +91,7 @@ export function render(el) {
   const habits = state.habits();
   const archived = state.archivedHabits();
   const count = state.allEntries().length;
+  const status = sync.getStatus();
 
   el.innerHTML = `
     <div class="topbar">
@@ -91,11 +136,16 @@ export function render(el) {
       </ul>
     </section>
 
+    <section class="section" aria-labelledby="sync-title">
+      <div class="section-head"><h2 class="section-title" id="sync-title">Synkronisering</h2></div>
+      <ul class="list">${syncRows(status)}</ul>
+    </section>
+
     <section class="section" aria-labelledby="data-title">
       <div class="section-head"><h2 class="section-title" id="data-title">Data</h2></div>
       <div class="card-pad">
         <p class="num">${int(count)} ${plural(count, 'registrering', 'registreringer')}</p>
-        <p class="hint">Dataene ligger bare på denne enheten. ${storageText()}</p>
+        <p class="hint">${status.signedIn ? 'Dataene ligger på denne enheten og i databasen.' : 'Dataene er bare lagret på denne enheten.'} ${storageText()}</p>
       </div>
     </section>
 
@@ -107,6 +157,12 @@ export function render(el) {
     b.addEventListener('click', () => state.moveHabit(b.dataset.move, Number(b.dataset.dir))));
   el.querySelectorAll('[data-restore]').forEach(b =>
     b.addEventListener('click', () => state.archiveHabit(b.dataset.restore, false)));
+  el.querySelector('[data-login]')?.addEventListener('click', openLogin);
+  el.querySelector('[data-sync]')?.addEventListener('click', () => sync.sync());
+  el.querySelector('[data-logout]')?.addEventListener('click', async () => {
+    await sync.signOut();
+    showToast('Du er logget ut. Dataene ligger fortsatt her.');
+  });
   el.querySelector('[data-new-habit]').addEventListener('click', () => openHabitEditor());
 
   if (persisted === null && navigator.storage?.persisted) {
