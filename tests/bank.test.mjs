@@ -1,4 +1,4 @@
-// Tester for lesing av bankfil, gjenkjenning, like kjøp og telling i Brukt.
+// Tester for lesing av bankfil, gjenkjenning, like kjøp og telling i Unødvendig.
 // Kjøres med: TZ=Europe/Oslo node tests/bank.test.mjs
 // Alle personnavn, datoer og beløp er oppdiktet.
 
@@ -198,7 +198,7 @@ test('samme fil to ganger gir ingen nye, og to ekte like kjøp beholdes', () => 
   assert.equal(new Set(s.db.merchants.map(m => m.key)).size, s.db.merchants.length);
 });
 
-// Telling i Brukt
+// Telling i Unødvendig
 
 const weekSum = (s, day) => {
   const start = startOfWeek(parseDateKey(day));

@@ -1,5 +1,10 @@
 # Endringslogg
 
+## 0.19.0
+
+- «Brukt» heter nå «Unødvendig».
+- Historikk og Banktransaksjoner er én side. Import og søk ligger øverst i Historikk under Unødvendig, og hver uke har lenke til kvitteringen.
+
 ## 0.18.0
 
 - Tilbake går alltid dit du kom fra, og siden er rullet dit den var. Analyse husker visning og periode, og butikksiden husker om lista var åpen.

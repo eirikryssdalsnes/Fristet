@@ -1,4 +1,4 @@
-// Analyse av Spart, Brukt eller Totalt: velg uke, måned, år eller alt. Viser fordelingen,
+// Analyse av Spart, Unødvendig eller Totalt: velg uke, måned, år eller alt. Viser fordelingen,
 // og utviklingen med trend. Spart fordeles på vaner, og kjøp på kategorier.
 
 import * as state from '../state.js';
@@ -45,8 +45,6 @@ const VIEWS = {
     dot: (id, color) => habitDot(state.habit(id)?.icon, color),
     title: 'Etter vane',
     edit: '#/innstillinger',
-    history: '#/historikk',
-    historyLabel: 'Historikk',
     empty: 'Ingen sparing i perioden.'
   },
   spent: {
@@ -56,12 +54,10 @@ const VIEWS = {
     dot: (key, color) => shapeDot(CATEGORIES[key].icon, color),
     title: 'Etter kategori',
     edit: '#/butikker',
-    history: '#/historikk',
-    historyLabel: 'Historikk',
     empty: 'Ingen unødvendige kjøp i perioden.'
   }
 };
-VIEWS.total = { ...VIEWS.spent, items: state.spending, history: '#/transaksjoner', historyLabel: 'Transaksjoner', empty: 'Ingen kjøp i perioden.' };
+VIEWS.total = { ...VIEWS.spent, items: state.spending, empty: 'Ingen kjøp i perioden.' };
 const current = () => VIEWS[state.mode()];
 
 const COLORS = 8;
@@ -163,7 +159,7 @@ function development(entries, start) {
     <section class="section" aria-labelledby="development-title">
       <div class="section-head">
         <h2 class="section-title" id="development-title">Utvikling</h2>
-        <a class="link" href="${current().history}">${current().historyLabel}</a>
+        <a class="link" href="#/historikk">Historikk</a>
       </div>
       <div class="development">
         ${periodBars(buckets, period, { nameOf: canStep(period) ? b => capital(periodName(b.start)) : null, trend: trendLine(buckets, options) })}
@@ -173,16 +169,16 @@ function development(entries, start) {
 
 // Fordeling
 
-/** «3 ganger», eller for kjøp: «3 kjøp». I Brukt også hvor ofte du lot være: «droppet 8 ganger». */
+/** «3 ganger», eller for kjøp: «3 kjøp». I Unødvendig også hvor ofte du lot være: «droppet 8 ganger». */
 function countText(row, dropped) {
   const times = n => `${n} ${plural(n, 'gang', 'ganger')}`;
   if (state.mode() === 'saved') return times(row.count);
-  // «Annet» er ulike ting i Spart og Brukt, så der gir ikke sammenligningen mening.
+  // «Annet» er ulike ting i Spart og Unødvendig, så der gir ikke sammenligningen mening.
   const count = row.key !== 'annet' && dropped.get(row.key);
   return `${countLabel(row.key, row.count)}${count ? ` · droppet ${times(count)}` : ''}`;
 }
 
-/** Hvor mange ganger du har droppet noe i hver kategori. Bare for Brukt. */
+/** Hvor mange ganger du har droppet noe i hver kategori. Bare for Unødvendig. */
 function droppedCounts(start, end) {
   if (state.mode() !== 'spent') return new Map();
   return new Map(stats.groupBy(state.entries(), start, end, state.categoryOf).map(r => [r.key, r.count]));
@@ -232,10 +228,8 @@ export function render(el, params, { changed } = {}) {
   if (changed) selected = recall('start') ? new Date(recall('start')) : null;
   remember({ total: state.mode() === 'total' }); // leses i app.js når du kommer tilbake
   el.innerHTML = `
-    <div class="page-head">
-      <h1 class="page-title">Analyse</h1>
-      ${modeSwitch({ total: true })}
-    </div>
+    <div class="page-head page-head-tight"><h1 class="page-title">Analyse</h1></div>
+    ${modeSwitch({ total: true })}
     ${segmented('period', stats.PERIODS, period, 'Periode')}
     <div data-content></div>`;
   const container = el.querySelector('[data-content]');

@@ -1,6 +1,6 @@
 # Fristet
 
-En personlig iPhone-app (PWA) for å logge pengene jeg sparer når jeg dropper en dårlig vane: en kaffe på toget, en Ryde-tur, en brus. Ett trykk på vanen, og beløpet legges til. Unødvendige kjøp kan logges for seg i visningen Brukt, eller hentes fra transaksjonslisten til banken i Ukens kvittering.
+En personlig iPhone-app (PWA) for å logge pengene jeg sparer når jeg dropper en dårlig vane: en kaffe på toget, en Ryde-tur, en brus. Ett trykk på vanen, og beløpet legges til. Unødvendige kjøp kan logges for seg i visningen Unødvendig, eller hentes fra transaksjonslisten til banken i Ukens kvittering.
 
 Appen er ren HTML, CSS og JavaScript (ES-moduler) uten byggesteg, rammeverk eller biblioteker, og serveres direkte fra GitHub Pages. Synkroniseringen bruker Supabase, men appen virker også uten innlogging og uten nett.
 
@@ -54,7 +54,7 @@ Transaksjonslisten lastes ned som CSV i nettbanken til Nordea og velges i appen.
 - `js/bank/parse.js` finner kolonnene på navn (`Bokføringsdato`, `Beløp`, `Tittel`, `Betalingstype`) og leser UTF-8 og Windows-1252.
 - Bare «Visa varekjøp …» og «Varekjøp» der penger går ut, er kjøp. Reserverte rader lagres ikke.
 - `js/bank/merchants.js` er ordlisten over butikker. Nye butikker legges til der.
-- Påminnelsen i Oversikt (Brukt) kommer mandag og blir til forrige uke er importert og klassifisert. Alle uker ligger under Historikk → Banktransaksjoner.
+- Påminnelsen i Oversikt (Unødvendig) kommer mandag og blir til forrige uke er importert og klassifisert. Alle uker, import og søk ligger i Historikk under Unødvendig.
 - Kjøp telles først når uka er ferdig. Da får hver markerte linje én registrering i `entries`.
 
 - Butikksiden regner med alle kjøp i butikken, også de nødvendige. Refusjoner er ikke trukket fra.

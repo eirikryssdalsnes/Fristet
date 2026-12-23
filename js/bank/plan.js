@@ -82,7 +82,7 @@ function countedEntry(transaction, merchant, linked, build) {
 const linkTo = (entry, transaction) => ({ ...entry, transactionId: transaction.id, amount: transaction.amount });
 
 /**
- * «Ferdig»: linjene blir vurdert, og de markerte telles i Brukt.
+ * «Ferdig»: linjene blir vurdert, og de markerte telles i Unødvendig.
  * @param {(transactionId: string) => object} linkedEntry  registreringen til en linje, også slettet
  * @param {Map<string, {same: boolean, entryId: string}>} answers  svarene på varsler om like kjøp
  */
@@ -106,7 +106,7 @@ export function planFinish({ lines, purchases, merchantOf, linkedEntry, answers,
   return changes;
 }
 
-/** Ett trykk på en linje. I en ferdig uke gjelder endringen i Brukt med en gang. */
+/** Ett trykk på en linje. I en ferdig uke gjelder endringen i Unødvendig med en gang. */
 export function planToggle({ line, purchases, merchantOf, linkedEntry, answer, build, now }) {
   const unnecessary = !line.unnecessary;
   if (!line.reviewedAt) return { transactions: [{ ...line, unnecessary }], entries: [] };

@@ -24,14 +24,14 @@ let shownMode = null;     // visningen totalsummen ble tegnet i
 let justLogged = null;    // vane-id som får en kort bekreftelse ved neste tegning
 let countFrame = 0;
 
-// Det som skiller Spart og Brukt på denne skjermen.
+// Det som skiller Spart og Unødvendig på denne skjermen.
 const COPY = {
   saved: {
     label: () => 'Spart totalt',
     noneThisWeek: 'Ingenting spart denne uka ennå'
   },
   spent: {
-    label: now => `Brukt i ${monthName(now).toLowerCase()}`,
+    label: now => `Unødvendig i ${monthName(now).toLowerCase()}`,
     noneThisWeek: 'Ingen unødvendige kjøp denne uka'
   }
 };
@@ -43,7 +43,7 @@ function settingsButton() {
   return `<a class="round-btn" href="#/innstillinger" aria-label="Innstillinger">${profile ? avatar(profile, 26) : icon('settings', 20)}</a>`;
 }
 
-/** Det som teller i det store tallet og kurven: alt i Spart, bare denne måneden i Brukt. */
+/** Det som teller i det store tallet og kurven: alt i Spart, bare denne måneden i Unødvendig. */
 function heroEntries(entries, now) {
   if (state.mode() === 'saved') return entries;
   const [start, end] = stats.periodRange('maned', now);
@@ -68,7 +68,7 @@ function hero(entries) {
     ${sparkline(counted, { pulse: Boolean(justLogged) })}`;
 }
 
-/** De vanene som brukes mest i visningen, og «Annet» for resten. Likt i Spart og Brukt. */
+/** De vanene som brukes mest i visningen, og «Annet» for resten. Likt i Spart og Unødvendig. */
 function actions(shown) {
   return `
     <div class="actions" style="grid-template-columns: repeat(${shown.length + 1}, minmax(0, 1fr))">
@@ -80,7 +80,7 @@ function actions(shown) {
     </div>`;
 }
 
-/** Påminnelsen om kvitteringen. Kommer hver mandag i Brukt, og blir til uka er klassifisert. */
+/** Påminnelsen om kvitteringen. Kommer hver mandag i Unødvendig, og blir til uka er klassifisert. */
 function receiptCard() {
   const now = new Date();
   const task = receipts.weekTask(now);
@@ -113,7 +113,7 @@ function whenLabel(entry) {
   return `${dayLabel(date, older)} · ${clock(date)}`;
 }
 
-/** I Brukt ligger kjøpene bak et trykk, så siden ikke blir en ny nettbank. */
+/** I Unødvendig ligger kjøpene bak et trykk, så siden ikke blir en ny nettbank. */
 function recentLink() {
   return `
     <a class="row receipt-card" href="#/siste">

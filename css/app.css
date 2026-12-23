@@ -120,6 +120,10 @@ h1, h2, h3, p {
   margin-bottom: var(--s-6);
 }
 
+.page-head-tight {
+  margin-bottom: var(--s-4);
+}
+
 .page-title {
   font-size: var(--fs-title);
   letter-spacing: -0.03em;
@@ -513,6 +517,11 @@ a.row:active {
   color: var(--text-2);
 }
 
+/* Venter på deg */
+.row-sub.is-open {
+  color: var(--accent-text);
+}
+
 .row-end {
   display: flex;
   flex-direction: column;
@@ -719,9 +728,9 @@ a.row:active {
   background: var(--card-2);
 }
 
-/* Spart / Brukt */
+/* Spart / Unødvendig */
 .mode-switch {
-  width: 176px;
+  width: 212px;
   margin: 0 auto;
 }
 
@@ -730,7 +739,8 @@ a.row:active {
 }
 
 .mode-switch.has-total {
-  width: 214px;
+  width: auto;
+  margin-bottom: var(--s-2);
 }
 
 /* Lysere tekst enn ellers, siden bryteren ligger oppå gløden i Oversikt */
@@ -744,10 +754,6 @@ a.row:active {
 
 .mode-switch .segmented button[aria-pressed="true"] {
   color: var(--text);
-}
-
-.page-head .mode-switch {
-  margin: 0;
 }
 
 .topbar-space {
@@ -1735,10 +1741,8 @@ a.row:active {
   background: var(--card);
 }
 
-.bank-row {
+.import-card {
   margin-bottom: var(--s-4);
-  border-radius: var(--r-card);
-  background: var(--card);
 }
 
 .week-switch {

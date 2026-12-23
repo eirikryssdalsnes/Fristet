@@ -17,7 +17,6 @@ import * as recentView from './views/recent.js';
 import * as receiptView from './views/receipt.js';
 import * as storesView from './views/stores.js';
 import * as merchantView from './views/merchant.js';
-import * as transactionsView from './views/transactions.js';
 import * as subscriptionsView from './views/subscriptions.js';
 
 const TABS = [
@@ -27,7 +26,7 @@ const TABS = [
 ];
 
 // Rute → visning. Mønsteret matches mot location.hash uten «#».
-// hasMode: skjermen kan vise både Spart og Brukt, og får fargene til den som er valgt.
+// hasMode: skjermen kan vise både Spart og Unødvendig, og får fargene til den som er valgt.
 // hasTotal: skjermen kan også vise Totalt.
 // mode: skjermen har alltid fargene til denne visningen. tab: null skjuler fanelinjen.
 // glow: skjermen har fargegløden øverst. Den ligger fast i index.html, så den kan tone over.
@@ -39,7 +38,6 @@ const ROUTES = [
   { pattern: /^\/siste$/, tab: '/', view: recentView, mode: 'spent' },
   { pattern: /^\/abonnement$/, tab: '/abonnement', view: subscriptionsView, mode: 'spent', glow: true },
   { pattern: /^\/kvittering(?:\/(\d{4}-\d{2}-\d{2}))?$/, tab: null, view: receiptView, mode: 'spent', glow: true },
-  { pattern: /^\/transaksjoner$/, tab: '/analyse', view: transactionsView, mode: 'spent' },
   { pattern: /^\/innstillinger$/, tab: '/', view: settings },
   { pattern: /^\/butikker$/, tab: '/', view: storesView },
   { pattern: /^\/butikk\/([0-9a-f-]{36})(?:\/(\d{4}))?$/, tab: null, view: merchantView, mode: 'spent', glow: true }

@@ -19,7 +19,7 @@ const state = {
   subscriptions: [], // faste trekk som ikke er slettet
   unmarked: [],     // slettede registreringer som hører til en banklinje, og kan gjenopprettes
   lastImport: null, // { at, reserved } fra forrige bankfil
-  // Hva skjermene viser: «saved» (Spart), «spent» (Brukt) eller, bare i Analyse, «total» (Totalt). Lagres ikke.
+  // Hva skjermene viser: «saved» (Spart), «spent» (Unødvendig) eller, bare i Analyse, «total» (Totalt). Lagres ikke.
   mode: 'saved'
 };
 
@@ -171,7 +171,7 @@ export function categoryOf(item) {
   return line ? lineCategory(line) : categoryForIcon(habit(entry.habitId)?.icon ?? entry.icon);
 }
 
-/** Totalt finnes bare i Analyse. Andre skjermer viser Brukt i stedet. */
+/** Totalt finnes bare i Analyse. Andre skjermer viser Unødvendig i stedet. */
 export function leaveTotal() {
   if (state.mode === 'total') state.mode = 'spent';
 }
@@ -181,7 +181,7 @@ export function returnToTotal() {
   state.mode = 'total';
 }
 
-/** Bytter mellom Spart, Brukt og Totalt. */
+/** Bytter mellom Spart, Unødvendig og Totalt. */
 export function setMode(mode) {
   if (state.mode === mode) return;
   state.mode = mode;

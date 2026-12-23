@@ -31,7 +31,7 @@
   --on-accent: #000000;
   --glow-saved: #2E6B49;               /* gløden bak totalsummen i Spart */
   --glow-saved-fade: rgb(46 107 73 / 0);
-  --glow-spent: #633830;               /* og i Brukt og Abonnement */
+  --glow-spent: #633830;               /* og i Unødvendig og Abonnement */
   --glow-spent-fade: rgb(99 56 48 / 0);
 
   --danger: #E0786C;
@@ -40,7 +40,7 @@
   --mask-dim: rgb(0 0 0 / 0.3);        /* gjennomsiktighet i masker, vises ikke som farge */
   --shadow-float: 0 8px 24px rgb(0 0 0 / 0.5);
 
-  /* Vanefarger i lister og ringgraf: grønntoner her, rødlige leirtoner i Brukt (nederst i filen) */
+  /* Vanefarger i lister og ringgraf: grønntoner her, rødlige leirtoner i Unødvendig (nederst i filen) */
   --habit-1: #3F9A68;
   --habit-2: #2A7048;
   --habit-3: #6B9440;
@@ -90,7 +90,7 @@
   --fs-micro: 11px;
 }
 
-/* Brukt og Abonnement: samme skjermer i en rolig, rødlig leirfarge. */
+/* Unødvendig og Abonnement: samme skjermer i en rolig, rødlig leirfarge. */
 :root[data-mode="spent"] {
   --accent: #C47D6B;
   --accent-text: #E2AC9E;

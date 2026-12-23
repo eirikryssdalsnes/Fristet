@@ -162,7 +162,7 @@ async function onFinish(key) {
   }
   try {
     const { sum, undo } = await receipts.finishWeek(key, answers);
-    dismissUndo = showToast(sum ? `${kr(sum)} lagt i Brukt` : `${weekLabel(parseDateKey(key))} er ferdig`, {
+    dismissUndo = showToast(sum ? `${kr(sum)} lagt i Unødvendig` : `${weekLabel(parseDateKey(key))} er ferdig`, {
       action: 'Angre',
       onAction: () => undo().catch(() => showToast('Kunne ikke angre. Prøv igjen.'))
     });

@@ -1,4 +1,4 @@
-// Siste kjøp: de nyeste unødvendige kjøpene. Åpnes fra Oversikt i Brukt.
+// Siste kjøp: de nyeste unødvendige kjøpene. Åpnes fra Oversikt i Unødvendig.
 
 import * as state from '../state.js';
 import { backButton } from '../components/back-button.js';
@@ -17,6 +17,6 @@ export function render(el) {
     <div class="page-head" style="margin: var(--s-3) 0 0"><h1 class="page-title">Siste kjøp</h1></div>
     ${entryDays(latest) || '<p class="empty">Ingen unødvendige kjøp ennå.</p>'}`;
   bindEntryRows(el);
-  // Lenken hører til Brukt, også når appen har gått tilbake til Spart i bakgrunnen.
+  // Lenken hører til Unødvendig, også når appen har gått tilbake til Spart i bakgrunnen.
   el.querySelector('.topbar .link')?.addEventListener('click', () => state.setMode('spent'));
 }

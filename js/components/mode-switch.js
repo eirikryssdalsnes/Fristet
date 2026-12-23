@@ -1,11 +1,11 @@
-// Bytter mellom Spart og Brukt, og i Analyse også Totalt.
+// Bytter mellom Spart og Unødvendig, og i Analyse også Totalt.
 
 import * as state from '../state.js';
 import { segmented, bindSegmented } from './segmented.js';
 
 const MODES = [
   { key: 'saved', label: 'Spart' },
-  { key: 'spent', label: 'Brukt' }
+  { key: 'spent', label: 'Unødvendig' }
 ];
 const TOTAL = { key: 'total', label: 'Totalt' };
 

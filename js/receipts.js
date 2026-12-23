@@ -42,6 +42,9 @@ const purchaseWeeks = state.fromTransactions(() =>
 /** Ukene som har kjøp, eldste først. */
 export const weekKeys = () => [...purchaseWeeks()];
 
+/** Ukene som har kjøp du ikke har gått gjennom. */
+export const openWeekKeys = () => [...new Set(state.transactions().filter(t => isPurchase(t) && isNew(t)).map(weekKey))];
+
 /** Uka som åpnes først: den nyeste med nye kjøp, ellers den nyeste. */
 export function defaultWeek() {
   const fresh = state.transactions().filter(t => isPurchase(t) && isNew(t)).map(weekKey).sort();

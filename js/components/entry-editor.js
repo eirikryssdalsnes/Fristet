@@ -46,7 +46,7 @@ async function removeWithUndo(entry) {
     let undo = () => state.restoreEntry(entry.id);
     if (line?.unnecessary) undo = await toggle(line);
     else await state.removeEntry(entry.id);
-    showToast(line ? `${name} er fjernet fra Brukt` : `${name} er slettet`, {
+    showToast(line ? `${name} er fjernet fra Unødvendig` : `${name} er slettet`, {
       action: 'Angre',
       onAction: () => undo().catch(() => showToast('Kunne ikke angre. Prøv igjen.'))
     });
