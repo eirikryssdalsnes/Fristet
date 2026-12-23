@@ -21,6 +21,7 @@ TZ=Europe/Oslo node tests/math.test.mjs
 TZ=Europe/Oslo node tests/bank.test.mjs
 TZ=Europe/Oslo node tests/compare.test.mjs
 TZ=Europe/Oslo node tests/subscriptions.test.mjs
+TZ=Europe/Oslo node tests/purchases.test.mjs
 ```
 
 Kjør dem før hver publisering.
@@ -54,6 +55,12 @@ Transaksjonslisten lastes ned som CSV i nettbanken til Nordea og velges i appen.
 - Påminnelsen på Hjem (Brukt) kommer mandag og blir til forrige uke er importert og klassifisert. Alle uker ligger under Historikk → Banktransaksjoner.
 - Kjøp telles først når uka er ferdig. Da får hver markerte linje én registrering i `entries`.
 
+- Butikksiden regner med alle kjøp i butikken, også de nødvendige. Refusjoner er ikke trukket fra.
+
+### Prisøkning på abonnement
+
+`js/price-change.js` leter etter siste trekk med samme navn (eller koblet butikk) innen fem dager fra trekkdatoen. Den sier fra når beløpet er høyere, men tier ved flere trekk rundt samme dato, beløp som varierer fra gang til gang, hopp på over 50 % og små svingninger i beløp med øre (valuta). Heter abonnementet noe helt annet enn i banken, og det ikke er valgt fra forslagene, finner den ikke trekket.
+
 Repoet er offentlig: ekte bankfiler skal aldri legges inn. `.gitignore` stopper `*.csv` og `*.xlsx`, bortsett fra oppdiktede data i `tests/data/`.
 
 ## Datamodell
@@ -75,7 +82,7 @@ Tabeller:
 - `goals`: `name`, `target` (målbeløp i øre), `icon` (nøkkel i `GOAL_ICONS`), `completedAt` (fullført, eller `null`). Opprettet er `createdAt`. Feltet `icon` kom i schemaVersion 2.
 - `transactions`: `bookedOn` (`åååå-mm-dd`), `amount` (øre, alltid positivt), `direction` (`out`/`in`), `bankType`, `rawText`, `merchantId`, `isPurchase`, `unnecessary`, `reviewedAt` (`null` til uka er ferdig), `duplicateChecked`, `importId`. Kom i schemaVersion 5.
 - `merchants`: `key` (renset tekst, unik), `name`, `icon`, `suggest` (`auto`, `always`, `never`), `habitId`. Kom i schemaVersion 5.
-- `subscriptions`: `name`, `amount` (øre per trekk), `interval` (måneder mellom trekk: 1, 3, 6 eller 12), `firstOn` (`åååå-mm-dd`, datoen de andre trekkene regnes fra), `merchantId` (butikken forslaget kom fra, eller `null`). Ikonet velges ut fra navnet. Kom i schemaVersion 6.
+- `subscriptions`: `name`, `amount` (øre per trekk), `interval` (måneder mellom trekk: 1, 3, 6 eller 12), `firstOn` (`åååå-mm-dd`, datoen de andre trekkene regnes fra), `merchantId` (butikken forslaget kom fra, eller `null`). `keptAmount` (øre, prisen fra banken du har valgt å ikke oppdatere til, eller `null`, kom i schemaVersion 8). Ikonet velges ut fra navnet. Kom i schemaVersion 6.
 - `meta`: nøkkel/verdi med `schemaVersion`, `deviceId` og `lastImport` (tidspunkt og antall reserverte kjøp)
 
 `entries.transactionId` peker på banklinjen kjøpet kom fra, og er `null` for alt som er logget manuelt.
@@ -109,6 +116,8 @@ js/db.js           IndexedDB
 js/state.js        tilstand i minnet og handlinger
 js/receipts.js     import, uker og markering på kvitteringen
 js/compare.js      sammenligning av uker og måneder, og trend (rene funksjoner)
+js/price-change.js   prisøkning på abonnementer (rene funksjoner)
+js/purchases.js      kjøp per butikk og søk (rene funksjoner)
 js/subscriptions.js  neste trekk, summer og forslag (rene funksjoner)
 js/bank/           lesing av bankfil, butikker og regler (rene funksjoner)
 js/sync/           innlogging og synkronisering med Supabase

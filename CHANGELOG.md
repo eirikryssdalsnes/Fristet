@@ -1,5 +1,17 @@
 # Endringslogg
 
+## 0.15.0
+
+- Dra fingeren langs kurven på Hjem, så viser det store tallet summen den dagen, med datoen under.
+- Trykk på ringen i Oversikt for å se én vane, med sum og andel i midten.
+- Ark kan lukkes ved å dra toppen ned.
+- Markeringen i Spart/Brukt og de andre velgerne glir over, og fargene toner over når visningen byttes.
+- Sveip en registrering eller et abonnement til venstre for å slette, med «Angre». Et kjøp fra banken blir umarkert på kvitteringen.
+- Ny side for hver butikk: sum i året, antall kjøp, snitt, søyler per måned og alle kjøpene. Åpnes fra Butikker, fra et søk, eller ved å holde inne en linje på kvitteringen.
+- Abonnement sier fra når banken trekker mer enn det som er lagt inn. Appen tier når det er tvetydig.
+- Søk i banktransaksjonene på butikk eller beløp.
+- Datamodell: `subscriptions` har fått `keptAmount` (schemaVersion 8). Alt fra før er uendret.
+
 ## 0.14.0
 
 - Innlogging og synkronisering: logg inn under Innstillinger, så lagres alt også i databasen, banktransaksjonene medregnet. Slettes appen, kommer dataene tilbake ved innlogging.
