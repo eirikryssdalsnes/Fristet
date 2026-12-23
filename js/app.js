@@ -14,6 +14,7 @@ import * as weekView from './views/week.js';
 import * as goalsView from './views/goals.js';
 import * as receiptView from './views/receipt.js';
 import * as storesView from './views/stores.js';
+import * as merchantView from './views/merchant.js';
 import * as transactionsView from './views/transactions.js';
 import * as subscriptionsView from './views/subscriptions.js';
 
@@ -36,7 +37,8 @@ const ROUTES = [
   { pattern: /^\/kvittering(?:\/(\d{4}-\d{2}-\d{2}))?$/, tab: null, view: receiptView, mode: 'spent' },
   { pattern: /^\/transaksjoner$/, tab: '/oversikt', view: transactionsView, mode: 'spent' },
   { pattern: /^\/innstillinger$/, tab: '/', view: settings },
-  { pattern: /^\/butikker$/, tab: '/', view: storesView }
+  { pattern: /^\/butikker$/, tab: '/', view: storesView },
+  { pattern: /^\/butikk\/([0-9a-f-]{36})(?:\/(\d{4}))?$/, tab: null, view: merchantView, mode: 'spent' }
 ];
 
 const viewEl = document.getElementById('view');
@@ -54,9 +56,10 @@ function resolve() {
 
 function renderTabbar(activeTab) {
   tabbarEl.hidden = activeTab === null;
+  const notices = { '/abonnement': state.raisedSubscriptions().length ? 'Prisøkning' : '' };
   tabbarEl.innerHTML = TABS.map(t => `
     <a class="tab" href="#${t.path}" ${t.path === activeTab ? 'aria-current="page"' : ''}>
-      ${icon(t.icon, 20)}<span>${t.label}</span>
+      ${icon(t.icon, 20)}<span>${t.label}</span>${notices[t.path] ? `<span class="tab-notice"><span class="visually-hidden">${notices[t.path]}</span></span>` : ''}
     </a>`).join('');
 }
 
