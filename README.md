@@ -23,6 +23,7 @@ TZ=Europe/Oslo node tests/compare.test.mjs
 TZ=Europe/Oslo node tests/subscriptions.test.mjs
 TZ=Europe/Oslo node tests/purchases.test.mjs
 node tests/files.test.mjs
+TZ=Europe/Oslo node tests/spending.test.mjs
 ```
 
 Kjør dem før hver publisering.
@@ -53,10 +54,20 @@ Transaksjonslisten lastes ned som CSV i nettbanken til Nordea og velges i appen.
 - `js/bank/parse.js` finner kolonnene på navn (`Bokføringsdato`, `Beløp`, `Tittel`, `Betalingstype`) og leser UTF-8 og Windows-1252.
 - Bare «Visa varekjøp …» og «Varekjøp» der penger går ut, er kjøp. Reserverte rader lagres ikke.
 - `js/bank/merchants.js` er ordlisten over butikker. Nye butikker legges til der.
-- Påminnelsen på Hjem (Brukt) kommer mandag og blir til forrige uke er importert og klassifisert. Alle uker ligger under Historikk → Banktransaksjoner.
+- Påminnelsen i Oversikt (Brukt) kommer mandag og blir til forrige uke er importert og klassifisert. Alle uker ligger under Historikk → Banktransaksjoner.
 - Kjøp telles først når uka er ferdig. Da får hver markerte linje én registrering i `entries`.
 
 - Butikksiden regner med alle kjøp i butikken, også de nødvendige. Refusjoner er ikke trukket fra.
+
+### Kategorier og Totalt
+
+Hver butikk får en kategori: den du har valgt, ellers `category` i ordlisten, ellers den ikonet tilsier (`js/categories.js`). Vaner får kategori fra ikonet. Ukjente butikker havner i «Annet» og står øverst under Butikker.
+
+Totalt (`js/spending.js`) er alle bokførte kjøp, AvtaleGiro og KID-betalinger, og kjøp du har logget selv som ikke ligner et kjøp som venter på kvitteringen. Overføringer mellom kontoer og til personer, og trekk til sparing, er ikke med.
+
+### Forslag til abonnementer
+
+Reglene står øverst i `js/subscription-finder.js`. Heller for få forslag enn feil forslag.
 
 ### Prisøkning på abonnement
 
@@ -80,16 +91,16 @@ Tabeller:
 
 - `habits`: `name`, `icon`, `amount` (standardbeløp i øre), `order`, `archived`
 - `entries`: `habitId` (eller `null` når det ikke er en vane), `amount` (øre, alltid positivt), `type` (`saved` = droppet, `spent` = kjøpt likevel), `at` (tidspunkt, ISO), `note` (valgfritt). Feltet `type` kom i schemaVersion 3. `icon` (nøkkel i `HABIT_ICONS`) brukes når `habitId` er `null`, og kom i schemaVersion 4.
-- `goals`: `name`, `target` (målbeløp i øre), `icon` (nøkkel i `GOAL_ICONS`), `completedAt` (fullført, eller `null`). Opprettet er `createdAt`. Feltet `icon` kom i schemaVersion 2.
-- `transactions`: `bookedOn` (`åååå-mm-dd`), `amount` (øre, alltid positivt), `direction` (`out`/`in`), `bankType`, `rawText`, `merchantId`, `isPurchase`, `unnecessary`, `reviewedAt` (`null` til uka er ferdig), `duplicateChecked`, `importId`. Kom i schemaVersion 5.
-- `merchants`: `key` (renset tekst, unik), `name`, `icon`, `suggest` (`auto`, `always`, `never`), `habitId`. Kom i schemaVersion 5.
-- `subscriptions`: `name`, `amount` (øre per trekk), `interval` (måneder mellom trekk: 1, 3, 6 eller 12), `firstOn` (`åååå-mm-dd`, datoen de andre trekkene regnes fra), `merchantId` (butikken forslaget kom fra, eller `null`). `keptAmount` (øre, prisen fra banken du har valgt å ikke oppdatere til, eller `null`, kom i schemaVersion 8). Ikonet velges ut fra navnet. Kom i schemaVersion 6.
+- `goals`: sparemål fra tidligere versjoner. Appen bruker dem ikke lenger, men gamle data beholdes.
+- `transactions`: `bookedOn` (`åååå-mm-dd`), `amount` (øre, alltid positivt), `direction` (`out`/`in`), `bankType`, `rawText`, `merchantId`, `isPurchase`, `unnecessary`, `reviewedAt` (`null` til uka er ferdig), `duplicateChecked`, `importId`, `notSubscription` (forslaget om abonnement er avvist, kom i schemaVersion 9). Kom i schemaVersion 5.
+- `merchants`: `key` (renset tekst, unik), `name`, `icon`, `suggest` (`auto`, `always`, `never`), `habitId`, `category` (nøkkel i `CATEGORIES`, eller `null` når appen velger, kom i schemaVersion 9). Kom i schemaVersion 5.
+- `subscriptions`: `name`, `amount` (øre per trekk), `interval` (måneder mellom trekk: 1, 3, 6 eller 12), `firstOn` (`åååå-mm-dd`, datoen de andre trekkene regnes fra), `merchantId` (butikken forslaget kom fra, eller `null`), `bankText` (bankens tekst fra forslaget, eller `null`, kom i schemaVersion 9). `keptAmount` (øre, prisen fra banken du har valgt å ikke oppdatere til, eller `null`, kom i schemaVersion 8). Ikonet velges ut fra navnet. Kom i schemaVersion 6.
 - `profile`: `firstName`, `lastName`, `birthDate` (`åååå-mm-dd`), `avatar` (nøkkel i `AVATARS`, eller et lite JPEG-bilde som data-URL). Én post per bruker, med samme `id` på alle enheter. Kom i schemaVersion 8.
 - `meta`: nøkkel/verdi med `schemaVersion`, `deviceId` og `lastImport` (tidspunkt og antall reserverte kjøp)
 
 `entries.transactionId` peker på banklinjen kjøpet kom fra, og er `null` for alt som er logget manuelt.
 
-Et mål teller all sparing som er logget etter at målet ble opprettet. Kjøp (`spent`) holdes utenfor totalsum og mål.
+Kjøp (`spent`) holdes utenfor totalsummen i Spart.
 
 ### Migreringer
 
@@ -130,7 +141,10 @@ js/receipts.js     import, uker og markering på kvitteringen
 js/compare.js      steg mellom uker og måneder, og trendlinjen (rene funksjoner)
 js/price-change.js   prisøkning på abonnementer (rene funksjoner)
 js/purchases.js      kjøp per butikk og søk (rene funksjoner)
-js/subscriptions.js  neste trekk, summer og forslag (rene funksjoner)
+js/subscriptions.js  neste trekk og summer (rene funksjoner)
+js/subscription-finder.js  forslag til abonnementer (rene funksjoner)
+js/categories.js   kategoriene (rene funksjoner)
+js/spending.js     totalt forbruk (rene funksjoner)
 js/bank/           lesing av bankfil, butikker og regler (rene funksjoner)
 js/sync/           innlogging og synkronisering med Supabase
 js/stats.js        summer per periode og uke
