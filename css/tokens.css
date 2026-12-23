@@ -35,6 +35,7 @@
   --danger: #E0786C;
   --overlay: rgb(0 0 0 / 0.6);
   --overlay-strong: rgb(0 0 0 / 0.7);
+  --mask-dim: rgb(0 0 0 / 0.3);        /* gjennomsiktighet i masker, vises ikke som farge */
   --shadow-float: 0 8px 24px rgb(0 0 0 / 0.5);
 
   /* Vanefarger i lister og ringgraf: grønntoner her, rødlige leirtoner i Brukt (nederst i filen) */
@@ -86,6 +87,20 @@
   --fs-small: 15px;
   --fs-caption: 13px;
   --fs-micro: 11px;
+}
+
+/* Fargene som følger visningen, er registrert som farger. Da toner de over når den byttes. */
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #6FB58C; }
+@property --accent-text { syntax: "<color>"; inherits: true; initial-value: #8FD4AB; }
+@property --accent-soft { syntax: "<color>"; inherits: true; initial-value: rgb(111 181 140 / 0.16); }
+@property --glow { syntax: "<color>"; inherits: true; initial-value: #2E6B49; }
+@property --glow-fade { syntax: "<color>"; inherits: true; initial-value: rgb(46 107 73 / 0); }
+@property --bar-fill { syntax: "<color>"; inherits: true; initial-value: #8FD4AB; }
+
+:root {
+  transition-property: --accent, --accent-text, --accent-soft, --glow, --glow-fade, --bar-fill;
+  transition-duration: var(--dur-slow);
+  transition-timing-function: var(--ease);
 }
 
 /* Brukt og Abonnement: samme skjermer i en rolig, rødlig leirfarge. */

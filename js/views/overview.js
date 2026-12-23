@@ -8,7 +8,7 @@ import { compare, canCompare, periodStart, shift } from '../compare.js';
 import { esc } from '../dom.js';
 import { kr, krSigned, pct, plural, weekLabel, weekRange, shortDate, weekday } from '../format.js';
 import { habitDot, icon } from '../components/icons.js';
-import { ringChart } from '../components/ring.js';
+import { ringChart, arcAt } from '../components/ring.js';
 import { periodBars } from '../components/period-bars.js';
 import { segmented, bindSegmented } from '../components/segmented.js';
 import { modeSwitch, bindModeSwitch } from '../components/mode-switch.js';
@@ -66,6 +66,31 @@ function arrow(step, label, name, enabled) {
   return `<button class="round-btn" type="button" data-step="${step}" aria-label="${label}" ${enabled ? '' : 'disabled'}>${icon(name, 20)}</button>`;
 }
 
+const ringText = (top, sum, label) => `
+  <span class="ring-top">${esc(top)}</span>
+  <span class="ring-sum">${kr(sum)}</span>
+  <span class="ring-label">${label}</span>`;
+
+/** Et trykk på en del av ringen lyser den opp og viser den i midten. Et nytt trykk, eller midten, nullstiller. */
+function bindRing(container, rows) {
+  const wrap = container.querySelector('.ring-wrap');
+  const center = wrap.querySelector('.ring-center');
+  const whole = center.innerHTML;
+  const values = rows.map(r => r.sum);
+  const percents = stats.shares(values);
+  let picked = null;
+  wrap.addEventListener('click', e => {
+    const box = wrap.getBoundingClientRect();
+    const radius = box.width / 2;
+    const hit = arcAt(values, (e.clientX - box.left) / radius - 1, (e.clientY - box.top) / radius - 1);
+    picked = hit === picked ? null : hit;
+    wrap.querySelectorAll('[data-arc]').forEach(arc =>
+      arc.classList.toggle('is-dim', picked !== null && Number(arc.dataset.arc) !== picked));
+    center.innerHTML = picked === null ? whole
+      : ringText(rowName(rows[picked].habitId), values[picked], pct(percents[picked] / 100));
+  });
+}
+
 function ring(rows, { start, title, label }, entries) {
   const sum = rows.reduce((s, r) => s + r.sum, 0);
   const steps = canCompare(period);
@@ -77,11 +102,7 @@ function ring(rows, { start, title, label }, entries) {
       ${steps ? arrow(-1, `Forrige ${name}`, 'back', before) : ''}
       <div class="ring-wrap">
         ${ringChart(rows.map(r => ({ value: r.sum, color: state.habitColor(r.habitId) })), { size: 240 })}
-        <div class="ring-center" aria-live="polite">
-          <span class="ring-top">${title}</span>
-          <span class="ring-sum">${kr(sum)}</span>
-          <span class="ring-label">${label}</span>
-        </div>
+        <div class="ring-center" aria-live="polite">${ringText(title, sum, label)}</div>
       </div>
       ${steps ? arrow(1, `Neste ${name}`, 'chevron', after) : ''}
     </div>`;
@@ -254,7 +275,8 @@ export function render(el, params, { changed } = {}) {
 function draw(container) {
   const entries = state.modeEntries();
   container.innerHTML = content(entries);
-  const { start } = view(entries);
+  const { start, end } = view(entries);
+  bindRing(container, stats.byHabit(entries, start, end));
   const select = date => {
     selected = date;
     draw(container);

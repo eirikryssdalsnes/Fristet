@@ -7,7 +7,7 @@ import { esc, reducedMotion } from '../dom.js';
 import { kr, krNumber, krParts, clock, dayHeading, weekLabel, monthName } from '../format.js';
 import { logHabit } from '../actions.js';
 import { icon, goalDot } from '../components/icons.js';
-import { sparkline } from '../components/sparkline.js';
+import { sparkline, bindSparkline } from '../components/sparkline.js';
 import { habitButton, bindHabitButton } from '../components/habit-button.js';
 import { entryRow, bindEntryRows } from '../components/entry-editor.js';
 import { modeSwitch, bindModeSwitch } from '../components/mode-switch.js';
@@ -129,12 +129,17 @@ function nearestGoal() {
     </section>`;
 }
 
-/** «I dag · 08:12», «I går · 17:40» eller «Mandag 14. desember · 08:09». Banken oppgir ikke klokkeslett. */
-function whenLabel(entry, now = new Date()) {
-  const date = new Date(entry.at);
+/** «I dag», «I går» eller «Mandag 14. desember». */
+function dayLabel(date, now = new Date()) {
   const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const diff = Math.round((day(now) - day(date)) / 86400000);
-  const prefix = diff === 0 ? 'I dag' : diff === 1 ? 'I går' : dayHeading(date);
+  return diff === 0 ? 'I dag' : diff === 1 ? 'I går' : dayHeading(date);
+}
+
+/** Dagen og klokkeslettet: «I dag · 08:12». Banken oppgir ikke klokkeslett. */
+function whenLabel(entry) {
+  const date = new Date(entry.at);
+  const prefix = dayLabel(date);
   return entry.transactionId ? prefix : `${prefix} · ${clock(date)}`;
 }
 
@@ -152,6 +157,20 @@ function recent(entries) {
           : `<li class="empty">${copy().empty}</li>`}
       </ul>
     </section>`;
+}
+
+/** Mens fingeren følger kurven, viser det store tallet summen den dagen, med datoen under. */
+function bindCurve(el, counted) {
+  const amountEl = el.querySelector('.hero-amount');
+  const deltaEl = el.querySelector('.hero-delta');
+  const delta = deltaEl.innerHTML;
+  const sum = Number(amountEl.dataset.total);
+  bindSparkline(el, counted, stop => {
+    cancelAnimationFrame(countFrame);
+    shownTotal = sum;
+    amountEl.innerHTML = heroAmount(stop ? stop.sum : sum);
+    deltaEl.innerHTML = stop ? dayLabel(stop.date) : delta;
+  });
 }
 
 /** Teller totalsummen opp eller ned til ny verdi. */
@@ -212,5 +231,6 @@ export function render(el) {
     openOtherSheet(habits.filter(h => !shown.includes(h)), log));
   bindModeSwitch(el);
   bindEntryRows(el);
+  bindCurve(el, heroEntries(entries, new Date()));
   justLogged = null;
 }

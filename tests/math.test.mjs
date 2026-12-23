@@ -3,7 +3,8 @@
 
 import assert from 'node:assert/strict';
 import { shares, progressPct, isSpent, byHabit, mostUsed } from '../js/stats.js';
-import { linePoints, smoothPath } from '../js/components/sparkline.js';
+import { linePoints, smoothPath, curveY, dayStops } from '../js/components/sparkline.js';
+import { arcAt } from '../js/components/ring.js';
 
 let failed = 0;
 function test(name, fn) {
@@ -84,6 +85,39 @@ test('kurven holder seg mellom punktene', () => {
   assert.ok(!/NaN|Infinity/.test(d));
   assert.ok(ys.every(y => y >= 10 && y <= 66), d);
   assert.deepEqual(ys.slice(1, 4), [66, 66, 66]);
+});
+
+test('dagene langs kurven: summen da dagen var over, og totalen til slutt', () => {
+  const entries = [ago(10, 100), ago(10, 200), ago(4, 300), ago(0, 400), { ...later, amount: 500 }];
+  const stops = dayStops(entries, NOW);
+  assert.equal(stops.length, 11); // 8. til 18. desember
+  assert.deepEqual([stops[0].sum, stops[5].sum, stops[6].sum, stops[9].sum, stops[10].sum], [300, 300, 600, 600, 1500]);
+  assert.deepEqual(stops.map(s => s.date.getDate()), [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+  assert.ok(stops.every((s, i) => s.x > 0 && s.x <= 374 && (!i || s.x > stops[i - 1].x)));
+  assert.equal(dayStops([ago(90), ago(40), ago(2)], NOW)[0].sum, 9000);
+  assert.deepEqual(dayStops([], NOW), []);
+});
+
+test('dagene langs kurven når appen er ny', () => {
+  const stops = dayStops([ago(1.1, 100), ago(1, 200), ago(0, 300)], NOW);
+  assert.deepEqual(stops.map(s => s.sum), [300, 600]);
+  assert.equal(stops[1].x, 374);
+});
+
+test('punktet følger kurven', () => {
+  const points = [[0, 66], [30, 66], [60, 20], [90, 18], [120, 10]];
+  for (const [x, y] of points) assert.ok(Math.abs(curveY(points, x) - y) < 1e-9);
+  for (let x = 1; x <= 120; x++) assert.ok(curveY(points, x) <= curveY(points, x - 1) + 1e-9);
+});
+
+test('trykk på ringen treffer riktig del', () => {
+  const values = [50, 25, 25]; // høyre halvdel, nede til venstre, oppe til venstre
+  assert.equal(arcAt(values, 0.9, 0), 0);
+  assert.equal(arcAt(values, -0.65, 0.65), 1);
+  assert.equal(arcAt(values, -0.65, -0.65), 2);
+  assert.equal(arcAt(values, 0.2, 0.2), null);
+  assert.equal(arcAt(values, 1, 1), null);
+  assert.equal(arcAt([], 0.9, 0), null);
 });
 
 // icons.js er ren JavaScript uten DOM, så den kan også testes her.

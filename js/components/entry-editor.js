@@ -9,7 +9,8 @@ import { iconPicker, revealSelectedIcon } from './icon-picker.js';
 import { segmented, bindSegmented } from './segmented.js';
 import { openSheet } from './sheet.js';
 import { showToast } from './toast.js';
-import { weekKey } from '../receipts.js';
+import { swipeBack, bindSwipe } from './swipe.js';
+import { weekKey, toggle } from '../receipts.js';
 
 const TYPES = [
   { key: 'saved', label: 'Droppet' },
@@ -34,6 +35,23 @@ function readWhen(form) {
   if (!day || !m) return null;
   day.setHours(Number(m[1]), Number(m[2]), 0, 0);
   return day;
+}
+
+/** Sletter en registrering, med «Angre». Et kjøp fra banken blir i stedet umarkert på kvitteringen. */
+async function removeWithUndo(entry) {
+  const name = entryName(entry);
+  const line = entry.transactionId && state.transaction(entry.transactionId);
+  try {
+    let undo = () => state.restoreEntry(entry.id);
+    if (line?.unnecessary) undo = await toggle(line);
+    else await state.removeEntry(entry.id);
+    showToast(line ? `${name} er fjernet fra Brukt` : `${name} er slettet`, {
+      action: 'Angre',
+      onAction: () => undo().catch(() => showToast('Kunne ikke angre. Prøv igjen.'))
+    });
+  } catch {
+    showToast('Kunne ikke slette. Prøv igjen.');
+  }
 }
 
 export function openEntryEditor(entry) {
@@ -102,22 +120,14 @@ export function openEntryEditor(entry) {
           error.textContent = 'Kunne ikke lagre. Prøv igjen.';
         }
       });
-      el.querySelector('[data-delete]').addEventListener('click', async () => {
-        close();
-        try {
-          await state.removeEntry(entry.id);
-          showToast(`${name} er slettet`, { action: 'Angre', onAction: () => state.restoreEntry(entry.id) });
-        } catch {
-          showToast('Kunne ikke slette. Prøv igjen.');
-        }
-      });
+      el.querySelector('[data-delete]').addEventListener('click', () => { close(); removeWithUndo(entry); });
     }
   });
 }
 
 /**
  * Rad for en registrering i en liste. data-entry brukes av bindEntryRows.
- * Kjøp fra banken åpner kvitteringen for uka i stedet for redigeringsarket.
+ * Sveip til venstre sletter. Kjøp fra banken åpner kvitteringen for uka i stedet for redigeringsarket.
  */
 export function entryRow(entry, when) {
   const habit = state.habit(entry.habitId);
@@ -128,7 +138,8 @@ export function entryRow(entry, when) {
   // Uten vane er notatet allerede tittelen.
   const sub = [when, entry.habitId && entry.note].filter(Boolean).map(esc).join(' · ');
   return `
-    <li>
+    <li class="swipe" data-swipe-entry="${entry.id}">
+      ${swipeBack(transaction ? 'Fjern' : 'Slett')}
       ${open}
         ${habitDot(habit?.icon ?? entry.icon, state.habitColor(entry.habitId))}
         <span class="row-main">
@@ -141,9 +152,14 @@ export function entryRow(entry, when) {
 }
 
 export function bindEntryRows(root) {
+  const find = id => state.allEntries().find(e => e.id === id);
+  bindSwipe(root, item => {
+    const entry = find(item.dataset.swipeEntry);
+    if (entry) removeWithUndo(entry);
+  });
   root.querySelectorAll('[data-entry]').forEach(button => {
     button.addEventListener('click', () => {
-      const entry = state.allEntries().find(e => e.id === button.dataset.entry);
+      const entry = find(button.dataset.entry);
       if (entry) openEntryEditor(entry);
     });
   });

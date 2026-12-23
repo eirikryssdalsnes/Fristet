@@ -249,6 +249,36 @@ h1, h2, h3, p {
   margin: 10px calc(var(--s-4) * -1) 0;
 }
 
+/* Kurven kan dras langs med fingeren. Loddrett rulling går som vanlig. */
+.sparkline-wrap {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.sparkline-wrap::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--at, 100%);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--glass-strong);
+  opacity: 0;
+}
+
+.sparkline-wrap.is-active::before {
+  opacity: 1;
+}
+
+.sparkline-wrap.is-active .sparkline {
+  -webkit-mask-image: linear-gradient(to right, var(--bg) var(--at), var(--mask-dim) var(--at));
+  mask-image: linear-gradient(to right, var(--bg) var(--at), var(--mask-dim) var(--at));
+}
+
 .sparkline {
   display: block;
   width: 100%;
@@ -358,6 +388,43 @@ h1, h2, h3, p {
 }
 
 /* ---------- Lister ---------- */
+
+/* Raden glir til venstre over feltet bak, se js/components/swipe.js */
+.swipe {
+  position: relative;
+  overflow: hidden;
+}
+
+.swipe .row {
+  position: relative;
+  background: var(--card);
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform var(--dur) var(--ease), background var(--dur-fast) var(--ease);
+}
+
+.swipe.is-swiping .row {
+  transition: none;
+}
+
+.swipe-back {
+  position: absolute;
+  inset: 1px 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: var(--s-5);
+  background: var(--card-3);
+  font-size: var(--fs-small);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.swipe.is-armed .swipe-back {
+  background: var(--danger);
+  color: var(--on-accent);
+}
 
 .list {
   list-style: none;
@@ -479,6 +546,7 @@ a.row:active {
 }
 
 .tab {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -491,6 +559,16 @@ a.row:active {
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
+.tab-notice {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--danger);
+}
+
 .tab[aria-current="page"] {
   background: var(--glass);
   color: var(--text);
@@ -499,6 +577,7 @@ a.row:active {
 /* ---------- Periodepiller ---------- */
 
 .segmented {
+  position: relative;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -507,16 +586,25 @@ a.row:active {
   background: var(--card);
 }
 
+.segmented-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  border-radius: var(--r-pill);
+  background: var(--card-3);
+}
+
 .segmented button {
+  position: relative;
   height: 38px;
   border-radius: var(--r-pill);
   color: var(--text-tab);
   font-size: var(--fs-small);
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  transition: color var(--dur) var(--ease);
 }
 
 .segmented button[aria-pressed="true"] {
-  background: var(--card-3);
   color: var(--text);
 }
 
@@ -539,8 +627,11 @@ a.row:active {
   color: var(--text-soft);
 }
 
-.mode-switch .segmented button[aria-pressed="true"] {
+.mode-switch .segmented-thumb {
   background: var(--glass-strong);
+}
+
+.mode-switch .segmented button[aria-pressed="true"] {
   color: var(--text);
 }
 
@@ -578,6 +669,14 @@ a.row:active {
   height: 100%;
 }
 
+.ring [data-arc] {
+  transition: opacity var(--dur) var(--ease);
+}
+
+.ring .is-dim {
+  opacity: 0.25;
+}
+
 .ring-center {
   position: absolute;
   inset: 0;
@@ -589,6 +688,10 @@ a.row:active {
 }
 
 .ring-top {
+  overflow: hidden;
+  max-width: 62%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--fs-small);
   color: var(--text-soft);
 }
@@ -736,6 +839,72 @@ a.row:active {
   color: var(--text-2);
 }
 
+/* ---------- Butikk ---------- */
+
+.store-name {
+  margin-top: var(--s-3);
+  font-size: var(--fs-h2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: var(--s-6) 0;
+  text-align: center;
+}
+
+.figures div + div {
+  border-left: 1px solid var(--glass);
+}
+
+.figures dt {
+  font-size: var(--fs-caption);
+  color: var(--text-soft);
+}
+
+.figures dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+}
+
+.chart-card .period-chart {
+  margin: 0;
+}
+
+.sheet-link {
+  min-height: var(--tap);
+  margin-bottom: var(--s-5);
+  border-radius: var(--r-inner);
+  background: var(--card-2);
+}
+
+/* ---------- Søk ---------- */
+
+.search {
+  position: relative;
+  display: block;
+  margin-bottom: var(--s-4);
+}
+
+.search .icon {
+  position: absolute;
+  top: 16px;
+  left: var(--s-4);
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+.search .input {
+  padding-left: var(--s-12);
+  background: var(--card);
+}
+
+.search-stores {
+  margin-bottom: var(--s-4);
+}
+
 /* ---------- Mål ---------- */
 
 .goal-list {
@@ -833,6 +1002,33 @@ a.row:active {
   padding: var(--s-4) var(--s-5);
   border-radius: var(--r-card);
   background: var(--card);
+}
+
+/* Banken trekker mer enn det som er lagt inn */
+.raise {
+  margin-top: var(--s-6);
+  padding: var(--s-4) var(--s-5);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+.raise-text {
+  margin-bottom: 2px;
+  font-size: var(--fs-row);
+}
+
+.raise-actions {
+  display: flex;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+}
+
+.raise-actions .btn {
+  flex: 1;
+  min-height: var(--tap);
+  padding: 0 var(--s-3);
+  font-size: var(--fs-small);
+  white-space: nowrap;
 }
 
 .month-head {
@@ -1274,6 +1470,25 @@ a.row:active {
 
 .sheet-backdrop.is-closing {
   animation: fade-out var(--dur) var(--ease) forwards;
+}
+
+/* Mens arket dras, styres det av fingeren. Slippes det for tidlig, glir det tilbake. */
+.sheet.is-dragged:not(.is-closing),
+.sheet-backdrop.is-dragged:not(.is-closing) {
+  animation: none;
+}
+
+.is-settling {
+  transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease);
+}
+
+/* Hele toppen av arket er håndtak, ikke bare streken */
+.sheet-top {
+  margin: calc(var(--s-2) * -1) calc(var(--s-5) * -1) 0;
+  padding: var(--s-2) var(--s-5) 0;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .sheet-grabber {

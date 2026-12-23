@@ -2,6 +2,7 @@
 
 import { esc } from '../dom.js';
 import { icon } from './icons.js';
+import { bindDrag } from './drag.js';
 
 const root = document.getElementById('sheet-root');
 
@@ -22,6 +23,31 @@ function trackKeyboard(sheet) {
   };
 }
 
+const CLOSE_AT = 0.3;  // andel av høyden arket må dras ned
+const FLICK = 0.5;     // eller fart i piksler per millisekund
+
+/** Toppen av arket kan dras ned for å lukke det. Slippes det for tidlig, glir det opp igjen. */
+function bindDragToClose(sheet, backdrop, close) {
+  const place = y => {
+    sheet.style.transform = y ? `translateY(${y}px)` : '';
+    backdrop.style.opacity = y ? 1 - y / sheet.offsetHeight : '';
+  };
+  bindDrag(sheet.querySelector('.sheet-top'), {
+    axis: 'y',
+    ignore: 'button',
+    onStart: () => [sheet, backdrop].forEach(el => {
+      el.classList.remove('is-settling');
+      el.classList.add('is-dragged'); // inngangsanimasjonen skal ikke spilles på nytt
+    }),
+    onMove: distance => place(Math.max(0, distance)),
+    onEnd: (distance, velocity) => {
+      if (distance > sheet.offsetHeight * CLOSE_AT || (distance > 0 && velocity > FLICK)) { close(); return; }
+      [sheet, backdrop].forEach(el => el.classList.add('is-settling'));
+      place(0);
+    }
+  });
+}
+
 /**
  * Åpner et ark.
  * @param {{ title: string, body: string, onMount?: (el: HTMLElement, close: () => void) => void, onClose?: () => void }} options
@@ -37,10 +63,12 @@ export function openSheet({ title, body, onMount, onClose }) {
   sheet.setAttribute('aria-modal', 'true');
   sheet.setAttribute('aria-label', title);
   sheet.innerHTML = `
-    <div class="sheet-grabber" aria-hidden="true"></div>
-    <div class="sheet-head">
-      <h2 class="sheet-title">${esc(title)}</h2>
-      <button class="round-btn round-btn-quiet" type="button" data-close aria-label="Lukk">${icon('close', 22)}</button>
+    <div class="sheet-top">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 class="sheet-title">${esc(title)}</h2>
+        <button class="round-btn round-btn-quiet" type="button" data-close aria-label="Lukk">${icon('close', 22)}</button>
+      </div>
     </div>
     ${body}`;
 
@@ -71,6 +99,7 @@ export function openSheet({ title, body, onMount, onClose }) {
   });
   sheet.querySelector('[data-close]').addEventListener('click', close);
   document.addEventListener('keydown', onKey);
+  bindDragToClose(sheet, backdrop, close);
 
   root.append(backdrop, sheet);
   onMount?.(sheet, close);
